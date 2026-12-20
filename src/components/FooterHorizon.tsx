@@ -16,7 +16,7 @@ const HORIZON = {
   hush: 28,
   /** At or under this width the rim sits at rimNarrow, as Footer.module.css has it. */
   narrow: 560,
-  rimNarrow: 170,
+  rimNarrow: 110,
 }
 
 /**
@@ -89,7 +89,7 @@ export function FooterHorizon({ watchFieldGeometry }: { watchFieldGeometry?: (li
       // The drain's depth and the rim's, set here on the footer for its words to keep clear of.
       const narrow = width <= HORIZON.narrow
       const drainDepth = Math.min(height, Math.round(Math.min(140, Math.max(96, width * 0.1))))
-      const rim = narrow ? HORIZON.rimNarrow : Math.round(Math.min(290, Math.max(210, width * 0.19)))
+      const rim = narrow ? HORIZON.rimNarrow : Math.round(Math.min(160, Math.max(110, width * 0.08)))
       const footer = canvas.parentElement
       footer?.style.setProperty('--drain', `${drainDepth}px`)
       footer?.style.setProperty('--rim', `${rim}px`)

@@ -6,10 +6,10 @@
  */
 .footer {
   --drain: clamp(96px, 10vw, 140px);
-  --rim: clamp(210px, 19vw, 290px);
+  --rim: clamp(110px, 8vw, 160px);
   position: relative;
   isolation: isolate;
-  margin-top: clamp(40px, 6vw, 80px);
+  margin-top: 0;
   margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
   margin-bottom: calc(-1 * max(16px, env(safe-area-inset-bottom, 0px)));
   margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
@@ -194,7 +194,7 @@
   }
 
   .footer {
-    --rim: 170px;
+    --rim: 110px;
     font-size: 14px;
   }
 
