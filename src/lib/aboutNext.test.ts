@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ProtoEvent } from '../../shared/api.ts'
-import { nextFor, nextLine } from './aboutNext.ts'
+import { nextFor, nextLine, photoFor, shortTitle } from './aboutNext.ts'
 import { isoToday } from './dates.ts'
 
 const DAY_MS = 86_400_000
@@ -127,4 +127,19 @@ test('today and tomorrow are said as that', () => {
   assert.equal(nextLine(night('Build night', inDays(0))), 'Next up: Today · 6:00–8:00 PM')
   assert.equal(nextLine(night('Build night', inDays(1))), 'Next up: Tomorrow · 6:00–8:00 PM')
   assert.match(nextLine(night('Build night', inDays(2))), /^Next up: \w+day, \w+ \d{1,2} · 6:00–8:00 PM$/)
+})
+
+test("a night's photo is from the latest one gone by that has any, and never its cover", () => {
+  const older = night('Panel', inDays(-40), { title: 'A: Fireside with Ada @ BU', gallery: ['/a.jpg'] })
+  const newer = night('Fireside', inDays(-10), { gallery: ['/b.jpg', '/c.jpg'] })
+  const noGallery = night('Fireside', inDays(-3), { gallery: [], photo: '/flyer.png' })
+  const coming = night('Fireside', inDays(5), { gallery: ['/d.jpg'] })
+  assert.deepEqual(photoFor('Firesides', [older, newer, noGallery, coming]), { src: '/b.jpg', event: newer })
+  assert.equal(photoFor('Firesides', [noGallery, coming]), undefined)
+  assert.equal(photoFor('Playbooks', [older]), undefined)
+})
+
+test('a short title drops the hosts before it and the place after it', () => {
+  assert.equal(shortTitle('Rionium x BU Proto x Mass Magnetics (YC): Fireside with Eric Silver @ Boston University'), 'Fireside with Eric Silver')
+  assert.equal(shortTitle('Build Night #1'), 'Build Night #1')
 })

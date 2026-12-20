@@ -1,0 +1,86 @@
+/*
+ * The weeks ahead: the nights' names in a column at the left, and beside each a row of weeks, a dot
+ * in the night's colour on each week that has one, a faint mark on each that doesn't. Flat and
+ * still: it's read, not watched.
+ */
+
+.strip {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 clamp(32px, 5vh, 56px);
+}
+
+.caption {
+  margin: 0;
+}
+
+.grid {
+  --name-w: clamp(110px, 12vw, 180px);
+  display: grid;
+  gap: 14px;
+}
+
+.months,
+.weeks {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+}
+
+.months {
+  margin-left: calc(var(--name-w) + 16px);
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--name-w) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.name {
+  color: var(--hue, var(--ink));
+  font-size: var(--text-size);
+}
+
+.week {
+  justify-self: start;
+  width: 4px;
+  height: 4px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--rule-strong);
+}
+
+.week[data-on] {
+  width: 12px;
+  height: 12px;
+  margin-left: 0;
+  background: var(--hue, var(--ink));
+}
+
+.none {
+  color: var(--ink-dim);
+  font-size: var(--small-size);
+}
+
+@media (max-width: 640px) {
+  .grid {
+    gap: 10px;
+  }
+
+  .months {
+    margin-left: 0;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .week[data-on] {
+    width: 8px;
+    height: 8px;
+  }
+}

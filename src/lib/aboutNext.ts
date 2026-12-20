@@ -46,6 +46,29 @@ export function nextFor(programName: string, events: readonly ProtoEvent[]): Pro
 }
 
 /**
+ * Every night of a program on the calendar anyone can see, soonest first: no sample rows (their
+ * dates are made up). Empty when the program isn't a kind of night.
+ */
+export function nightsOf(programName: string, events: readonly ProtoEvent[]): ProtoEvent[] {
+  const isNight = NIGHTS_OF[keyOf(programName)]
+  if (!isNight) return []
+  return events.filter((event) => isNight(event) && !event.placeholder).sort(bySoonest)
+}
+
+/**
+ * A photo from a night of this program that has happened: the first in the gallery of the latest
+ * one that has any. Only the gallery: an event's cover is usually its flyer, not the night itself.
+ */
+export function photoFor(programName: string, events: readonly ProtoEvent[]): { src: string; event: ProtoEvent } | undefined {
+  const past = nightsOf(programName, events).filter((event) => daysUntil(event.date) < 0 && event.gallery.length > 0)
+  const event = past.at(-1)
+  return event ? { src: event.gallery[0]!, event } : undefined
+}
+
+/** A night's title without the hosts before it or the place after it: "Rionium x BU Proto: Fireside with Eric Silver @ BU" is "Fireside with Eric Silver". */
+export const shortTitle = (title: string) => title.replace(/^[^:]*:\s*/, '').replace(/\s*@.*$/, '').trim() || title
+
+/**
  * When a night is, on one line, after the landing's own words for the next one: "Next up:
  * Thursday, January 21 · 6:00–8:00 PM". Today and tomorrow are said as that, not as a date. The
  * time is left off for a night that hasn't got one yet.

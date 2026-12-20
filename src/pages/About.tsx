@@ -1,17 +1,21 @@
 import type { CSSProperties, ReactNode } from 'react'
+import type { BoardPerson } from '../../shared/api'
 import { Link, useLoaderData } from 'react-router'
 import { AboutTeam } from '../components/AboutTeam'
 import motion from '../components/motion/motion.module.css'
 import { useReveal } from '../components/motion/useReveal'
+import { Picture } from '../components/Picture'
 import { ProgramMark } from '../components/ProgramMark'
 import { RoleList } from '../components/RoleList'
+import { SemesterStrip } from '../components/SemesterStrip'
 import ui from '../components/ui.module.css'
 import { ABOUT_INTRO, DIFFERENT, INVOLVED, MANIFESTO, PROGRAMS, TEAM, type Program } from '../content/about'
 import { JOIN_CTA } from '../content/home'
 import { CONTACT_EMAIL } from '../content/legal'
 import { BRAND } from '../content/site'
 import type { AboutData } from '../lib/content'
-import { nextFor, nextLine } from '../lib/aboutNext'
+import { nextFor, nextLine, photoFor, shortTitle } from '../lib/aboutNext'
+import { formatDay } from '../lib/dates'
 import { roleIsOpen } from '../lib/roles'
 import styles from './About.module.css'
 
@@ -24,10 +28,11 @@ const numbered = (index: number) => String(index + 1).padStart(2, '0')
 /**
  * What Proto is, said straight, for someone new. The headline and lede stand on the field, a
  * planet's edge under a night sky. Then, on harbor: the idea in four large lines, what makes it
- * different as four figures across, everything it runs (the three nights as rows, each with when
- * the next one is and its picture printed in the field's cells, then what's in between, four
- * across), who runs it as one sentence from the board, how to get more involved (three steps, and
- * the roles open now), and the ask.
+ * different as four figures across, everything it runs (the weeks ahead from the calendar, the
+ * three nights as rows, each with when the next one is and a photo from one that's happened, then
+ * what's in between, four across, each with its picture printed in the field's cells), who runs it
+ * (their faces and one sentence from the board), how to get more involved (three steps, and the
+ * roles open now), and the ask. Every photo is the portal's: none are kept in the site.
  */
 export function About() {
   // Without the board, the roles and the events (they couldn't load) there's no telling who runs
@@ -95,9 +100,16 @@ export function About() {
             <p className={ui.sectionLede}>{PROGRAMS.lede}</p>
           </header>
 
+          {data && <SemesterStrip nights={PROGRAMS.nights} events={data.events} />}
+
           <ul className={styles.nights}>
             {PROGRAMS.nights.map((night) => (
-              <NightRow key={night.name} night={night} next={data ? nextFor(night.name, data.events) : undefined} />
+              <NightRow
+                key={night.name}
+                night={night}
+                next={data ? nextFor(night.name, data.events) : undefined}
+                photo={data ? photoFor(night.name, data.events) : undefined}
+              />
             ))}
           </ul>
 
@@ -124,6 +136,7 @@ export function About() {
         {/* Who runs it: the people, in one sentence from the board (AboutTeam), how it stands with
             BU, and the way to reach us. */}
         <Row id="team" title={TEAM.title}>
+          {data && <Faces people={data.seats.flatMap((seat) => seat.people)} />}
           {data?.seats.some((seat) => seat.people.length > 0) && <AboutTeam seats={data.seats} />}
           <p className={styles.text}>{TEAM.standing}</p>
           <p className={styles.links}>
@@ -204,17 +217,38 @@ function Row({ id, title, children }: { id: string; title: string; children: Rea
   )
 }
 
+/** The people who run it, by their portal photos: only those who have one, each once. */
+function Faces({ people }: { people: readonly BoardPerson[] }) {
+  const seen = new Set<string>()
+  const shown = people.filter((person) => person.photo && !seen.has(person.name) && seen.add(person.name))
+  if (shown.length === 0) return null
+  return (
+    <ul className={styles.faces}>
+      {shown.map((person) => (
+        <li key={person.id}>
+          <Picture src={person.photo} alt={person.name} name={person.name} shape={1} className={styles.face} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
- * One kind of night: its picture and how often, set large in its colour, in the left half; what it
- * is, when the next one is (from the calendar) and the way to it in the right half.
- * The whole row is the link.
+ * One kind of night: how often, set large in its colour, and a photo from one that's happened (its
+ * gallery's, from the portal) in the left half; what it is, when the next one is (from the
+ * calendar) and the way to it in the right half. The whole row is the link.
  */
-function NightRow({ night, next }: { night: Program; next: ReturnType<typeof nextFor> }) {
+function NightRow({ night, next, photo }: { night: Program; next: ReturnType<typeof nextFor>; photo: ReturnType<typeof photoFor> }) {
   return (
     <li className={styles.night} data-hue={night.hue} data-reveal="rise">
       <div className={styles.nightSide}>
-        <ProgramMark program={night.name} hue={night.hue} />
         <p className={styles.cadence}>{night.when}</p>
+        {photo && (
+          <figure className={styles.photo}>
+            <Picture src={photo.src} alt={shortTitle(photo.event.title)} name={night.name} shape={1.5} rounded />
+            <figcaption className={ui.small}>{PROGRAMS.weeks.photo(shortTitle(photo.event.title), formatDay(photo.event.date))}</figcaption>
+          </figure>
+        )}
       </div>
       <div className={styles.nightBody}>
         <h3 className={ui.name}>
