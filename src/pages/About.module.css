@@ -18,7 +18,7 @@
 }
 
 .section {
-  padding-block: calc(var(--section-y) * 0.7);
+  padding-block: calc(var(--section-y) * 0.5);
   scroll-margin-top: calc(var(--bar-clear) - 24px);
 }
 
@@ -101,37 +101,55 @@
 
 /* ---- Everything we run ------------------------------------------------------------------------ */
 
-/* The nights: one under another, told apart by space. */
-.nights {
-  display: grid;
-  gap: clamp(40px, 6vh, 72px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A night: its picture and how often, in its colour, in the left half; what it is in the right. */
+/* The nights: a timetable, a line each. */
 .night {
-  --mark-size: clamp(80px, 7vw, 128px);
-
   position: relative;
   display: grid;
-  grid-template-columns: calc(50% - var(--gap) / 2) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr);
   align-items: start;
-  gap: 16px var(--gap);
+  gap: 12px clamp(24px, 3vw, 56px);
 }
 
-.nightSide {
+.nightName {
+  display: grid;
+  gap: 4px;
+}
+
+.nightName h3 {
+  margin: 0;
+}
+
+/* How often: a label in the night's colour, over its name. */
+.cadence {
+  margin: 0;
+  color: var(--hue);
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+.nightNext {
   display: grid;
   justify-items: start;
-  gap: 20px;
+  gap: 2px;
 }
 
-/* A photo from a night that's happened, under how often it is. */
+.when {
+  color: var(--ink);
+  font-size: var(--text-size);
+  line-height: 1.4;
+}
+
+/* Photos from nights that have happened: one wide, or a few side by side. */
+.photos {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 32px);
+  margin-top: var(--head-gap);
+}
+
 .photo {
   display: grid;
   gap: 8px;
-  width: min(100%, 440px);
   margin: 0;
 }
 
@@ -151,26 +169,14 @@
   overflow: hidden;
 }
 
-.cadence {
-  margin: 0;
-  color: var(--hue);
-  font-family: var(--font-print);
-  font-size: var(--heading-size);
-  letter-spacing: -0.015em;
-  line-height: 1.05;
-}
-
 .nightBody {
   display: grid;
   justify-items: start;
   gap: 10px;
 }
 
-.next {
+.nightBody .text {
   margin: 0;
-  color: var(--ink);
-  font-size: var(--small-size);
-  font-weight: 500;
 }
 
 .points {
@@ -254,7 +260,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px var(--gap);
-  padding-block: calc(var(--section-y) * 0.7);
+  padding-block: calc(var(--section-y) * 0.5);
 }
 
 .rowBody {
@@ -334,7 +340,8 @@
 @media (max-width: 900px) {
   .row,
   .steps,
-  .night {
+  .night,
+  .photos {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -345,11 +352,73 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .night {
-    --mark-size: 64px;
-  }
 
   .links {
     row-gap: 24px;
   }
+}
+
+/* ---- The sky behind the page ------------------------------------------------------------------ */
+
+/* Everything after the intro: its own stacking context, so the sky can sit under it. */
+.lit {
+  position: relative;
+  isolation: isolate;
+}
+
+/* One screen, held at the top as the page scrolls past, behind everything; it takes no room. */
+.sky {
+  position: sticky;
+  top: 0;
+  z-index: -1;
+  height: 100vh;
+  height: 100lvh;
+  margin-bottom: -100vh;
+  margin-bottom: -100lvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dots,
+.stars {
+  position: absolute;
+  inset: 0;
+}
+
+/* The field's dither carried on, a dot to every 8px, seen only in two soft patches. */
+.dots {
+  background-image: radial-gradient(circle, rgb(var(--lagoon-rgb) / 0.55) 0.9px, transparent 1.3px);
+  background-size: 8px 8px;
+  opacity: 0.3;
+  -webkit-mask-image:
+    radial-gradient(44% 40% at 12% 30%, #000, transparent 75%),
+    radial-gradient(40% 36% at 92% 78%, rgb(0 0 0 / 0.75), transparent 75%);
+  mask-image:
+    radial-gradient(44% 40% at 12% 30%, #000, transparent 75%),
+    radial-gradient(40% 36% at 92% 78%, rgb(0 0 0 / 0.75), transparent 75%);
+}
+
+/* A few stray stars, in tiles of three sizes laid over each other so no repeat lines up. */
+.stars {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgb(var(--frost-rgb) / 0.7) 0.9px, transparent 1.4px),
+    radial-gradient(circle at 63% 9%, rgb(var(--lagoon-rgb) / 0.6) 0.9px, transparent 1.4px),
+    radial-gradient(circle at 87% 61%, rgb(var(--frost-rgb) / 0.5) 0.8px, transparent 1.3px),
+    radial-gradient(circle at 34% 77%, rgb(var(--sky-rgb) / 0.55) 0.9px, transparent 1.4px),
+    radial-gradient(circle at 71% 36%, rgb(var(--frost-rgb) / 0.6) 0.8px, transparent 1.3px),
+    radial-gradient(circle at 8% 58%, rgb(var(--iris-rgb) / 0.55) 0.9px, transparent 1.4px),
+    radial-gradient(circle at 44% 93%, rgb(var(--frost-rgb) / 0.4) 0.7px, transparent 1.2px),
+    radial-gradient(circle at 23% 41%, rgb(var(--lagoon-rgb) / 0.5) 0.8px, transparent 1.3px),
+    radial-gradient(circle at 91% 14%, rgb(var(--frost-rgb) / 0.45) 0.8px, transparent 1.3px);
+  background-size:
+    433px 389px,
+    433px 389px,
+    433px 389px,
+    587px 641px,
+    587px 641px,
+    587px 641px,
+    719px 503px,
+    719px 503px,
+    719px 503px;
+  opacity: 0.8;
 }

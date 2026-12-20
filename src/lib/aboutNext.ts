@@ -74,9 +74,14 @@ export const shortTitle = (title: string) => title.replace(/^[^:]*:\s*/, '').rep
  * time is left off for a night that hasn't got one yet.
  */
 export function nextLine(event: ProtoEvent): string {
+  return `${PROGRAMS.nextUp}: ${nextWhen(event)}`
+}
+
+/** When a night is, without the words before it: "Thursday, January 21 · 6:00–8:00 PM". */
+export function nextWhen(event: ProtoEvent): string {
   const days = daysUntil(event.date)
   const { weekdayLong, monthLong, day } = dateParts(event.date)
   const date = days === 0 || days === 1 ? NEXT_EVENT.when(days) : `${weekdayLong}, ${monthLong} ${day}`
   const time = event.time.trim()
-  return `${PROGRAMS.nextUp}: ${time ? `${date} · ${time}` : date}`
+  return time ? `${date} · ${time}` : date
 }

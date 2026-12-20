@@ -7,14 +7,13 @@ import { useReveal } from '../components/motion/useReveal'
 import { Picture } from '../components/Picture'
 import { ProgramMark } from '../components/ProgramMark'
 import { RoleList } from '../components/RoleList'
-import { SemesterStrip } from '../components/SemesterStrip'
 import ui from '../components/ui.module.css'
 import { ABOUT_INTRO, DIFFERENT, INVOLVED, MANIFESTO, PROGRAMS, TEAM, type Program } from '../content/about'
 import { JOIN_CTA } from '../content/home'
 import { CONTACT_EMAIL } from '../content/legal'
 import { BRAND } from '../content/site'
 import type { AboutData } from '../lib/content'
-import { nextFor, nextLine, photoFor, shortTitle } from '../lib/aboutNext'
+import { nextFor, nextWhen, photoFor, shortTitle } from '../lib/aboutNext'
 import { formatDay } from '../lib/dates'
 import { roleIsOpen } from '../lib/roles'
 import styles from './About.module.css'
@@ -28,9 +27,9 @@ const numbered = (index: number) => String(index + 1).padStart(2, '0')
 /**
  * What Proto is, said straight, for someone new. The headline and lede stand on the field, a
  * planet's edge under a night sky. Then, on harbor: the idea in four large lines, what makes it
- * different as four figures across, everything it runs (the weeks ahead from the calendar, the
- * three nights as rows, each with when the next one is and a photo from one that's happened, then
- * what's in between, four across, each with its picture printed in the field's cells), who runs it
+ * different as four figures across, everything it runs (the three nights as a timetable, each
+ * with when the next one is, photos from nights that have happened, then what's in between, four
+ * across, each with its picture printed in the field's cells), who runs it
  * (their faces and one sentence from the board), how to get more involved (three steps, and the
  * roles open now), and the ask. Every photo is the portal's: none are kept in the site.
  */
@@ -60,7 +59,13 @@ export function About() {
         </div>
       </header>
 
-      <div ref={revealRef} className={motion.reveal}>
+      <div ref={revealRef} className={`${motion.reveal} ${styles.lit}`}>
+        {/* A sky held behind the page as it scrolls: the field's dots, faint, and a few stars. */}
+        <div className={styles.sky} aria-hidden="true">
+          <span className={styles.dots} />
+          <span className={styles.stars} />
+        </div>
+
         {/* The idea, in four large lines, the words they turn on in the tracks' colours. */}
         <section className={styles.idea} aria-label={MANIFESTO.label} data-reveal="rise">
           {MANIFESTO.lines.map((line, index) => (
@@ -100,18 +105,13 @@ export function About() {
             <p className={ui.sectionLede}>{PROGRAMS.lede}</p>
           </header>
 
-          {data && <SemesterStrip nights={PROGRAMS.nights} events={data.events} />}
-
-          <ul className={styles.nights}>
+          <ul className={`${ui.rows} ${styles.nights}`}>
             {PROGRAMS.nights.map((night) => (
-              <NightRow
-                key={night.name}
-                night={night}
-                next={data ? nextFor(night.name, data.events) : undefined}
-                photo={data ? photoFor(night.name, data.events) : undefined}
-              />
+              <NightRow key={night.name} night={night} next={data ? nextFor(night.name, data.events) : undefined} />
             ))}
           </ul>
+
+          {data && <NightPhotos photos={PROGRAMS.nights.flatMap((night) => photoFor(night.name, data.events) ?? [])} />}
 
           <h3 className={`${ui.name} ${styles.betweenTitle}`} data-reveal="rise">
             {PROGRAMS.betweenTitle}
@@ -234,29 +234,21 @@ function Faces({ people }: { people: readonly BoardPerson[] }) {
 }
 
 /**
- * One kind of night: how often, set large in its colour, and a photo from one that's happened (its
- * gallery's, from the portal) in the left half; what it is, when the next one is (from the
- * calendar) and the way to it in the right half. The whole row is the link.
+ * One kind of night, as a line of a timetable: how often, in its colour, over its name; what it is;
+ * and when the next one is, from the calendar. The whole row is the link.
  */
-function NightRow({ night, next, photo }: { night: Program; next: ReturnType<typeof nextFor>; photo: ReturnType<typeof photoFor> }) {
+function NightRow({ night, next }: { night: Program; next: ReturnType<typeof nextFor> }) {
   return (
     <li className={styles.night} data-hue={night.hue} data-reveal="rise">
-      <div className={styles.nightSide}>
+      <div className={styles.nightName}>
         <p className={styles.cadence}>{night.when}</p>
-        {photo && (
-          <figure className={styles.photo}>
-            <Picture src={photo.src} alt={shortTitle(photo.event.title)} name={night.name} shape={1.5} rounded />
-            <figcaption className={ui.small}>{PROGRAMS.weeks.photo(shortTitle(photo.event.title), formatDay(photo.event.date))}</figcaption>
-          </figure>
-        )}
-      </div>
-      <div className={styles.nightBody}>
         <h3 className={ui.name}>
           <Link className={styles.stretch} to={night.where.href}>
             {night.name}
           </Link>
         </h3>
-        {next && <p className={styles.next}>{nextLine(next)}</p>}
+      </div>
+      <div className={styles.nightBody}>
         <p className={styles.text}>{night.text}</p>
         {night.points.length > 0 && (
           <ul className={styles.points}>
@@ -265,8 +257,27 @@ function NightRow({ night, next, photo }: { night: Program; next: ReturnType<typ
             ))}
           </ul>
         )}
+      </div>
+      <div className={styles.nightNext}>
+        <span className={ui.small}>{PROGRAMS.nextUp}</span>
+        <span className={styles.when}>{next ? nextWhen(next) : PROGRAMS.noDate}</span>
         <span className={styles.where}>{night.where.label}</span>
       </div>
     </li>
+  )
+}
+
+/** Photos from nights that have happened, from their galleries in the portal: one wide, or a few side by side. */
+function NightPhotos({ photos }: { photos: readonly NonNullable<ReturnType<typeof photoFor>>[] }) {
+  if (photos.length === 0) return null
+  return (
+    <div className={styles.photos} style={{ '--count': photos.length } as CSSProperties} data-reveal="rise">
+      {photos.map((photo) => (
+        <figure key={photo.src} className={styles.photo}>
+          <Picture src={photo.src} alt={shortTitle(photo.event.title)} name={shortTitle(photo.event.title)} shape={photos.length === 1 ? 2.4 : 1.5} />
+          <figcaption className={ui.small}>{PROGRAMS.photo(shortTitle(photo.event.title), formatDay(photo.event.date))}</figcaption>
+        </figure>
+      ))}
+    </div>
   )
 }

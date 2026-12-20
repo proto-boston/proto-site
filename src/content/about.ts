@@ -80,7 +80,8 @@ export const PROGRAMS: {
   title: string
   lede: string
   nextUp: string
-  weeks: { label: string; none: string; photo: (title: string, date: string) => string }
+  noDate: string
+  photo: (title: string, date: string) => string
   nights: readonly Program[]
   betweenTitle: string
   between: readonly Program[]
@@ -89,14 +90,10 @@ export const PROGRAMS: {
   lede: 'Three kinds of night, and what’s there in between.',
   /** Before when a night's next one is: "Next up: Thursday, January 21 · 6:00–8:00 PM". */
   nextUp: 'Next up',
-  /** The weeks ahead from the calendar (components/SemesterStrip), and a night's photo from its gallery. */
-  weeks: {
-    label: 'The weeks ahead, from the calendar',
-    /** A kind of night with none on the calendar yet. */
-    none: 'Dates to come',
-    /** Under a photo from a night: "Fireside with Eric Silver, November 20". */
-    photo: (title, date) => `${title}, ${date}`,
-  },
+  /** Where a night's next date goes, when none is on the calendar yet. */
+  noDate: 'Date to come',
+  /** Under a photo from a night: "Fireside with Eric Silver, Nov 20". */
+  photo: (title, date) => `${title}, ${date}`,
   nights: [
     {
       name: 'Build night',
