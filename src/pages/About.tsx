@@ -1,7 +1,8 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { BoardPerson } from '../../shared/api'
 import { Link, useLoaderData } from 'react-router'
 import { AboutTeam } from '../components/AboutTeam'
+import { JoinForm } from '../components/JoinForm'
 import motion from '../components/motion/motion.module.css'
 import { useReveal } from '../components/motion/useReveal'
 import { Picture } from '../components/Picture'
@@ -10,6 +11,7 @@ import { RoleList } from '../components/RoleList'
 import ui from '../components/ui.module.css'
 import { ABOUT_INTRO, DIFFERENT, INVOLVED, MANIFESTO, PROGRAMS, TEAM, type Program } from '../content/about'
 import { JOIN_CTA } from '../content/home'
+import { JOIN_THANKS } from '../content/join'
 import { CONTACT_EMAIL } from '../content/legal'
 import { BRAND } from '../content/site'
 import type { AboutData } from '../lib/content'
@@ -31,7 +33,7 @@ const numbered = (index: number) => String(index + 1).padStart(2, '0')
  * with when the next one is, photos from nights that have happened, then what's in between, four
  * across, each with its picture printed in the field's cells), who runs it
  * (their faces and one sentence from the board), how to get more involved (three steps, and the
- * roles open now), and the ask. Every photo is the portal's: none are kept in the site.
+ * roles open now), and the ask with the sign-up itself beside it. Every photo is the portal's: none are kept in the site.
  */
 export function About() {
   // Without the board, the roles and the events (they couldn't load) there's no telling who runs
@@ -39,6 +41,8 @@ export function About() {
   const data = useLoaderData<AboutData | null>()
   const open = data ? data.roles.filter(roleIsOpen) : []
   const revealRef = useReveal<HTMLDivElement>()
+  // Signed up from the form at the foot of the page: their first name, for the thanks.
+  const [joined, setJoined] = useState<string | null>(null)
 
   return (
     <div className={`${ui.page} ${styles.page}`}>
@@ -194,12 +198,26 @@ export function About() {
           )}
         </section>
 
-        <Row id="join" title={JOIN_CTA.title}>
-          <p className={styles.ask}>{JOIN_CTA.lede}</p>
-          <Link className={ui.primary} to={JOIN_CTA.cta.href}>
-            {JOIN_CTA.cta.label}
-          </Link>
-        </Row>
+        {/* The ask, and the sign-up itself right there: no page to go to first. */}
+        <section className={styles.row} aria-labelledby="join" data-reveal="rise">
+          <div className={`${styles.rowBody} ${styles.joinAsk}`}>
+            <h2 id="join" className={ui.sectionTitle}>
+              {JOIN_CTA.title}
+            </h2>
+            <p className={styles.ask}>{JOIN_CTA.lede}</p>
+          </div>
+          {joined === null ? (
+            <JoinForm onSent={setJoined} />
+          ) : (
+            <div className={styles.joined} role="status">
+              <h3 className={ui.name}>{JOIN_THANKS.title}</h3>
+              <p className={styles.ask}>{JOIN_THANKS.text(joined)}</p>
+              <Link className={ui.textLink} to={JOIN_THANKS.link.href}>
+                {JOIN_THANKS.link.label}
+              </Link>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   )
