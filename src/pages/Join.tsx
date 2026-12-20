@@ -7,7 +7,7 @@ import { useReveal } from '../components/motion/useReveal'
 import ui from '../components/ui.module.css'
 import { JOIN_FORM, JOIN_PAGE, JOIN_THANKS, PERKS, PERKS_INTRO } from '../content/join'
 import { BRAND } from '../content/site'
-import { NOTHING, sameAnswers, type Answers } from '../lib/joinAnswers'
+import { NOTHING, progress, sameAnswers, type Answers } from '../lib/joinAnswers'
 import { ideaFrom } from '../lib/idea'
 import { scrollPageTo } from '../lib/smoothScroll'
 import styles from './Join.module.css'
@@ -37,12 +37,7 @@ export function Join() {
     scrollPageTo(0)
   }, [sent])
 
-  // Name, email, and field with year each bring a piece in. Of the track and the skill, whichever
-  // comes first builds the record, the whole way, and the second sets it off, ready to send.
-  const pieces = Number(answers.name) + Number(answers.email) + Number(answers.field && answers.year)
-  const made = Number(answers.track !== '') + Number(answers.skill)
-  const built = made > 0 ? 1 : 0
-  const ready = pieces === 3 && made === 2
+  const { pieces, built, ready } = progress(answers)
 
   return (
     <div ref={revealRef} className={`${motion.reveal} ${styles.page}`}>

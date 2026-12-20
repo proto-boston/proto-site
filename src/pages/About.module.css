@@ -283,11 +283,17 @@
   color: var(--ink-soft);
 }
 
-/* The ask stays beside the sign-up while its rows go by. */
+/* The ask runs the sign-up's height, and the picture under it takes what the title and line leave,
+   so the two columns end level (as on the join page). */
 .joinAsk {
-  position: sticky;
-  top: calc(var(--bar-clear) + 24px);
-  align-self: start;
+  grid-template-rows: auto auto minmax(320px, 1fr);
+  align-content: stretch;
+  align-self: stretch;
+}
+
+.joinPicture {
+  justify-self: stretch;
+  min-height: 0;
 }
 
 .joined {
@@ -357,7 +363,11 @@
 
 @media (max-width: 900px) {
   .joinAsk {
-    position: static;
+    grid-template-rows: none;
+  }
+
+  .joinPicture {
+    height: clamp(260px, 40svh, 420px);
   }
 
   .row,

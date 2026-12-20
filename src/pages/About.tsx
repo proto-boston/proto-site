@@ -1,8 +1,9 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { BoardPerson } from '../../shared/api'
 import { Link, useLoaderData } from 'react-router'
 import { AboutTeam } from '../components/AboutTeam'
 import { JoinForm } from '../components/JoinForm'
+import { JoinPiece } from '../components/JoinPiece'
 import motion from '../components/motion/motion.module.css'
 import { useReveal } from '../components/motion/useReveal'
 import { Picture } from '../components/Picture'
@@ -17,7 +18,9 @@ import { BRAND } from '../content/site'
 import type { AboutData } from '../lib/content'
 import { nextFor, nextWhen, photoFor, shortTitle } from '../lib/aboutNext'
 import { formatDay } from '../lib/dates'
+import { NOTHING, progress, sameAnswers, type Answers } from '../lib/joinAnswers'
 import { roleIsOpen } from '../lib/roles'
+import { scrollPageTo } from '../lib/smoothScroll'
 import styles from './About.module.css'
 
 /** How many open roles are named on the page; the rest are a link away, on the board page. */
@@ -41,8 +44,17 @@ export function About() {
   const data = useLoaderData<AboutData | null>()
   const open = data ? data.roles.filter(roleIsOpen) : []
   const revealRef = useReveal<HTMLDivElement>()
-  // Signed up from the form at the foot of the page: their first name, for the thanks.
+  // The sign-up at the foot of the page: what's been answered (the picture beside it builds with
+  // it), and once sent, their first name for the thanks.
+  const [answers, setAnswers] = useState<Answers>(NOTHING)
   const [joined, setJoined] = useState<string | null>(null)
+  const joinRef = useRef<HTMLElement>(null)
+  const { pieces, built, ready } = progress(answers)
+  // Sent: the section comes back to its top, so the picture is in view as the piece goes in (on a
+  // phone it's above the form).
+  useEffect(() => {
+    if (joined !== null && joinRef.current) scrollPageTo(joinRef.current)
+  }, [joined])
 
   return (
     <div className={`${ui.page} ${styles.page}`}>
@@ -199,15 +211,18 @@ export function About() {
         </section>
 
         {/* The ask, and the sign-up itself right there: no page to go to first. */}
-        <section className={styles.row} aria-labelledby="join" data-reveal="rise">
+        <section ref={joinRef} className={styles.row} aria-labelledby="join" data-reveal="rise">
           <div className={`${styles.rowBody} ${styles.joinAsk}`}>
             <h2 id="join" className={ui.sectionTitle}>
               {JOIN_CTA.title}
             </h2>
             <p className={styles.ask}>{JOIN_CTA.lede}</p>
+            <div className={styles.joinPicture}>
+              <JoinPiece pieces={pieces} built={built} ready={ready} sent={joined !== null} />
+            </div>
           </div>
           {joined === null ? (
-            <JoinForm onSent={setJoined} />
+            <JoinForm onSent={setJoined} onAnswers={(next) => setAnswers((was) => (sameAnswers(was, next) ? was : next))} />
           ) : (
             <div className={styles.joined} role="status">
               <h3 className={ui.name}>{JOIN_THANKS.title}</h3>
