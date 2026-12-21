@@ -17,7 +17,6 @@ import { BusinessGuide, BusinessPlaybook } from './pages/BusinessPlaybook'
 import { Grants } from './pages/Grants'
 import { Hackathons } from './pages/Hackathons'
 import { Home } from './pages/Home'
-import { Join } from './pages/Join'
 import { NotFound } from './pages/NotFound'
 import { OrgPage } from './pages/OrgPage'
 import { PitchCompetitions } from './pages/PitchCompetitions'
@@ -140,9 +139,9 @@ const router = createBrowserRouter([
       },
       {
         path: 'about',
-        // Who runs Proto and the open seats it lists come from the board's roles. If those can't
-        // load, the page still shows, just without them: it's mostly words, so a failed fetch
-        // shouldn't cost the whole page.
+        // Who runs Proto and the roles open now come from the board page's data, and the next
+        // night from the events. If those can't load, the page still shows, just without them:
+        // it's mostly its own words, so a failed fetch shouldn't cost the whole page.
         loader: ({ request }) => fetchAbout(request.signal).catch(() => null),
         lazy: { Component: async () => (await import('./pages/About')).About },
         HydrateFallback: PageLoading,
@@ -157,7 +156,8 @@ const router = createBrowserRouter([
         HydrateFallback: PageLoading,
         ErrorBoundary: RoleLoadError,
       },
-      { path: 'join', Component: Join },
+      // The sign-up lives at the foot of About now; /join stays as the short address for it.
+      { path: 'join', loader: () => redirect('/about#join'), HydrateFallback: PageLoading },
       { path: 'privacy', Component: Privacy },
       { path: 'terms', Component: Terms },
       { path: '*', Component: NotFound },

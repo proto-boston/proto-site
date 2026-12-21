@@ -59,7 +59,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     inPill: true,
     feature: { eyebrow: 'Hi, we’re Proto', label: 'About us', to: '/about', image: '/nav/about.webp' },
     children: [
-      { label: 'What we offer', to: '/about#offer', line: 'Build nights, hackathon trips and firesides' },
+      { label: 'About Proto', to: '/about', line: 'What we do, who we are and how to help run it' },
       { label: 'The board and roles', to: '/board', line: 'Who runs Proto, and the roles open now' },
       { label: 'Founders Circle', to: '/founders', line: 'By application, for founders already building' },
     ],
@@ -89,7 +89,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { label: 'Events', to: '/events', inPill: true },
   { label: 'Track Record', to: '/track-record' },
-  { label: 'Join', to: '/join' },
+  { label: 'Join', to: '/about#join' },
 ]
 
 /** Whether the page at `pathname` is one of an item's own pages (a child's hash doesn't count). */
@@ -140,7 +140,6 @@ export interface FooterGroup {
 }
 
 export const FOOTER = {
-  line: 'Build nights, hackathon trips and demo nights for anyone in Boston who makes things. Started at BU, open to everyone.',
   /** The site, sorted into columns. Legal links come from LEGAL_LINKS, the email from CONTACT_EMAIL. */
   groups: [
     {
@@ -161,7 +160,7 @@ export const FOOTER = {
     {
       title: 'Get involved',
       links: [
-        { label: 'Join Proto', to: '/join' },
+        { label: 'Join Proto', to: '/about#join' },
         { label: 'Board and roles', to: '/board' },
         { label: 'Founders Circle', to: '/founders' },
       ],

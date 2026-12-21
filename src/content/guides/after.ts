@@ -112,7 +112,7 @@ export const AFTER: GuideDoc = {
           'Every semester there’s a demo night, and anyone can show anything. ',
           { label: 'See what’s coming up', href: '/events' },
           ', or ',
-          { label: 'join Proto', href: '/join' },
+          { label: 'join Proto', href: '/about#join' },
           '.',
         ],
         {

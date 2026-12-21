@@ -1,0 +1,206 @@
+/*
+ * The sign-up (JoinForm) at the foot of About: nothing boxed, ruled rows with an
+ * answer large on each, and choices as words along the row.
+ */
+
+/* ---- The rows --------------------------------------------------------------------------------- */
+
+/* The form itself: ruled rows, name and email side by side, everything else across. Where the form
+   is given more height than it needs (beside the picture), the room is shared out over
+   the rows, each keeping its answer down on its line. */
+.fields {
+  /* The answers: a step under a name. */
+  --answer-size: clamp(19px, 1.45vw, 30px);
+  gap: 0 clamp(20px, 2.4vw, 40px);
+}
+
+.fields > * {
+  grid-column: 1 / -1;
+}
+
+.fields > .pair {
+  grid-column: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  padding-block: clamp(10px, 1.6vh, 16px) clamp(6px, 1vh, 10px);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.fields > .row:first-child,
+.fields > .pair {
+  padding-top: 0;
+}
+
+.label {
+  justify-self: start;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+/* The row being answered: its line is the sun's, as under the landing's question. */
+.row:focus-within {
+  border-bottom-color: var(--sun);
+  box-shadow: 0 1px 0 var(--sun);
+}
+
+.row:focus-within .label {
+  color: var(--ink);
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  caret-color: var(--sun);
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: var(--answer-size);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  outline: none;
+  scroll-margin-block: calc(var(--bar-clear) + 48px) 48px;
+}
+
+textarea.input {
+  display: block;
+  field-sizing: content;
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
+.input::placeholder {
+  color: var(--ink-dim);
+  opacity: 1;
+}
+
+/* A browser's own filling-in keeps to the ground and the ink. */
+.input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  transition: background-color 99999s;
+}
+
+/* Only complain once someone has typed something and moved on, or tried to send it. */
+.row:has(:user-invalid),
+.row[aria-invalid='true'],
+.row:has([aria-invalid='true']) {
+  border-bottom-color: var(--coral);
+}
+
+.row:focus-within:is(:has(:user-invalid), [aria-invalid='true'], :has([aria-invalid='true'])) {
+  box-shadow: 0 1px 0 var(--coral);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(16px, 1.4vw, 28px);
+  font-family: var(--font-print);
+  font-size: var(--answer-size);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+/* A choice: a word, held back until it's the one picked, which is lit and underlined. Its radio lies
+   over it, unseen. */
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: rgb(var(--frost-rgb) / 0.62);
+  text-underline-offset: 0.24em;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  scroll-margin-block: calc(var(--bar-clear) + 48px) 96px;
+}
+
+@media (hover: hover) {
+  .choice:hover {
+    color: var(--ink);
+  }
+}
+
+.choice:has(input:checked) {
+  color: var(--hue, var(--ink));
+  text-decoration: underline 2px var(--hue, var(--sun));
+}
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* A line about the choice picked, its room kept so the rows under it don't move when it comes. */
+.note {
+  min-height: 1.45em;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  line-height: 1.45;
+}
+
+.issue {
+  color: var(--coral);
+  font-size: var(--small-size);
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row,
+  .label,
+  .choice {
+    transition:
+      color 0.35s var(--ease-out),
+      border-color 0.35s var(--ease-out),
+      box-shadow 0.35s var(--ease-out);
+  }
+}
+
+/* The foot of the form: the button under the answers, the privacy line beside it. Both stand a
+   little off the last row, as does the server's complaint when there is one. */
+.fields > .row ~ :is(p, div:last-child) {
+  margin-top: clamp(16px, 2.4vh, 28px);
+}
+
+/* With a mouse, a choice needs less height than a thumb's 44px. */
+@media (pointer: fine) {
+  .choice {
+    min-height: 36px;
+  }
+
+  .input {
+    min-height: 40px;
+    padding-block: 4px;
+  }
+}
+
+.privacy {
+  flex: 1 1 16em;
+}
+
+@media (max-width: 860px) {
+  .fields > .pair {
+    grid-column: 1 / -1;
+  }
+
+  .fields > .pair + .pair {
+    padding-top: clamp(10px, 1.6vh, 16px);
+  }
+}

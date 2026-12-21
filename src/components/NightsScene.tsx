@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Link, useOutletContext } from 'react-router'
-import type { IdeaCopy, Night } from '../content/home'
+import { JOIN_CTA, type IdeaCopy, type Night } from '../content/home'
 import type { FieldPicture } from '../dither-field'
 import { createPrintLayer, type LightImage } from '../dither-field/printLayer'
 import { buildAt, buildPicture, BUILT, builtNothing, paintBuild } from '../lib/buildLight'
@@ -662,7 +662,7 @@ export function NightsScene({ title, start, total, nights, ask, idea, onIdea, cl
                 <h3 className={styles.noteName}>{night.what}</h3>
                 <p className={styles.when}>{night.when}</p>
                 <p className={styles.line}>{night.line}</p>
-                <Link className={styles.where} to={night.where.href} tabIndex={!still && index < at ? -1 : undefined} state={night.where.href === '/join' ? ideaState(idea) : undefined}>
+                <Link className={styles.where} to={night.where.href} tabIndex={!still && index < at ? -1 : undefined} state={night.where.href === JOIN_CTA.cta.href ? ideaState(idea) : undefined}>
                   {night.where.label}
                   <span className={styles.arrow} aria-hidden="true">
                     →
