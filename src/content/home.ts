@@ -212,7 +212,7 @@ export const JOIN_CTA: {
   hint: 'No application needed',
   aside: ['Nobody arrives ready.', 'We said come anyway.', 'They built something.'],
   footnote: ['* Build night,', 'every week'],
-  cta: { label: 'Join Proto', href: '/join' },
+  cta: { label: 'Join Proto', href: '/about#join' },
 }
 
 /**
@@ -263,7 +263,7 @@ export const NIGHTS: { title: string; start: string; total: string; nights: read
       when: 'At build night',
       what: 'People to build with',
       line: 'Each one opens with everyone saying what they’re working on and what they need. We match teams too.',
-      where: { label: 'Join Proto', href: '/join' },
+      where: { label: 'Join Proto', href: '/about#join' },
       hue: 'iris',
     },
     {

@@ -165,9 +165,9 @@ function ChoiceRow({
 
 
 /**
- * The sign-up, as the join page and the about page both have it: ruled rows, an answer large on
+ * The sign-up at the foot of About: ruled rows, an answer large on
  * each, the short ones (name and email) side by side, and words to pick for the rest. `onAnswers`
- * hears what's been answered as it changes (the join page's picture builds with it); `onSent` gets
+ * hears what's been answered as it changes (the picture beside it builds with it); `onSent` gets
  * the first name once it's in. `idea` starts the last answer off.
  */
 export function JoinForm({

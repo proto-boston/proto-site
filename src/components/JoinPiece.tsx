@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useOutletContext } from 'react-router'
 import { JOURNEY } from '../content/home'
-import { JOIN_PAGE } from '../content/join'
+import { JOIN_PIECE } from '../content/join'
 import { STAGES, createJourneyScene, type JourneyScene } from '../lib/journeyScene'
 import { reducedMotion } from '../lib/useInView'
 import type { LayoutOutlet } from './Layout'
@@ -13,7 +13,7 @@ import styles from './JoinPiece.module.css'
  * drawing cut into it; `built` (0–1) lets Build run, the record turning and the pulsar map cut;
  * `ready`, with every answer in, sets the finished record off (a light runs round its rim and it
  * sparks) and leaves it waiting; and once `sent`, the hub in its middle is struck. Under it,
- * the landing's own line for where it's got to, and one of this page's for when it's ready. A
+ * the landing's own line for where it's got to, and one of its own for when it's ready. A
  * picture of what's being answered beside it, so screen readers skip it.
  */
 export function JoinPiece({ pieces, built, ready, sent }: { pieces: number; built: number; ready: boolean; sent: boolean }) {
@@ -92,8 +92,8 @@ export function JoinPiece({ pieces, built, ready, sent }: { pieces: number; buil
     if (reducedMotion()) engine.frame(performance.now())
   }, [pieces, built, ready, sent])
 
-  // The line under it: the landing's four, and this page's own between Build and Ship.
-  const lines = [...JOURNEY.steps.map((step) => step.scene), JOIN_PAGE.ready]
+  // The line under it: the landing's four, and its own between Build and Ship.
+  const lines = [...JOURNEY.steps.map((step) => step.scene), JOIN_PIECE.ready]
   const line = sent ? 3 : ready ? 4 : pieces >= 3 && built > 0 ? 2 : pieces > 0 ? 1 : 0
 
   return (

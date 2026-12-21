@@ -256,6 +256,12 @@
 
 /* ---- A title at the left, its words at the right ---------------------------------------------- */
 
+/* A link to a section (/about#join, the top bar's Join Proto) stops with its title clear of the bar. */
+.section h2[id],
+.row h2[id] {
+  scroll-margin-top: calc(var(--bar-clear) + 24px);
+}
+
 .row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -284,7 +290,7 @@
 }
 
 /* The ask runs the sign-up's height, and the picture under it takes what the title and line leave,
-   so the two columns end level (as on the join page). */
+   so the two columns end level. */
 .joinAsk {
   grid-template-rows: auto auto minmax(320px, 1fr);
   align-content: stretch;

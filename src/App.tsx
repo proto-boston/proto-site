@@ -17,7 +17,6 @@ import { BusinessGuide, BusinessPlaybook } from './pages/BusinessPlaybook'
 import { Grants } from './pages/Grants'
 import { Hackathons } from './pages/Hackathons'
 import { Home } from './pages/Home'
-import { Join } from './pages/Join'
 import { NotFound } from './pages/NotFound'
 import { OrgPage } from './pages/OrgPage'
 import { PitchCompetitions } from './pages/PitchCompetitions'
@@ -157,7 +156,8 @@ const router = createBrowserRouter([
         HydrateFallback: PageLoading,
         ErrorBoundary: RoleLoadError,
       },
-      { path: 'join', Component: Join },
+      // The sign-up lives at the foot of About now; /join stays as the short address for it.
+      { path: 'join', loader: () => redirect('/about#join'), HydrateFallback: PageLoading },
       { path: 'privacy', Component: Privacy },
       { path: 'terms', Component: Terms },
       { path: '*', Component: NotFound },

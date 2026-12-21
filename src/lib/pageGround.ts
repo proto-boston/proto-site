@@ -125,7 +125,6 @@ const ROUTES: readonly [prefix: string, ground: GroundName][] = [
   ['/track-record', 'record'],
   ['/resources', 'reading'],
   ['/playbooks', 'reading'],
-  ['/join', 'membership'],
   ['/board', 'membership'],
   ['/roles', 'membership'],
   ['/founders', 'circle'],

@@ -1,12 +1,12 @@
 /*
- * The sign-up (JoinForm), on the join page and the about page: nothing boxed, ruled rows with an
+ * The sign-up (JoinForm) at the foot of About: nothing boxed, ruled rows with an
  * answer large on each, and choices as words along the row.
  */
 
 /* ---- The rows --------------------------------------------------------------------------------- */
 
 /* The form itself: ruled rows, name and email side by side, everything else across. Where the form
-   is given more height than it needs (beside the join page's picture), the room is shared out over
+   is given more height than it needs (beside the picture), the room is shared out over
    the rows, each keeping its answer down on its line. */
 .fields {
   /* The answers: a step under a name. */

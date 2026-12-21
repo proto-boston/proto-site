@@ -1,21 +1,16 @@
-// The join page. The field, year, track and skill options are shared with the API
+// The sign-up at the foot of About. The field, year, track and skill options are shared with the API
 // (shared/constants.ts); what each track is for comes from the landing's TRACKS, so the two never
 // disagree.
 
 import type { Link } from './types'
 
-export const JOIN_PAGE = {
-  /** The browser tab's title. */
-  tab: 'Join Proto',
-  /** The landing's picture, carried over: you bring a piece, and the page builds with your answers. */
-  title: 'Join Proto',
-  /** Under the picture once every answer is in, before it's sent: the landing's lines say the rest. */
+/** The picture beside the sign-up: the landing's lines say the rest. */
+export const JOIN_PIECE = {
+  /** Under the picture once every answer is in, before it's sent. */
   ready: "It's ready. Send it in.",
 } as const
 
 export const JOIN_FORM = {
-  /** The form's name for screen readers; on screen the page's title heads it. */
-  label: 'Sign up',
   name: { label: 'Name', placeholder: 'Your name' },
   /** Any email: school, work or personal. */
   email: { label: 'Email', placeholder: 'you@example.com' },
@@ -41,16 +36,4 @@ export const JOIN_THANKS: { title: string; text: (firstName: string) => string; 
   link: { label: "See what's on", href: '/events' },
 }
 
-export const PERKS_INTRO = {
-  title: 'What you get',
-  lede: 'It’s all free, and you don’t have to be a student.',
-} as const
 
-export const PERKS: readonly { title: string; text: string }[] = [
-  { title: 'A weekly build night', text: 'Thursdays, 6 to 8 PM at Spark!, with food and people to ask. You can come without knowing how to code.' },
-  { title: 'A team', text: "People to build it with, and someone who's done one beside you at your first hackathon." },
-  { title: 'A seat on the bus', text: 'Group trips to hackathons, about once a month.' },
-  { title: 'Firesides', text: 'Every two weeks, a founder or investor talks and takes questions from the room.' },
-  { title: 'A stage', text: 'Demo night every semester. Show a prototype, a pitch or an idea, finished or not.' },
-  { title: 'First word on the fund', text: 'Members hear first when the hackathon travel fund opens.' },
-]

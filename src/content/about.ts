@@ -208,7 +208,7 @@ export const INVOLVED: {
     {
       name: 'Join',
       text: 'Tell us who you are and where you are with what you’re making. Any email works, and we’ll email you before the next build night.',
-      where: { label: 'Join Proto', href: '/join' },
+      where: { label: 'Join Proto', href: '/about#join' },
       hue: 'iris',
     },
     {

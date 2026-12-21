@@ -15,7 +15,7 @@ export const ideaAsThing = (idea: string) =>
     .replace(/^(?:i(?:['’]d| would)? (?:want|like) to |i wanna |to )?(?:build|make|create)\s+(?=\S)/i, '')
     .replace(/[\s.!,;:]+$/, '')
 
-/** What the landing's ways to /join carry in the router's link state: never the address, never storage. */
+/** What the landing's ways to the sign-up (About's #join) carry in the router's link state: never the address, never storage. */
 export interface IdeaState {
   idea: string
 }

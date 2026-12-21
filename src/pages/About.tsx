@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { BoardPerson } from '../../shared/api'
-import { Link, useLoaderData } from 'react-router'
+import { Link, useLoaderData, useLocation } from 'react-router'
 import { AboutTeam } from '../components/AboutTeam'
 import { JoinForm } from '../components/JoinForm'
 import { JoinPiece } from '../components/JoinPiece'
@@ -18,6 +18,7 @@ import { BRAND } from '../content/site'
 import type { AboutData } from '../lib/content'
 import { nextFor, nextWhen, photoFor, shortTitle } from '../lib/aboutNext'
 import { formatDay } from '../lib/dates'
+import { ideaFrom } from '../lib/idea'
 import { NOTHING, progress, sameAnswers, type Answers } from '../lib/joinAnswers'
 import { roleIsOpen } from '../lib/roles'
 import { scrollPageTo } from '../lib/smoothScroll'
@@ -49,11 +50,14 @@ export function About() {
   const [answers, setAnswers] = useState<Answers>(NOTHING)
   const [joined, setJoined] = useState<string | null>(null)
   const joinRef = useRef<HTMLElement>(null)
+  // An idea typed on the landing comes along with the link here, and starts the last answer off.
+  const idea = ideaFrom(useLocation().state)
   const { pieces, built, ready } = progress(answers)
   // Sent: the section comes back to its top, so the picture is in view as the piece goes in (on a
   // phone it's above the form).
   useEffect(() => {
-    if (joined !== null && joinRef.current) scrollPageTo(joinRef.current)
+    const title = joinRef.current?.querySelector('h2')
+    if (joined !== null && title) scrollPageTo(title)
   }, [joined])
 
   return (
@@ -222,7 +226,10 @@ export function About() {
             </div>
           </div>
           {joined === null ? (
-            <JoinForm onSent={setJoined} onAnswers={(next) => setAnswers((was) => (sameAnswers(was, next) ? was : next))} />
+            <JoinForm
+              idea={idea || undefined}
+              onSent={setJoined}
+              onAnswers={(next) => setAnswers((was) => (sameAnswers(was, next) ? was : next))} />
           ) : (
             <div className={styles.joined} role="status">
               <h3 className={ui.name}>{JOIN_THANKS.title}</h3>

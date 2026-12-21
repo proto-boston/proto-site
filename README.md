@@ -50,7 +50,7 @@ Before a release that touches the landing's print, check the GPU and CPU printer
 | `/events` | Upcoming events: the next one set large, then a month calendar (each day's events beside it, with RSVP, and the whole list under it), then the firesides |
 | `/board` | The board |
 | `/roles` | The parts of Proto that need someone, as a sign-up sheet; each role's page (`/roles/<id>`) has its write-up and the application form |
-| `/join` | What you get, the sign-up form and the Discord |
+| `/join` | Redirects to the sign-up at the foot of `/about` (`/about#join`) |
 
 Anything else renders the 404 page. Every route is a client-side route; the Worker serves `index.html` for any path that isn't a file or under `/api` (`not_found_handling` in `wrangler.jsonc`), so deep links work on refresh.
 

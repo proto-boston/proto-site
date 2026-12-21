@@ -89,7 +89,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { label: 'Events', to: '/events', inPill: true },
   { label: 'Track Record', to: '/track-record' },
-  { label: 'Join', to: '/join' },
+  { label: 'Join', to: '/about#join' },
 ]
 
 /** Whether the page at `pathname` is one of an item's own pages (a child's hash doesn't count). */
@@ -160,7 +160,7 @@ export const FOOTER = {
     {
       title: 'Get involved',
       links: [
-        { label: 'Join Proto', to: '/join' },
+        { label: 'Join Proto', to: '/about#join' },
         { label: 'Board and roles', to: '/board' },
         { label: 'Founders Circle', to: '/founders' },
       ],
