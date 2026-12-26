@@ -341,7 +341,7 @@ app.post('/api/home/hackathons/:id/requests', async (c) => {
         sendTeamMail(c.env, origin(c), [to], `${me.name} wants to team up for ${hackathon.name}`, [
           `${me.name} wants to team up`,
           `${me.name} (${[me.year, me.major].filter(Boolean).join(', ')}) asked you to be on a team for ${hackathon.name}.`,
-          `See their card and say yes or not this time: ${origin(c)}/home`,
+          `See their card and say yes or not this time: ${origin(c)}/home/inbox`,
         ]),
       )
     }

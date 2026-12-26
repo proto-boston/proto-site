@@ -6,6 +6,7 @@ import type { Hue } from './types.ts'
 
 export const HOME_PATH = '/home'
 export const PROFILE_PATH = '/home/profile'
+export const INBOX_PATH = '/home/inbox'
 export const SIGN_IN_PATH = '/home/sign-in'
 
 /** The way in, from the top bar and the menu. */
@@ -92,7 +93,7 @@ export const DASHBOARD = {
   noTeam: 'No team yet',
 } as const
 
-/** Invites from others, behind the mail icon on the dashboard. */
+/** Invites from others, on a page of their own behind the mail icon on the dashboard. */
 export const INBOX = {
   title: 'Inbox',
   open: (count: number) => (count === 0 ? 'Inbox, nothing new' : `Inbox, ${count} ${count === 1 ? 'invite' : 'invites'} waiting`),

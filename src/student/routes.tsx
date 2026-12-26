@@ -36,6 +36,12 @@ export const studentRoute: RouteObject = {
       ...page,
     },
     {
+      path: 'inbox',
+      loader: ({ request }) => loadHome(request),
+      lazy: { Component: async () => (await import('./Inbox')).Inbox },
+      ...page,
+    },
+    {
       path: 'hackathons/:slug',
       loader: ({ request, params }) => loadHackathon(request, params.slug),
       shouldRevalidate: unlessOnlySearch,

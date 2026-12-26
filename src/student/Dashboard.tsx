@@ -5,7 +5,7 @@ import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
 import { RSVP } from '../content/events'
-import { DASHBOARD, NIGHT, PROFILE_PATH } from '../content/studentHome'
+import { DASHBOARD, INBOX, INBOX_PATH, NIGHT, PROFILE_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
 import { dateParts, daysUntil, formatDay, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
@@ -13,7 +13,7 @@ import { eventPath } from '../lib/paths'
 import { siteName } from '../lib/siteName'
 import { rememberedGoing } from '../lib/useRsvp'
 import { hackathonPath, listed, useAct, useFreshOnReturn } from './data'
-import { Inbox } from './Inbox'
+import { MailIcon } from './icons'
 import { Facts, Pace, Problem, TeamMark, Tick } from './parts'
 import { Shell } from './Shell'
 import { placesHome } from './sidebar'
@@ -165,7 +165,10 @@ export function Dashboard() {
       actions={
         // Without a profile you have no card, so nobody can have asked.
         me.ready ? (
-          <Inbox requests={requests} />
+          <Link className={styles.mail} to={INBOX_PATH} aria-label={INBOX.open(requests.length)} title={INBOX.title}>
+            <MailIcon />
+            {requests.length > 0 && <span className={styles.dot} aria-hidden="true" />}
+          </Link>
         ) : (
           <Link className={ui.primary} to={PROFILE_PATH}>
             {DASHBOARD.fillProfile}
