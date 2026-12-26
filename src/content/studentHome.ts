@@ -108,9 +108,10 @@ export const PROFILE = {
   yearPlaceholder: 'Pick your year',
   major: 'Major',
   pronouns: 'Pronouns (optional)',
-  prompt: 'Break the ice',
   bio: 'Bio',
-  about: 'About you',
+  icebreaker: 'Break the ice (optional)',
+  icebreakerPlaceholder: 'Pick a line to finish',
+  answer: 'Your answer',
   skills: 'What are you best at?',
   skill: (number: number) => `Skill ${number}`,
   brings: 'What you bring (up to 3)',
@@ -127,9 +128,8 @@ export const PROFILE = {
   removeNo: 'Keep it',
 } as const
 
-/** The line someone's bio finishes. */
+/** The line someone finishes. */
 export const PROMPT_COPY: Record<Prompt, string> = {
-  about: 'About me',
   night: 'At 3 AM at a hackathon, I’m…',
   proud: 'The thing I’m proudest of making is…',
   team: 'On a team, you can count on me to…',

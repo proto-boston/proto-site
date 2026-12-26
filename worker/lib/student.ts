@@ -70,8 +70,9 @@ interface StudentRow {
   year: string
   major: string
   pronouns: string
-  prompt: Prompt
   bio: string
+  icebreaker: Prompt | ''
+  answer: string
   skills: string
   brings: string
   discord: string
@@ -84,7 +85,7 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, COOKIE)
   const row = token
     ? await c.env.DB.prepare(
-        `SELECT s.id, s.email, s.avatar_url, s.show_photo, s.name, s.year, s.major, s.pronouns, s.prompt, s.bio, s.skills, s.brings, s.discord, s.linkedin, s.github
+        `SELECT s.id, s.email, s.avatar_url, s.show_photo, s.name, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github
          FROM student_sessions x JOIN students s ON s.id = x.student_id
          WHERE x.token_hash = ? AND x.expires_at > datetime('now')`,
       )
@@ -103,7 +104,8 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
     year: row.year,
     major: row.major,
     pronouns: row.pronouns,
-    prompt: row.prompt,
+    icebreaker: row.icebreaker,
+    answer: row.answer,
     bio: row.bio,
     skills: listOf(row.skills),
     brings,

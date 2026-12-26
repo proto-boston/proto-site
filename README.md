@@ -168,7 +168,7 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 **Who gets in.** Google sign-in, the same flow as the portal, for accounts in `STUDENT_DOMAINS` ([`shared/constants.ts`](shared/constants.ts)) and anyone on the portal's list. It's checked on every request. The session is its own 30-day cookie and table, so a student session never opens the portal.
 
-**Cards.** A profile (year, major, what you bring, and, if you like, your pronouns, a bio that finishes a line you pick, up to three skills in your own words, Discord, LinkedIn and GitHub) goes with you to every hackathon. Each hackathon gets a card: your goal (learn, compete or win), topics, who you're looking for, what you want to build, how many teammates, and whether you've applied. A hidden card stays out of the directory, apart from teammates and anyone with an open ask between you.
+**Cards.** A profile (year, major, what you bring, and, if you like, your pronouns, a bio, a line you pick and finish, up to three skills in your own words, Discord, LinkedIn and GitHub) goes with you to every hackathon. Each hackathon gets a card: your goal (learn, compete or win), topics, who you're looking for, what you want to build, how many teammates, and whether you've applied. A hidden card stays out of the directory, apart from teammates and anyone with an open ask between you.
 
 **Layout.** Signed in, the pages have a sidebar and no top bar ([`src/student/Shell.tsx`](src/student/Shell.tsx)); [DESIGN.md](DESIGN.md#the-student-home) says how they look. Signed out, everything under `/home` sends you to `/home/sign-in` and back.
 

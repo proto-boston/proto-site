@@ -31,7 +31,7 @@ const IconLink = ({ href, label, children }: { href: string; label: string; chil
 )
 
 /**
- * Someone's profile, laid out like Hack the North's: their answer to a prompt, their skills, and
+ * Someone's profile, laid out like Hack the North's: their bio, a line they finished, their skills, and
  * what they say about this weekend; beside it their picture, how to reach them and what you can do.
  */
 export function ProfileSheet({ person, titleId, email, reasons = [], side, foot }: { person: Person; titleId?: string; email?: string; reasons?: string[]; side?: ReactNode; foot?: ReactNode }) {
@@ -86,10 +86,11 @@ export function ProfileSheet({ person, titleId, email, reasons = [], side, foot 
       </aside>
 
       <div className={styles.dialogMain}>
-        {person.bio && (
+        {person.bio && <p className={styles.bio}>{person.bio}</p>}
+        {person.icebreaker && person.answer && (
           <div className={styles.quote}>
-            <p>{PROMPT_COPY[person.prompt]}</p>
-            <p>“{person.bio}”</p>
+            <p>{PROMPT_COPY[person.icebreaker]}</p>
+            <p>“{person.answer}”</p>
           </div>
         )}
         <dl className={styles.card}>

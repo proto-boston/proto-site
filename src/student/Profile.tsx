@@ -22,14 +22,14 @@ export function Profile() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [brings, setBrings] = useState(me.brings)
-  const [prompt, setPrompt] = useState<Prompt>(me.prompt)
+  const [icebreaker, setIcebreaker] = useState<Prompt | ''>(me.icebreaker)
   const [showPhoto, setShowPhoto] = useState(me.showPhoto)
   const { act, busy, error } = useAct()
 
   const save = async (values: Record<string, string>) => {
-    const { name, year, major, pronouns, bio, discord, linkedin, github } = values
+    const { name, year, major, pronouns, bio, answer = '', discord, linkedin, github } = values
     const skills = SKILLS.map((index) => values[`skill-${index}`])
-    const body = { name, year, major, pronouns, prompt, bio, skills, discord, linkedin, github, brings, showPhoto } as StudentProfileInput
+    const body = { name, year, major, pronouns, bio, icebreaker, answer, skills, discord, linkedin, github, brings, showPhoto } as StudentProfileInput
     await api('/home/profile', { method: 'PUT', body })
     await navigate(safeNext(params.get('next')))
   }
@@ -49,13 +49,18 @@ export function Profile() {
         <Field label={PROFILE.major}>
           <input className={styles.box} name="major" defaultValue={me.major} maxLength={60} required />
         </Field>
-        <h2 className={`${ui.name} ${styles.formHead}`}>{PROFILE.about}</h2>
-        <Field label={PROFILE.prompt} wide>
-          <Select className={styles.box} listClassName={styles.menu} name="prompt" options={PROMPTS.map((value) => ({ value, label: PROMPT_COPY[value] }))} value={prompt} onChange={setPrompt} />
-        </Field>
         <Field label={PROFILE.bio} wide>
           <textarea className={styles.box} name="bio" rows={2} maxLength={240} defaultValue={me.bio} />
         </Field>
+        <Field label={PROFILE.icebreaker} wide>
+          <Select className={styles.box} listClassName={styles.menu} name="icebreaker" options={PROMPTS.map((value) => ({ value, label: PROMPT_COPY[value] }))} placeholder={PROFILE.icebreakerPlaceholder} value={icebreaker} onChange={setIcebreaker} />
+        </Field>
+        {/* Nothing to answer until there's a line to finish. */}
+        {icebreaker && (
+          <Field label={PROFILE.answer} wide>
+            <textarea className={styles.box} name="answer" rows={2} maxLength={240} defaultValue={me.answer} />
+          </Field>
+        )}
         <fieldset className={styles.choices}>
           <legend className={styles.legend}>{PROFILE.skills}</legend>
           <ol className={styles.skills}>

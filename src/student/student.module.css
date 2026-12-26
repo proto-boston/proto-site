@@ -898,6 +898,11 @@ textarea.box:focus-visible {
   gap: 8px;
 }
 
+.bio {
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+}
+
 .quote {
   display: grid;
   gap: 6px;
