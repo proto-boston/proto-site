@@ -484,15 +484,23 @@ textarea.box:focus-visible {
   display: block;
 }
 
-.tick > span:has(> .pace) {
+.tick > span:has(> .pace, > .spots) {
   display: flex;
   flex: 1;
   align-items: center;
   justify-content: space-between;
 }
 
-.tick .pace {
+.tick .pace,
+.tick .spots {
   display: inline-flex;
+}
+
+/* The sun of "Team:", whose hollow people these are. */
+.spots {
+  gap: 3px;
+  color: var(--sun);
+  font-size: 18px;
 }
 
 /* ---- Your profile: the form in parts, and the card it makes beside it ---- */

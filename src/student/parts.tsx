@@ -36,6 +36,18 @@ export const PaceChoice = ({ goal }: { goal: Goal }) => (
   </>
 )
 
+/** A number of spots left to pick in the filters, with a hollow person for each, as "Team:" draws them. */
+export const SpotsChoice = ({ count }: { count: number }) => (
+  <>
+    {DIRECTORY.spots(count)}
+    <span className={styles.spots} aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <PersonIcon key={index} hollow />
+      ))}
+    </span>
+  </>
+)
+
 /** How hard someone's going, as one to three flames. The colour is the palette's own scale: learning
     is its small end, winning its big one. */
 export function Pace({ goal, label }: { goal: Goal; label?: boolean }) {
