@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { studentProfileInput } from '../../shared/home.ts'
 import { applyFilters, filterToDrop, LIMITS, matchOf, nextStep, NO_FILTERS, prepNightFor, sortPeople, sponsorOf, type Listed, type Seeker } from '../../shared/match.ts'
 
-const seeker = (over: Partial<Seeker> = {}): Seeker => ({ goal: 'win', brings: ['Backend', 'Health'], needs: ['Design', 'Hardware'], ...over })
+const seeker = (over: Partial<Seeker> = {}): Seeker => ({ goal: 'win', brings: ['Backend', 'Health'], needs: ['Design/UI', 'Hardware'], ...over })
 
 test('someone with your goal beats someone into what you are but without your goal', () => {
   const me = seeker()
@@ -16,16 +16,16 @@ test('someone with your goal beats someone into what you are but without your go
 })
 
 test('a match says why: what they bring you, what you bring them, what you’re both into', () => {
-  const match = matchOf(seeker(), seeker({ brings: ['Design', 'Backend', 'Health'], needs: ['Backend'] }))
-  assert.deepEqual([match.theyBring, match.youBring, match.shared], [['Design'], ['Backend'], ['Health']])
-  assert.equal(matchOf(seeker(), seeker({ brings: ['Design', 'Hardware', 'Health'], needs: ['Backend'] })).score, 100)
+  const match = matchOf(seeker(), seeker({ brings: ['Design/UI', 'Backend', 'Health'], needs: ['Backend'] }))
+  assert.deepEqual([match.theyBring, match.youBring, match.shared], [['Design/UI'], ['Backend'], ['Health']])
+  assert.equal(matchOf(seeker(), seeker({ brings: ['Design/UI', 'Hardware', 'Health'], needs: ['Backend'] })).score, 100)
 })
 
-const listed = (name: string, over: Partial<Listed> = {}): Listed => ({ name, year: 'First year', major: 'Physics', bio: '', building: '', skills: [], goal: 'learn', brings: ['Design'], needs: [], teammates: [], room: 2, ...over })
+const listed = (name: string, over: Partial<Listed> = {}): Listed => ({ name, year: 'First year', major: 'Physics', bio: '', building: '', skills: [], goal: 'learn', brings: ['Design/UI'], needs: [], teammates: [], room: 2, ...over })
 const people = [
   listed('Ana'),
   listed('Ben', { goal: 'win', brings: ['Game Dev'], year: 'Third year', major: 'Economics' }),
-  listed('Cy', { goal: 'win', brings: ['Hardware', 'Design'], room: 0, year: 'Second year', major: '' }),
+  listed('Cy', { goal: 'win', brings: ['Hardware', 'Design/UI'], room: 0, year: 'Second year', major: '' }),
 ]
 const names = (list: readonly Listed[]) => list.map((person) => person.name)
 
@@ -43,7 +43,7 @@ test('filters narrow together, and picks inside one widen it', () => {
 })
 
 test('with nobody left, it names the filter that brings the most people back', () => {
-  const filters = { ...NO_FILTERS, goal: ['compete'], brings: ['Design'] }
+  const filters = { ...NO_FILTERS, goal: ['compete'], brings: ['Design/UI'] }
   assert.equal(applyFilters(people, filters).length, 0)
   assert.deepEqual(filterToDrop(people, filters), { key: 'goal', count: 2 })
   assert.equal(filterToDrop(people, { ...NO_FILTERS, goal: ['compete'], major: ['History'] }), null)
@@ -75,14 +75,14 @@ test('search reads the skills people typed', () => {
 })
 
 test('a profile drops skills left empty or said twice, and takes three at most', () => {
-  const profile = { name: 'Ana', year: 'First year', major: 'Physics', pronouns: '', bio: '', icebreaker: '', answer: '', brings: ['Design'], discord: '', linkedin: '', github: '', showPhoto: true }
+  const profile = { name: 'Ana', year: 'First year', major: 'Physics', pronouns: '', bio: '', icebreaker: '', answer: '', brings: ['Design/UI'], discord: '', linkedin: '', github: '', showPhoto: true }
   assert.deepEqual(studentProfileInput.parse({ ...profile, skills: ['', ' CAD ', 'CAD'] }).skills, ['CAD'])
   assert.equal(studentProfileInput.safeParse({ ...profile, skills: ['a', 'b', 'c', 'd'] }).success, false)
   assert.equal(studentProfileInput.safeParse({ ...profile, skills: [], icebreaker: 'else' }).success, false)
 })
 
 test('a bio keeps its line breaks, one blank line at most, and its limit', () => {
-  const profile = { name: 'Ana', year: 'First year', major: 'Physics', pronouns: '', icebreaker: '', answer: '', skills: [], brings: ['Design'], discord: '', linkedin: '', github: '', showPhoto: true }
+  const profile = { name: 'Ana', year: 'First year', major: 'Physics', pronouns: '', icebreaker: '', answer: '', skills: [], brings: ['Design/UI'], discord: '', linkedin: '', github: '', showPhoto: true }
   assert.equal(studentProfileInput.parse({ ...profile, bio: ' One \r\n\r\n\r\n\r\nTwo\nThree\n' }).bio, 'One\n\nTwo\nThree')
   assert.equal(studentProfileInput.safeParse({ ...profile, bio: 'a'.repeat(LIMITS.bio) }).success, true)
   assert.equal(studentProfileInput.safeParse({ ...profile, bio: 'a'.repeat(LIMITS.bio + 1) }).success, false)

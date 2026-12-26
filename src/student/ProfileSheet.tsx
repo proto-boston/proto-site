@@ -117,11 +117,11 @@ export function ProfileSheet({ person, titleId, email, reasons = [], side, foot 
       <div className={styles.dialogMain}>
         <Words person={person} />
         <dl className={styles.card}>
-          <Fact label={PERSON.skills}>
+          <Fact label={PERSON.brings}>
             <Tags items={person.brings} />
           </Fact>
           {person.skills.length > 0 && (
-            <Fact label={PERSON.best}>
+            <Fact label={PERSON.skills}>
               <SkillList items={person.skills} />
             </Fact>
           )}

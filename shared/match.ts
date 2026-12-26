@@ -7,29 +7,26 @@ import { YEARS } from './constants.ts'
 export const GOALS = ['learn', 'compete', 'win'] as const
 export type Goal = (typeof GOALS)[number]
 
-/** The parts of a team: what a card can say it wants in a teammate. */
-export const PARTS = ['Frontend', 'Backend', 'AI Architecture', 'Data Science', 'Game Dev', 'Hardware', 'Design', 'Marketing/Business'] as const
+/** What people have experience in, and what a card can say would help most: one list for both. */
+export const DOMAINS = ['AI', 'Data Science', 'Game Dev', 'Hardware', 'Design/UI', 'Marketing/Business', 'Education', 'Health', 'Climate', 'Finance', 'AR/VR', 'Security', 'Frontend', 'Backend'] as const
 
-/** What people like to build for. */
-export const INTERESTS = ['Education', 'Health', 'Climate', 'Finance', 'Social good', 'AR and VR', 'Security', 'Music and art'] as const
-
-/** What someone picks from as their skills: one list, both kinds. */
-export const SKILLS = [...PARTS, ...INTERESTS] as const
+/** The ones that are a subject to build for rather than a job on the team. Two people sharing one fit better for it. */
+const SUBJECTS: readonly string[] = ['Education', 'Health', 'Climate', 'Finance', 'AR/VR', 'Security'] satisfies (typeof DOMAINS)[number][]
 
 /** Lines to finish, one of which someone can pick to go under their bio. The words are in the pages' copy. */
 export const PROMPTS = ['night', 'proud', 'team', 'whiteboard'] as const
 export type Prompt = (typeof PROMPTS)[number]
 
-/** Skills in their own words, and picked from SKILLS. */
+/** Skills in their own words, and picks from DOMAINS. */
 export const MAX_SKILLS = 3
 export const MAX_BRINGS = 3
 
 /** The parts of a student's card that matching reads. */
 export interface Seeker {
   goal: Goal
-  /** From SKILLS. */
+  /** What they have experience in, from DOMAINS. */
   brings: readonly string[]
-  /** From PARTS. */
+  /** What would help them most, from DOMAINS. */
   needs: readonly string[]
 }
 
@@ -38,7 +35,7 @@ export interface Match {
   /** 0 to 100. Only for ordering: people are shown the reasons, never the number. */
   score: number
   sameGoal: boolean
-  /** INTERESTS both picked. */
+  /** SUBJECTS both picked. */
   shared: string[]
   /** What they bring that you're after. */
   theyBring: string[]
@@ -52,11 +49,11 @@ const both = (a: readonly string[], b: readonly string[]) => a.filter((item) => 
  * How well `them` fits `me`. The goal counts most, since a team split between "here to learn" and
  * "all in to win" is the one that falls out at 3 AM. Then whether each brings what
  * the other is missing, theirs to me a little ahead of mine to them, then what they're both into.
- * Two people with the same part of a team in hand don't fit better for it, so that isn't counted.
+ * Two people who'd do the same job don't fit better for it, so that isn't counted.
  */
 export function matchOf(me: Seeker, them: Seeker): Match {
   const apart = Math.abs(GOALS.indexOf(me.goal) - GOALS.indexOf(them.goal))
-  const into = (seeker: Seeker) => both(seeker.brings, INTERESTS)
+  const into = (seeker: Seeker) => both(seeker.brings, SUBJECTS)
   const shared = both(into(me), into(them))
   const theyBring = both(me.needs, them.brings)
   const youBring = both(them.needs, me.brings)
@@ -121,7 +118,7 @@ export const isActive = (filters: Filters, key: FilterKey) => {
   return typeof value === 'string' ? value.trim() !== '' : Array.isArray(value) ? value.length > 0 : value
 }
 
-/** Everyone who passes every filter. Within one filter any pick will do: Design or Backend, not both. */
+/** Everyone who passes every filter. Within one filter any pick will do: AI or Backend, not both. */
 export const applyFilters = <T extends Listed>(people: readonly T[], filters: Filters, except?: FilterKey): T[] =>
   people.filter((person) => KEYS.every((key) => key === except || TESTS[key](person, filters)))
 

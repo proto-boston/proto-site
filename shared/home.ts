@@ -4,7 +4,7 @@
 import { z } from 'zod'
 import type { Hackathon, ProtoEvent } from './api.ts'
 import { YEARS } from './constants.ts'
-import { GOALS, LIMITS, MAX_BRINGS, MAX_SKILLS, paragraphs, PARTS, PROMPTS, SKILLS, type Goal, type Prompt } from './match.ts'
+import { GOALS, LIMITS, DOMAINS, MAX_BRINGS, MAX_SKILLS, paragraphs, PROMPTS, type Goal, type Prompt } from './match.ts'
 
 const line = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
 const prose = (max: number) => z.string().transform(paragraphs).pipe(line(max))
@@ -38,7 +38,7 @@ export const studentProfileInput = z.object({
     .array(line(LIMITS.skill))
     .max(MAX_SKILLS, `Up to ${MAX_SKILLS}`)
     .transform((skills) => unique(skills.filter(Boolean))),
-  brings: z.array(z.enum(SKILLS)).min(1, 'Pick at least one').max(MAX_BRINGS, `Pick up to ${MAX_BRINGS}`).transform(unique),
+  brings: z.array(z.enum(DOMAINS)).min(1, 'Pick at least one').max(MAX_BRINGS, `Pick up to ${MAX_BRINGS}`).transform(unique),
   discord: line(40),
   linkedin: linkTo('linkedin.com', 'Not a LinkedIn link'),
   github: linkTo('github.com', 'Not a GitHub link'),
@@ -48,7 +48,7 @@ export type StudentProfileInput = z.input<typeof studentProfileInput>
 
 export const entryInput = z.object({
   goal: z.enum(GOALS, 'Pick one'),
-  needs: z.array(z.enum(PARTS)).transform(unique),
+  needs: z.array(z.enum(DOMAINS)).transform(unique),
   building: prose(LIMITS.building),
   why: prose(LIMITS.why),
   wants: prose(LIMITS.wants),
@@ -91,12 +91,12 @@ export interface Student {
   answer: string
   /** Up to three, in their own words. */
   skills: string[]
-  /** The skills they picked, from SKILLS (shared/match.ts). */
+  /** What they have experience in, from DOMAINS (shared/match.ts). */
   brings: string[]
   discord: string
   linkedin: string
   github: string
-  /** They've filled in what a card needs: year, major and a skill. */
+  /** They've filled in what a card needs: year, major and some experience. */
   ready: boolean
 }
 

@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useLoaderData, useNavigate, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HomeData, Student, StudentProfileInput } from '../../shared/home'
-import { LIMITS, MAX_BRINGS, MAX_SKILLS, PROMPTS, SKILLS, yearName, type Prompt } from '../../shared/match'
+import { DOMAINS, LIMITS, MAX_BRINGS, MAX_SKILLS, PROMPTS, yearName, type Prompt } from '../../shared/match'
 import { Field, Form } from '../components/Form'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
@@ -123,7 +123,7 @@ export function Profile() {
               <Choices
                 name="brings"
                 legend={PROFILE.brings}
-                choices={SKILLS.map((value) => ({ value, label: value }))}
+                choices={DOMAINS.map((value) => ({ value, label: value }))}
                 picked={brings}
                 onPick={setBrings}
                 max={MAX_BRINGS}
