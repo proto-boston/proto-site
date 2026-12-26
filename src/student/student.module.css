@@ -109,6 +109,7 @@ li:has(.rowLink):hover .rowLink {
 }
 
 /* What's pressed on its own stands over the row's link. */
+.hackathon .side a,
 .hackathon .tick {
   position: relative;
   z-index: 1;

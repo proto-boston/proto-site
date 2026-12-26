@@ -12,6 +12,7 @@ import ui from '../components/ui.module.css'
 import { MODE_LABEL } from '../content/hackathons'
 import { DIRECTORY, FACTS, GOAL_COPY, HACKATHON, HOME_PATH, TEAM } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
+import { eventPath } from '../lib/paths'
 import { dateParts, formatDay, formatRange } from '../lib/dates'
 import { GoButton } from './Dashboard'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
@@ -31,7 +32,7 @@ type Fitted = Person & { match: Match | null }
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
 
 /** The night to plan it at and who's sponsoring. Linked from the top, since the people come first. */
-function About({ data, act }: { data: HackathonHomeData; act: Act }) {
+function About({ data }: { data: HackathonHomeData }) {
   const { hackathon, prep } = data
   const day = prep && dateParts(prep.date)
   return (
@@ -41,14 +42,16 @@ function About({ data, act }: { data: HackathonHomeData; act: Act }) {
         {prep && day ? (
           <>
             <p>
-              {day.weekdayLong}, {day.monthLong} {day.day}
+              <Link className={ui.textLink} to={eventPath(prep)}>
+                {day.weekdayLong}, {day.monthLong} {day.day}
+              </Link>
               {prep.placeholder && <SampleTag />}
             </p>
             <p className={ui.small}>
               <Facts items={[prep.time, prep.place]} />
             </p>
             {prep.text && <p className={ui.small}>{prep.text}</p>}
-            <GoButton event={prep} act={act} />
+            <GoButton event={prep} />
           </>
         ) : (
           <p className={ui.small}>{FACTS.noPrep}</p>
@@ -340,7 +343,7 @@ export function Directory() {
         </section>
       )}
 
-      <About data={data} act={act} />
+      <About data={data} />
 
       {open && <PersonDialog key={open.id} person={open} match={open.match} data={data} act={act} onClose={close} />}
     </Shell>

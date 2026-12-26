@@ -19,7 +19,6 @@ import {
 } from '../../shared/home'
 import { prepNightFor, type Goal } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
-import { sendRsvpConfirmation } from '../lib/confirmations'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
 import { bostonToday } from '../lib/dates'
 import { ApiError, bodyFields, idParam, readBody } from '../lib/http'
@@ -38,7 +37,7 @@ const app = new Hono<AppEnv>()
 const NOW = `datetime('now')`
 const origin = (c: Context<AppEnv>) => new URL(c.req.url).origin
 
-/** Asks and RSVPs are counted per student, not per address: a whole build night shares one. */
+/** Asks are counted per student, not per address: a whole build night shares one. */
 async function limitStudent(c: Context<AppEnv>) {
   const { success } = await c.env.FORM_LIMITER.limit({ key: `home:${c.var.student.id}` })
   if (!success) throw new ApiError(429, 'That’s a lot at once. Wait a minute and try again.')
@@ -233,19 +232,6 @@ app.delete('/api/home/account', async (c) => {
   await leaveAll(c.env.DB, c.var.student.id)
   await c.env.DB.prepare('DELETE FROM students WHERE id = ?').bind(c.var.student.id).run()
   await destroyStudentSession(c)
-  return c.body(null, 204)
-})
-
-app.post('/api/home/events/:id/rsvp', async (c) => {
-  await limitStudent(c)
-  const me = c.var.student
-  const event = await c.env.DB.prepare(`SELECT id, title, date, time, place, register_url FROM events WHERE id = ? AND ${PUBLIC_ROWS} AND invite_only = 0 AND date >= ?`)
-    .bind(idParam(c), bostonToday())
-    .first<{ id: number; title: string; date: string; time: string; place: string; register_url: string | null }>()
-  if (!event) throw new ApiError(404, 'That event isn’t on the calendar.')
-  if (event.register_url) throw new ApiError(400, 'This one takes sign-ups on its own page.')
-  const { meta } = await c.env.DB.prepare('INSERT INTO rsvps (event_id, name, email) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(event.id, me.name, me.email).run()
-  if (meta.changes > 0) c.executionCtx.waitUntil(sendRsvpConfirmation(c.env, origin(c), me, event))
   return c.body(null, 204)
 })
 

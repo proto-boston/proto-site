@@ -10,6 +10,9 @@ import { ASK, DASHBOARD, NIGHT, PROFILE_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
 import { dateParts, daysUntil, formatDay, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
+import { eventPath } from '../lib/paths'
+import { siteName } from '../lib/siteName'
+import { rememberedGoing } from '../lib/useRsvp'
 import { hackathonPath, listed, useAct, useFreshOnReturn } from './data'
 import { Avatar, Facts, Pace, Problem, TeamMark, Tick } from './parts'
 import { Shell } from './Shell'
@@ -112,40 +115,30 @@ function HackathonRow({ item, act }: { item: HomeHackathon; act: Act }) {
   )
 }
 
-const siteOf = (href: string) => {
-  try {
-    const host = new URL(href).hostname.replace(/^www\./, '')
-    return host === 'lu.ma' || host === 'luma.com' ? 'Luma' : null
-  } catch {
-    return null
-  }
-}
-
-/** Go to a night: on Luma if that's where its sign-up is, or right here, since we know who you are. */
-export function GoButton({ event, act }: { event: HomeEvent; act: Act }) {
+/**
+ * Go to a night, as on the site's own events page: on Luma or wherever its sign-up is, or else on its
+ * page here, where the RSVP is.
+ */
+export function GoButton({ event }: { event: HomeEvent }) {
   if (event.registerUrl) {
     return (
       <a className={ui.secondary} href={event.registerUrl} target="_blank" rel="noopener noreferrer">
-        {RSVP.registerOn(siteOf(event.registerUrl))} <span aria-hidden="true">↗</span>
+        {RSVP.registerOn(siteName(event.registerUrl))} <span aria-hidden="true">↗</span>
         <span className={ui.srOnly}> (opens in a new tab)</span>
       </a>
     )
   }
-  if (event.going) return <p className={styles.yours}>{NIGHT.going}</p>
+  // From this browser, or with the address they signed in with.
+  if (event.going || rememberedGoing(event.id)) return <p className={styles.yours}>{NIGHT.going}</p>
   return (
-    <button
-      type="button"
-      className={ui.secondary}
-      disabled={act.busy !== null}
-      onClick={() => act.act(`rsvp-${event.id}`, () => api(`/home/events/${event.id}/rsvp`, { method: 'POST' }))}
-    >
-      {act.busy === `rsvp-${event.id}` ? NIGHT.saving : NIGHT.rsvp}
+    <Link className={ui.secondary} to={eventPath(event)}>
+      {NIGHT.rsvp}
       <span className={ui.srOnly}> for {event.title}</span>
-    </button>
+    </Link>
   )
 }
 
-function Night({ event, plans, act }: { event: HomeEvent; plans: string[]; act: Act }) {
+function Night({ event, plans }: { event: HomeEvent; plans: string[] }) {
   const { month, day, weekdayLong } = dateParts(event.date)
   return (
     <li className={styles.hackathon}>
@@ -156,7 +149,9 @@ function Night({ event, plans, act }: { event: HomeEvent; plans: string[]; act: 
       </p>
       <div className={styles.personText}>
         <h3 className={ui.name}>
-          {event.title}
+          <Link className={styles.rowLink} to={eventPath(event)}>
+            {event.title}
+          </Link>
           {event.placeholder && <SampleTag />}
         </h3>
         <p className={ui.small}>
@@ -165,7 +160,7 @@ function Night({ event, plans, act }: { event: HomeEvent; plans: string[]; act: 
         {plans.length > 0 && <p className={styles.goal}>{DASHBOARD.prepFor(plans)}</p>}
       </div>
       <div className={styles.side}>
-        <GoButton event={event} act={act} />
+        <GoButton event={event} />
       </div>
     </li>
   )
@@ -246,7 +241,7 @@ export function Dashboard() {
         ) : (
           <ul className={ui.rows} role="list">
             {events.slice(0, FEW).map((event) => (
-              <Night key={event.id} event={event} plans={plansAt(event)} act={act} />
+              <Night key={event.id} event={event} plans={plansAt(event)} />
             ))}
           </ul>
         )}
