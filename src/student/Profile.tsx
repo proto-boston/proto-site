@@ -44,14 +44,14 @@ export function Profile() {
           <input className={styles.box} name="pronouns" defaultValue={me.pronouns} maxLength={30} autoCapitalize="none" />
         </Field>
         <Field label={PROFILE.year}>
-          <Select className={styles.box} name="year" options={YEARS} placeholder={PROFILE.yearPlaceholder} defaultValue={me.year as (typeof YEARS)[number] | ''} required />
+          <Select className={styles.box} listClassName={styles.menu} name="year" options={YEARS} placeholder={PROFILE.yearPlaceholder} defaultValue={me.year as (typeof YEARS)[number] | ''} required />
         </Field>
         <Field label={PROFILE.major}>
           <input className={styles.box} name="major" defaultValue={me.major} maxLength={60} required />
         </Field>
         <h2 className={`${ui.name} ${styles.formHead}`}>{PROFILE.about}</h2>
         <Field label={PROFILE.prompt} wide>
-          <Select className={styles.box} name="prompt" options={PROMPTS.map((value) => ({ value, label: PROMPT_COPY[value] }))} value={prompt} onChange={setPrompt} />
+          <Select className={styles.box} listClassName={styles.menu} name="prompt" options={PROMPTS.map((value) => ({ value, label: PROMPT_COPY[value] }))} value={prompt} onChange={setPrompt} />
         </Field>
         <Field label={PROFILE.bio} wide>
           <textarea className={styles.box} name="bio" rows={2} maxLength={240} defaultValue={me.bio} />
