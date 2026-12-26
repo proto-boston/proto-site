@@ -25,7 +25,7 @@ export const TOPICS = [
 export type Topic = (typeof TOPICS)[number]
 
 /** The parts of a team: what someone brings, and what they want in a teammate. */
-export const PARTS = ['Frontend', 'Backend', 'AI and data', 'Hardware', 'Design', 'Pitch and business'] as const
+export const PARTS = ['Frontend', 'Backend', 'AI Architecture', 'Data Science', 'Game Dev', 'Hardware', 'Design', 'Marketing/Business'] as const
 export type Part = (typeof PARTS)[number]
 
 /** Lines to finish, one of which someone can pick to go under their bio. The words are in the pages' copy. */
