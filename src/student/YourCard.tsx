@@ -6,6 +6,7 @@ import { CardForm } from './CardForm'
 import { hackathonPath, profileThen } from './data'
 import { ProfileSheet } from './ProfileSheet'
 import { Shell } from './Shell'
+import { placesAt } from './sidebar'
 import styles from './student.module.css'
 
 /** You, the way the directory shows you to everyone else. */
@@ -30,7 +31,7 @@ export function YourCard() {
   if (!entry || params.has('edit')) return <CardForm />
   const here = hackathonPath(hackathon, '/card')
   return (
-    <Shell title={CARD_FORM.title(hackathon.name)} lede={CARD.lede} hackathon={hackathon}>
+    <Shell title={CARD_FORM.title(hackathon.name)} lede={CARD.lede} places={placesAt(data)}>
       {!entry.visible && <p className={styles.note}>{CARD.hidden}</p>}
       <div className={styles.own}>
         <ProfileSheet

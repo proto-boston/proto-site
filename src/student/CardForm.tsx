@@ -8,13 +8,15 @@ import { api, ApiError } from '../lib/api'
 import { hackathonPath, profileThen, useAct } from './data'
 import { Choices, Confirm, LongAnswer, Problem, Tick } from './parts'
 import { Shell } from './Shell'
+import { placesAt } from './sidebar'
 import styles from './student.module.css'
 
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
 
 /** The form for your card: what you want out of one hackathon, and who you want to go with. */
 export function CardForm() {
-  const { me, hackathon, entry, team } = useLoaderData<HackathonHomeData>()
+  const data = useLoaderData<HackathonHomeData>()
+  const { me, hackathon, entry, team } = data
   const navigate = useNavigate()
   const { act, busy, error } = useAct()
   const [goal, setGoal] = useState<string[]>(entry ? [entry.goal] : [])
@@ -35,7 +37,7 @@ export function CardForm() {
   }
 
   return (
-    <Shell title={CARD_FORM.title(hackathon.name)} hackathon={hackathon}>
+    <Shell title={CARD_FORM.title(hackathon.name)} places={placesAt(data)}>
       <Form className={styles.form} submitLabel={CARD_FORM.save} pendingLabel={CARD_FORM.saving} onSubmit={save}>
         <Choices
           name="goal"

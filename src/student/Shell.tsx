@@ -1,17 +1,19 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import type { Hackathon } from '../../shared/api'
 import { BRAND } from '../content/site'
 import ui from '../components/ui.module.css'
 import { HOME_PATH, PROFILE_PATH, SHELL } from '../content/studentHome'
 import { api } from '../lib/api'
+import { eventPath } from '../lib/paths'
 import { hackathonPath, useAct } from './data'
 import { CardIcon, DoorIcon, GridIcon, HouseIcon, NightIcon, PersonIcon } from './icons'
 import { NightStreet } from './NightStreet'
+import { rememberHackathon, type Places } from './sidebar'
 import { rememberSignedIn } from './signedIn'
 import styles from './student.module.css'
 
-function Item({ to, icon, children }: { to: string; icon: ReactNode; children: string }) {
+/** A place to go: one of these pages, one of the site's, or, with `out`, somewhere else in a new tab. */
+function Item({ to, icon, out, children }: { to: string; icon: ReactNode; out?: boolean; children: string }) {
   const here = useLocation().pathname === to
   const ref = useRef<HTMLAnchorElement>(null)
   // On a phone the places run off the side; bring the one you're on into view.
@@ -19,6 +21,17 @@ function Item({ to, icon, children }: { to: string; icon: ReactNode; children: s
     const row = ref.current?.closest('nav')
     if (here && row && ref.current) row.scrollLeft = ref.current.offsetLeft - 60
   }, [here])
+  if (out) {
+    return (
+      <li>
+        <a title={children} className={styles.navItem} href={to} target="_blank" rel="noopener noreferrer">
+          {icon}
+          {children}
+          <span className={ui.srOnly}> (opens in a new tab)</span>
+        </a>
+      </li>
+    )
+  }
   return (
     <li>
       <Link ref={ref} title={children} className={styles.navItem} to={to} aria-current={here ? 'page' : undefined}>
@@ -38,20 +51,21 @@ export function Shell({
   title,
   lede,
   actions,
-  hackathon,
-  mine = [],
+  places: { open, others },
   children,
 }: {
   title: string
   lede?: string
   actions?: ReactNode
-  /** The hackathon the page is about; its own pages are listed under its name. */
-  hackathon?: Hackathon
-  /** On the dashboard: the ones you have a card for. */
-  mine?: Hackathon[]
+  /** What the sidebar lists, the same from page to page (sidebar.ts). */
+  places: Places
   children: ReactNode
 }) {
   const { act, busy } = useAct()
+  const name = open?.name
+  useEffect(() => {
+    if (name) rememberHackathon(name)
+  }, [name])
   const signOut = () =>
     act('sign-out', async () => {
       await api('/auth/student-logout', { method: 'POST' })
@@ -69,22 +83,23 @@ export function Shell({
           <Item to={HOME_PATH} icon={<HouseIcon />}>
             {SHELL.home}
           </Item>
-          {hackathon && (
+          {open && (
             <>
-              <li className={styles.navLabel}>{hackathon.name}</li>
-              <Item to={hackathonPath(hackathon)} icon={<GridIcon />}>
+              <li className={styles.navLabel}>{open.name}</li>
+              <Item to={hackathonPath(open)} icon={<GridIcon />}>
                 {SHELL.directory}
               </Item>
-              <Item to={hackathonPath(hackathon, '/card')} icon={<CardIcon />}>
+              <Item to={hackathonPath(open, '/card')} icon={<CardIcon />}>
                 {SHELL.card}
               </Item>
-              <Item to={hackathonPath(hackathon, '#plan')} icon={<NightIcon />}>
+              {/* Its page on the site, or Luma, as anywhere else; until it's on the calendar, what we know. */}
+              <Item to={open.prep ? (open.prep.registerUrl ?? eventPath(open.prep)) : hackathonPath(open, '#plan')} out={Boolean(open.prep?.registerUrl)} icon={<NightIcon />}>
                 {SHELL.plan}
               </Item>
             </>
           )}
-          {mine.length > 0 && <li className={styles.navLabel}>{SHELL.yours}</li>}
-          {mine.map((item) => (
+          {others.length > 0 && <li className={styles.navLabel}>{SHELL.others}</li>}
+          {others.map((item) => (
             <Item key={item.id} to={hackathonPath(item)} icon={<GridIcon />}>
               {item.name}
             </Item>

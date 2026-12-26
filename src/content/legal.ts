@@ -198,7 +198,7 @@ export const PRIVACY: LegalDoc = {
           cloudflarePrivacy,
           '.',
         ],
-        'When you RSVP, your browser remembers it in local storage, on your own device, so the button still says you’re going after a reload. It holds only the event’s number, never your name or email. Clearing your browser’s site data removes it.',
+        'In the student home, your browser remembers which hackathon you looked at last until you close the tab. When you RSVP, your browser remembers it in local storage, on your own device, so the button still says you’re going after a reload. It holds only the event’s number, never your name or email. Clearing your browser’s site data removes it.',
         'Signing in to the student home sets a cookie that keeps you signed in for up to 30 days. Scripts on the page can’t read it, and signing out clears it. Your browser also notes in local storage that you’ve signed in here before, so the top bar can say “Your home”.',
         'Admins get a cookie of their own for the portal, which works the same way and lasts up to 14 days. Another cookie lasts only a few minutes while a Google sign-in is in progress.',
       ],

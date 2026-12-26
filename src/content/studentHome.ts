@@ -18,7 +18,7 @@ export const SHELL = {
   directory: 'Directory',
   card: 'Your Card',
   plan: 'Planning Night',
-  yours: 'Your Hackathons',
+  others: 'Your Other Hackathons',
   you: 'You',
   profile: 'Your Profile',
   signOut: 'Sign Out',

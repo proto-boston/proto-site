@@ -24,6 +24,7 @@ import { Badge, Choices, Confirm, Facts, Pace, PaceChoice, Problem, SpotsChoice,
 import { PersonDialog } from './PersonDialog'
 import { WhoLines } from './ProfileSheet'
 import { Shell } from './Shell'
+import { placesAt } from './sidebar'
 import styles from './student.module.css'
 
 type Act = ReturnType<typeof useAct>
@@ -256,7 +257,7 @@ export function Directory() {
     <Shell
       title={hackathon.name}
       lede={`${formatRange(hackathon.starts, hackathon.ends)}, ${place}.${apply}`}
-      hackathon={hackathon}
+      places={placesAt(data)}
       actions={
         <>
           {!entry && (

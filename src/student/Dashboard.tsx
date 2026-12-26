@@ -16,6 +16,7 @@ import { rememberedGoing } from '../lib/useRsvp'
 import { hackathonPath, listed, useAct, useFreshOnReturn } from './data'
 import { Avatar, Facts, Pace, Problem, TeamMark, Tick } from './parts'
 import { Shell } from './Shell'
+import { placesHome } from './sidebar'
 import styles from './student.module.css'
 
 /** How many of the hackathons ahead show before "Show all". */
@@ -189,7 +190,7 @@ export function Dashboard() {
     <Shell
       title={DASHBOARD.title(me.name.split(/\s+/)[0])}
       lede={ledeFor(data)}
-      mine={mine.map((item) => item.hackathon)}
+      places={placesHome(data)}
       actions={
         !me.ready && (
           <Link className={ui.primary} to={PROFILE_PATH}>

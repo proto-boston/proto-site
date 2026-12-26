@@ -241,15 +241,19 @@ app.get('/api/home/hackathons/:slug', async (c) => {
   const me = c.var.student
   const slug = c.req.param('slug')
   // By name; a name isn't unique from one year to the next, and the soonest one is the one meant.
-  const hackathon = (await upcomingHackathons(c.env.DB)).find((item) => slugOf(item.name) === slug)
+  const hackathons = await upcomingHackathons(c.env.DB)
+  const hackathon = hackathons.find((item) => slugOf(item.name) === slug)
   if (!hackathon) throw new ApiError(404, 'That hackathon isn’t on the list.')
-  const [events, entry, team, people] = await Promise.all([
+  const [events, entries, team, people] = await Promise.all([
     upcomingEvents(c.env.DB, me.email),
-    c.env.DB.prepare('SELECT * FROM hackathon_entries WHERE hackathon_id = ? AND student_id = ?').bind(hackathon.id, me.id).first<EntryRow>(),
+    c.env.DB.prepare('SELECT * FROM hackathon_entries WHERE student_id = ?').bind(me.id).all<EntryRow & { hackathon_id: number }>(),
     teamFor(c.env.DB, hackathon.id, me.id),
     directory(c.env.DB, hackathon.id, me.id),
   ])
-  const data: HackathonHomeData = { me, hackathon, prep: prepNightFor(hackathon, events), entry: entry ? toEntry(entry) : null, team, people }
+  const entryAt = (id: number) => entries.results.find((row) => row.hackathon_id === id)
+  const entry = entryAt(hackathon.id)
+  const mine = hackathons.filter((item) => entryAt(item.id)).map(({ id, name }) => ({ id, name }))
+  const data: HackathonHomeData = { me, hackathon, prep: prepNightFor(hackathon, events), mine, entry: entry ? toEntry(entry) : null, team, people }
   return c.json(data)
 })
 

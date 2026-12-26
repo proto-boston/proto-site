@@ -16,6 +16,7 @@ import { PhotoField } from './PhotoField'
 import { ProfilePreview } from './ProfilePreview'
 import { rememberSignedIn } from './signedIn'
 import { Shell } from './Shell'
+import { placesHome } from './sidebar'
 import styles from './student.module.css'
 
 /** The lines for skills in their own words, by index. */
@@ -35,13 +36,14 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 /** /home/profile: what goes on your card everywhere, and the card as it comes together. */
 export function Profile() {
-  const { me } = useLoaderData<HomeData>()
+  const data = useLoaderData<HomeData>()
+  const { me } = data
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [brings, setBrings] = useState(me.brings)
+  const [major, setMajor] = useState(me.major)
   const [year, setYear] = useState(me.year as (typeof YEARS)[number] | '')
   const [icebreaker, setIcebreaker] = useState<Prompt | ''>(me.icebreaker)
-  const [major, setMajor] = useState(me.major)
   const [showPhoto, setShowPhoto] = useState(me.showPhoto)
   // What's been typed since the page opened, by field; the form itself keeps the fields.
   const [typed, setTyped] = useState<Record<string, string>>({})
@@ -84,7 +86,7 @@ export function Profile() {
   }
 
   return (
-    <Shell title={PROFILE.title}>
+    <Shell title={PROFILE.title} places={placesHome(data)}>
       <div className={styles.profile}>
         <div className={styles.profileForm} onInput={onInput}>
           <Form

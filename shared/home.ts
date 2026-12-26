@@ -216,6 +216,8 @@ export interface HackathonHomeData {
   me: Student
   hackathon: Hackathon
   prep: HomeEvent | null
+  /** The hackathons they have a card for, soonest first, for the sidebar. */
+  mine: Pick<Hackathon, 'id' | 'name'>[]
   entry: Entry | null
   team: Team | null
   /** Everyone in the directory but you. */
