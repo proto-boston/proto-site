@@ -11,7 +11,7 @@ import { NightStreet } from './NightStreet'
 import { rememberSignedIn } from './signedIn'
 import styles from './student.module.css'
 
-function Item({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
+function Item({ to, icon, children }: { to: string; icon: ReactNode; children: string }) {
   const here = useLocation().pathname === to
   const ref = useRef<HTMLAnchorElement>(null)
   // On a phone the places run off the side; bring the one you're on into view.
@@ -21,7 +21,7 @@ function Item({ to, icon, children }: { to: string; icon: ReactNode; children: R
   }, [here])
   return (
     <li>
-      <Link ref={ref} className={styles.navItem} to={to} aria-current={here ? 'page' : undefined}>
+      <Link ref={ref} title={children} className={styles.navItem} to={to} aria-current={here ? 'page' : undefined}>
         {icon}
         {children}
       </Link>
@@ -94,7 +94,7 @@ export function Shell({
             {SHELL.profile}
           </Item>
           <li>
-            <button type="button" className={styles.navItem} disabled={busy !== null} onClick={signOut}>
+            <button type="button" title={SHELL.signOut} className={styles.navItem} disabled={busy !== null} onClick={signOut}>
               <DoorIcon />
               {SHELL.signOut}
             </button>
