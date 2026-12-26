@@ -1104,6 +1104,13 @@ textarea.box:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* Pronouns, then year and major, each on a line of its own. */
+.whoLines {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
 /* Who they are, with their links held to the right however far that runs. */
 .dialogReach {
   display: flex;
