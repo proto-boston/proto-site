@@ -248,7 +248,7 @@ li:has(.rowLink):hover .rowLink {
   font-weight: 500;
 }
 
-/* A form here is ordinary fields in a column, not the site's large answers on a line. */
+/* A form here is the site's answers on a line, at a tool's size. */
 .shell .form {
   gap: 20px 24px;
   max-width: 720px;
@@ -264,29 +264,31 @@ li:has(.rowLink):hover .rowLink {
   width: 100%;
   min-width: 0;
   height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-sm);
-  background: var(--navy);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--frost-rgb) / 0.42);
+  border-radius: 0;
+  background: none;
   caret-color: var(--sun);
   color: var(--ink);
+  font-family: var(--font-print);
   font-size: 16px;
   line-height: 1.5;
   scroll-margin-block: 80px;
 }
 
+/* A long answer gets a box, so there's a place to write it. */
 textarea.box {
   display: block;
   height: auto;
   min-height: 96px;
-  padding-block: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  font-family: var(--font-ui);
   field-sizing: content;
   resize: vertical;
-}
-
-.box::placeholder {
-  color: var(--ink-dim);
-  opacity: 1;
 }
 
 .box:-webkit-autofill {
@@ -301,6 +303,10 @@ textarea.box {
 .box:is(:focus-visible, [aria-expanded='true']) {
   outline: none;
   border-color: var(--sun);
+  box-shadow: 0 1px 0 var(--sun);
+}
+
+textarea.box:focus-visible {
   box-shadow: 0 0 0 1px var(--sun);
 }
 
