@@ -205,12 +205,16 @@ export const DIRECTORY = {
   takeOff: (filter: string) => `Take off ${filter}`,
   clear: 'Clear All Filters',
   goal: 'Weekend Pace',
+  /** One menu for the next two. */
+  work: 'Interests and Skills',
   topic: 'Project Interests',
-  brings: 'Skills',
+  brings: 'What They Bring',
   needs: 'Looking For',
   year: 'Year',
   major: 'Major',
   room: 'Has Room',
+  /** What a pick is called once it's on. */
+  tag: { topic: 'Interest', brings: 'Brings', needs: 'Looking for', goal: 'Pace', year: 'Year', major: 'Major' },
   sort: 'Order By',
   sorts: { match: 'Best fit', year: 'Year', major: 'Major', name: 'Name' } satisfies Record<Sort, string>,
   noCard: 'Put up your card to ask people, and to see who fits you best.',
