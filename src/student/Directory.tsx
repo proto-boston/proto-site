@@ -1,31 +1,33 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useLoaderData, useLocation, useNavigationType, useRouteError, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HackathonHomeData, Person, Team } from '../../shared/home'
-import { applyFilters, filterToDrop, GOALS, isActive, matchOf, NO_FILTERS, PARTS, SORTS, sortPeople, sponsorOf, TOPICS, yearName, type FilterKey, type Filters, type Match, type Sort } from '../../shared/match'
+import { applyFilters, filterToDrop, GOALS, matchOf, NO_FILTERS, PARTS, SORTS, sortPeople, sponsorOf, TOPICS, yearName, type FilterKey, type Filters, type Goal, type Match, type Sort } from '../../shared/match'
+import { CloseIcon } from '../components/icons'
 import { PageIntro } from '../components/PageIntro'
 import { LoadError } from '../components/RouteStates'
 import { SampleTag } from '../components/SampleTag'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { MODE_LABEL } from '../content/hackathons'
-import { DIRECTORY, FACTS, HACKATHON, HOME_PATH, TEAM } from '../content/studentHome'
+import { DIRECTORY, FACTS, GOAL_COPY, HACKATHON, HOME_PATH, TEAM } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { dateParts, formatDay, formatRange } from '../lib/dates'
 import { GoButton } from './Dashboard'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
-import { FilterIcon, SearchIcon, SparkIcon } from './icons'
-import { Badge, Confirm, Facts, Pace, PaceChoice, Problem, TeamMark, Tick, Tile } from './parts'
+import { FilterMenu, type FilterChoice } from './FilterMenu'
+import { SearchIcon, SparkIcon } from './icons'
+import { Badge, Confirm, Facts, Pace, PaceChoice, Problem, TeamMark, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
 import { WhoLines } from './ProfileSheet'
 import { Shell } from './Shell'
 import styles from './student.module.css'
 
 type Act = ReturnType<typeof useAct>
+type ListKey = Exclude<FilterKey, 'q' | 'room'>
 type Fitted = Person & { match: Match | null }
 
-const KEYS = Object.keys(NO_FILTERS) as FilterKey[]
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
 
 /** The night to plan it at and who's sponsoring. Linked from the top, since the people come first. */
@@ -101,35 +103,48 @@ function TeamStrip({ team, me, act, openHref }: { team: Team; me: number; act: A
   )
 }
 
-/** One group of filters, folded or open, with how many of it are on. */
-function Group({ label, choices, picked, onPick }: { label: string; choices: readonly { value: string; label: ReactNode }[]; picked: string[]; onPick: (picked: string[]) => void }) {
-  // Open from the start if something's picked; after that only a press on its name opens or shuts it.
-  const [shown, setShown] = useState(picked.length > 0)
-  return (
-    <details className={styles.group} open={shown} onToggle={(event) => setShown(event.currentTarget.open)}>
-      <summary>
-        {label}
-        {picked.length > 0 && <span className={styles.yours}>{picked.length}</span>}
-      </summary>
-      {choices.map(({ value, label: name }) => (
-        <Tick key={value} label={name} on={picked.includes(value)} onChange={(on) => onPick(on ? [...picked, value] : picked.filter((item) => item !== value))} />
-      ))}
-    </details>
-  )
-}
-
-function FilterPanel({ people, filters, set }: { people: readonly Person[]; filters: Filters; set: (change: Partial<Filters>) => void }) {
+/** The filters in a row over the people, and under it what's picked, each to take off by itself. */
+function FilterBar({ people, filters, set, onClear }: { people: readonly Person[]; filters: Filters; set: (change: Partial<Filters>) => void; onClear: () => void }) {
   // Only the years and majors someone here has: a choice that finds nobody isn't one.
   const years = YEARS.filter((year) => people.some((person) => person.year === year) || filters.year.includes(year))
   const majors = [...new Set([...people.map((person) => person.major).filter(Boolean), ...filters.major])].toSorted((a, b) => a.localeCompare(b))
+  const menus: { key: ListKey; choices: FilterChoice[]; name?: (value: string) => string }[] = [
+    { key: 'goal', choices: GOALS.map((value) => ({ value, label: <PaceChoice goal={value} /> })), name: (value: string) => GOAL_COPY[value as Goal].label },
+    { key: 'topic', choices: plain(TOPICS) },
+    { key: 'needs', choices: plain(PARTS) },
+    { key: 'brings', choices: plain(PARTS) },
+    { key: 'year', choices: years.map((value) => ({ value, label: yearName(value) })), name: yearName },
+    { key: 'major', choices: plain(majors) },
+  ]
+  // The same word can be an interest, a skill and someone wanted, so each says which it is.
+  const picks = menus.flatMap(({ key, name }) => filters[key].map((value) => ({ key, value, text: `${DIRECTORY[key]}: ${name ? name(value) : value}` })))
   return (
     <>
-      <Group label={DIRECTORY.goal} choices={GOALS.map((value) => ({ value, label: <PaceChoice goal={value} /> }))} picked={filters.goal} onPick={(goal) => set({ goal })} />
-      <Group label={DIRECTORY.topic} choices={plain(TOPICS)} picked={filters.topic} onPick={(topic) => set({ topic })} />
-      <Group label={DIRECTORY.needs} choices={plain(PARTS)} picked={filters.needs} onPick={(needs) => set({ needs })} />
-      <Group label={DIRECTORY.brings} choices={plain(PARTS)} picked={filters.brings} onPick={(brings) => set({ brings })} />
-      <Group label={DIRECTORY.year} choices={years.map((value) => ({ value, label: yearName(value) }))} picked={filters.year} onPick={(year) => set({ year })} />
-      <Group label={DIRECTORY.major} choices={plain(majors)} picked={filters.major} onPick={(major) => set({ major })} />
+      <div className={styles.filterRow} role="group" aria-label={DIRECTORY.filters}>
+        {menus.map(({ key, choices }) => (
+          <FilterMenu key={key} label={DIRECTORY[key]} choices={choices} picked={filters[key]} onPick={(picked) => set({ [key]: picked })} />
+        ))}
+        <button type="button" className={styles.tool} aria-pressed={filters.room} onClick={() => set({ room: !filters.room })}>
+          {DIRECTORY.room}
+        </button>
+      </div>
+      {(picks.length > 0 || filters.room) && (
+        <ul className={styles.picks} aria-label={DIRECTORY.picked}>
+          {picks.map(({ key, value, text }) => (
+            <li key={text}>
+              <button type="button" className={styles.pick} aria-label={DIRECTORY.takeOff(text)} onClick={() => set({ [key]: filters[key].filter((item) => item !== value) })}>
+                {text}
+                <CloseIcon />
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" className={styles.quiet} onClick={onClear}>
+              {DIRECTORY.clear}
+            </button>
+          </li>
+        </ul>
+      )}
     </>
   )
 }
@@ -200,7 +215,6 @@ export function Directory() {
   const data = useLoaderData<HackathonHomeData>()
   const { me, hackathon, entry, team, people } = data
   const { view, change, who, openHref, close } = useView()
-  const [showFilters, setShowFilters] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
   const act = useAct()
   useFreshOnReturn()
 
@@ -213,7 +227,6 @@ export function Directory() {
     [people, entry, me.brings],
   )
   const shown = sortPeople(applyFilters(fitted, filters), sort)
-  const on = KEYS.filter((key) => key !== 'q' && isActive(filters, key)).length
   const drop = shown.length === 0 ? filterToDrop(people, filters) : null
   const open = fitted.find((person) => String(person.id) === who)
 
@@ -257,16 +270,13 @@ export function Directory() {
       {people.length === 0 ? (
         <p>{entry ? DIRECTORY.emptyMine : DIRECTORY.empty}</p>
       ) : (
-        <section className={styles.directory} data-filters={showFilters || undefined} aria-label={DIRECTORY.label}>
+        <section className={styles.directory} aria-label={DIRECTORY.label}>
           <div className={styles.tools}>
             <label className={styles.search}>
               <span className={ui.srOnly}>{DIRECTORY.search}</span>
               <SearchIcon />
               <input type="search" value={filters.q} placeholder={DIRECTORY.searchPlaceholder} onChange={(event) => set({ q: event.target.value })} />
             </label>
-            <button type="button" className={styles.tool} aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>
-              {on ? DIRECTORY.filtersOn(on) : DIRECTORY.filters} <FilterIcon />
-            </button>
             {entry && (
               <button type="button" className={styles.tool} data-suggest="" aria-pressed={sort === 'match'} title={DIRECTORY.suggestHint} onClick={() => setSort(sort === 'match' ? 'name' : 'match')}>
                 <SparkIcon /> {DIRECTORY.suggest}
@@ -274,10 +284,26 @@ export function Directory() {
             )}
           </div>
 
+          <FilterBar people={people} filters={filters} set={set} onClear={() => change(clearFilters(view))} />
+
           <div className={styles.people}>
-            <p className={ui.small} role="status">
-              {DIRECTORY.count(shown.length, people.length)}
-            </p>
+            <div className={styles.results}>
+              <p className={ui.small} role="status">
+                {DIRECTORY.count(shown.length, people.length)}
+              </p>
+              <div className={styles.sort}>
+                <span id="sort-label">{DIRECTORY.sort}</span>
+                <Select
+                  name="sort"
+                  aria-labelledby="sort-label"
+                  className={styles.box}
+                  listClassName={styles.menu}
+                  options={SORTS.filter((item) => item !== 'match' || entry).map((value) => ({ value, label: DIRECTORY.sorts[value] }))}
+                  value={sort}
+                  onChange={setSort}
+                />
+              </div>
+            </div>
             {shown.length > 0 ? (
               <ul className={styles.grid} role="list">
                 {shown.map((person) => (
@@ -297,26 +323,6 @@ export function Directory() {
                 )}
               </div>
             )}
-          </div>
-
-          <div id="filters" className={styles.filters} hidden={!showFilters}>
-            <div className={styles.sort}>
-              <span id="sort-label">{DIRECTORY.sort}</span>
-              <Select
-                name="sort"
-                aria-labelledby="sort-label"
-                className={styles.box}
-                listClassName={styles.menu}
-                options={SORTS.filter((item) => item !== 'match' || entry).map((value) => ({ value, label: DIRECTORY.sorts[value] }))}
-                value={sort}
-                onChange={setSort}
-              />
-            </div>
-            <Tick label={DIRECTORY.room} on={filters.room} onChange={(room) => set({ room })} />
-            <FilterPanel people={people} filters={filters} set={set} />
-            <button type="button" className={ui.secondary} disabled={on === 0 && !filters.q} onClick={() => change(clearFilters(view))}>
-              {DIRECTORY.clear}
-            </button>
           </div>
         </section>
       )}

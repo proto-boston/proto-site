@@ -201,7 +201,8 @@ export const DIRECTORY = {
   search: 'Search people',
   searchPlaceholder: 'Name, interest or teammate',
   filters: 'Filters',
-  filtersOn: (count: number) => `Filters, ${count} on`,
+  picked: 'Filters that are on',
+  takeOff: (filter: string) => `Take off ${filter}`,
   clear: 'Clear All Filters',
   goal: 'Weekend Pace',
   topic: 'Project Interests',
@@ -209,7 +210,7 @@ export const DIRECTORY = {
   needs: 'Looking For',
   year: 'Year',
   major: 'Major',
-  room: 'Still looking for people',
+  room: 'Has Room',
   sort: 'Order By',
   sorts: { match: 'Best fit', year: 'Year', major: 'Major', name: 'Name' } satisfies Record<Sort, string>,
   noCard: 'Put up your card to ask people, and to see who fits you best.',
@@ -219,7 +220,7 @@ export const DIRECTORY = {
   emptyMine: 'You’re the first. We’ll have more people as the hackathon gets closer.',
   noneTitle: 'Nobody Fits All of That',
   /** The one filter to drop, by what it filters. */
-  drop: { q: 'your search', goal: 'their pace', topic: 'what they want to build', brings: 'what they bring', needs: 'who they’re looking for', year: 'their year', major: 'what they study', room: 'still looking' },
+  drop: { q: 'your search', goal: 'their pace', topic: 'what they want to build', brings: 'what they bring', needs: 'who they’re looking for', year: 'their year', major: 'what they study', room: 'having room' },
   dropLine: (what: string, count: number) => `Without the filter on ${what}, there ${count === 1 ? 'is 1 person' : `are ${count} people`}.`,
   dropAction: 'Take it off',
 } as const
