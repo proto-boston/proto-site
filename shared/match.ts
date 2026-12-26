@@ -89,11 +89,11 @@ export interface Filters {
   brings: string[]
   year: string[]
   major: string[]
-  /** Only people who still have room on their team. */
-  room: boolean
+  /** How many spots their team has left, as text: '1', '2'. */
+  room: string[]
 }
 
-export const NO_FILTERS: Filters = { q: '', goal: [], brings: [], year: [], major: [], room: false }
+export const NO_FILTERS: Filters = { q: '', goal: [], brings: [], year: [], major: [], room: [] }
 export type FilterKey = keyof Filters
 
 const TESTS: Record<FilterKey, (person: Listed, filters: Filters) => boolean> = {
@@ -105,13 +105,13 @@ const TESTS: Record<FilterKey, (person: Listed, filters: Filters) => boolean> = 
   brings: (person, { brings }) => brings.length === 0 || brings.some((item) => person.brings.includes(item)),
   year: (person, { year }) => year.length === 0 || year.includes(person.year),
   major: (person, { major }) => major.length === 0 || major.includes(person.major),
-  room: (person, { room }) => !room || person.room > 0,
+  room: (person, { room }) => room.length === 0 || room.includes(String(person.room)),
 }
 const KEYS = Object.keys(TESTS) as FilterKey[]
 
 export const isActive = (filters: Filters, key: FilterKey) => {
   const value = filters[key]
-  return typeof value === 'string' ? value.trim() !== '' : Array.isArray(value) ? value.length > 0 : value
+  return typeof value === 'string' ? value.trim() !== '' : value.length > 0
 }
 
 /** Everyone who passes every filter. Within one filter any pick will do: AI or Backend, not both. */

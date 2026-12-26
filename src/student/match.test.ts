@@ -32,7 +32,8 @@ const names = (list: readonly Listed[]) => list.map((person) => person.name)
 test('filters narrow together, and picks inside one widen it', () => {
   assert.deepEqual(names(applyFilters(people, NO_FILTERS)), ['Ana', 'Ben', 'Cy'])
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, brings: ['Game Dev', 'Hardware'] })), ['Ben', 'Cy'])
-  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, goal: ['win'], room: true })), ['Ben'])
+  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, goal: ['win'], room: ['1', '2'] })), ['Ben'])
+  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, room: ['1', '3'] })), [])
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'econ game' })), ['Ben'])
   // Someone is found by who's already on their team, too.
   assert.deepEqual(names(applyFilters([listed('Ana'), listed('Ben', { teammates: ['Dee Park'] })], { ...NO_FILTERS, q: 'dee' })), ['Ben'])

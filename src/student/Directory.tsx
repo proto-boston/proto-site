@@ -18,14 +18,14 @@ import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
 import { FilterMenu, Ticks, type FilterChoice } from './FilterMenu'
 import { SearchIcon, SparkIcon } from './icons'
-import { Badge, Choices, Confirm, Facts, Pace, PaceChoice, Problem, TeamMark, Tile } from './parts'
+import { Badge, Choices, Confirm, Facts, Pace, PaceChoice, Problem, SpotsChoice, TeamMark, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
 import { WhoLines } from './ProfileSheet'
 import { Shell } from './Shell'
 import styles from './student.module.css'
 
 type Act = ReturnType<typeof useAct>
-type ListKey = Exclude<FilterKey, 'q' | 'room'>
+type ListKey = Exclude<FilterKey, 'q'>
 type Fitted = Person & { match: Match | null }
 
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
@@ -106,10 +106,12 @@ function TeamStrip({ team, me, act, openHref }: { team: Team; me: number; act: A
 const GOAL_CHOICES = GOALS.map((value) => ({ value, label: <PaceChoice goal={value} /> }))
 
 /**
- * The filters in a row over the people. Experience is the pills it's picked from on a profile; the
+ * The filters in a row over the people: whether there's a place for you, how they mean to spend the
+ * weekend, what they know, then who they are. Experience is the pills it's picked from on a profile; the
  * rest are lists to tick.
  */
-function FilterRow({ people, filters, set }: { people: readonly Person[]; filters: Filters; set: (change: Partial<Filters>) => void }) {
+function FilterRow({ people, teamMax, filters, set }: { people: readonly Person[]; teamMax: number; filters: Filters; set: (change: Partial<Filters>) => void }) {
+  const spots = Array.from({ length: teamMax - 1 }, (_, index) => index + 1)
   // Only the years and majors someone here has: a choice that finds nobody isn't one.
   const years = YEARS.filter((year) => people.some((person) => person.year === year) || filters.year.includes(year))
   const majors = [...new Set([...people.map((person) => person.major).filter(Boolean), ...filters.major])].toSorted((a, b) => a.localeCompare(b))
@@ -120,26 +122,24 @@ function FilterRow({ people, filters, set }: { people: readonly Person[]; filter
   )
   return (
     <div className={styles.filterRow} role="group" aria-label={DIRECTORY.filters}>
+      {ticks('room', spots.map((count) => ({ value: String(count), label: <SpotsChoice count={count} /> })))}
+      {ticks('goal', GOAL_CHOICES)}
       <FilterMenu label={DIRECTORY.brings} count={filters.brings.length} wide>
         <Choices name="brings" legend={DIRECTORY.brings} choices={plain(DOMAINS)} picked={filters.brings} onPick={(brings) => set({ brings })} />
       </FilterMenu>
-      {ticks('goal', GOAL_CHOICES)}
       {ticks('year', years.map((value) => ({ value, label: yearName(value) })))}
       {ticks('major', plain(majors))}
-      <button type="button" className={styles.tool} aria-pressed={filters.room} onClick={() => set({ room: !filters.room })}>
-        {DIRECTORY.room}
-      </button>
     </div>
   )
 }
 
-const LISTS: ListKey[] = ['brings', 'goal', 'year', 'major']
+const LISTS: ListKey[] = ['room', 'goal', 'brings', 'year', 'major']
 const wordFor = (key: ListKey, value: string) => (key === 'goal' ? GOAL_COPY[value as Goal].label : key === 'year' ? yearName(value) : value)
 
 /** What's picked, each to take off by itself. The same words can be a major and experience, so each says which. */
 function Picked({ filters, set, onClear }: { filters: Filters; set: (change: Partial<Filters>) => void; onClear: () => void }) {
   const picks = LISTS.flatMap((key) => filters[key].map((value) => ({ key, value, text: `${DIRECTORY.tag[key]}: ${wordFor(key, value)}` })))
-  if (picks.length === 0 && !filters.room) return null
+  if (picks.length === 0) return null
   return (
     <ul className={styles.picks} aria-label={DIRECTORY.picked}>
       {picks.map(({ key, value, text }) => (
@@ -295,7 +295,7 @@ export function Directory() {
           </div>
 
           <div className={styles.bar}>
-            <FilterRow people={people} filters={filters} set={set} />
+            <FilterRow people={people} teamMax={hackathon.teamMax} filters={filters} set={set} />
             <div className={styles.sort}>
               <span id="sort-label">{DIRECTORY.sort}</span>
               <Select

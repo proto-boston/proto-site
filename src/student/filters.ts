@@ -4,18 +4,19 @@
 import { DOMAINS, GOALS, NO_FILTERS, SORTS, type FilterKey, type Filters, type Sort } from '../../shared/match.ts'
 import { YEARS } from '../../shared/constants.ts'
 
-const KNOWN: Partial<Record<FilterKey, readonly string[]>> = { goal: GOALS, brings: DOMAINS, year: YEARS }
+const SPOTS = Array.from({ length: 9 }, (_, index) => String(index + 1))
+const KNOWN: Partial<Record<FilterKey, readonly string[]>> = { goal: GOALS, brings: DOMAINS, year: YEARS, room: SPOTS }
 
 /** Anything the address names that isn't a real choice is left out, so a mistyped link never hides everyone. */
 export function readFilters(params: URLSearchParams): Filters {
-  const many = (key: 'goal' | 'brings' | 'year' | 'major') => params.getAll(key).filter((value) => KNOWN[key]?.includes(value) ?? value !== '')
+  const many = (key: 'goal' | 'brings' | 'year' | 'major' | 'room') => params.getAll(key).filter((value) => KNOWN[key]?.includes(value) ?? value !== '')
   return {
     q: params.get('q') ?? '',
     goal: many('goal'),
     brings: many('brings'),
     year: many('year'),
     major: many('major'),
-    room: params.get('room') === '1',
+    room: many('room'),
   }
 }
 
@@ -25,8 +26,7 @@ export function writeFilters(params: URLSearchParams, change: Partial<Filters>):
   for (const [key, value] of Object.entries(change)) {
     next.delete(key)
     if (Array.isArray(value)) value.forEach((item) => next.append(key, item))
-    else if (value === true) next.set(key, '1')
-    else if (typeof value === 'string' && value.trim()) next.set(key, value)
+    else if (value.trim()) next.set(key, value)
   }
   return next
 }
