@@ -50,4 +50,5 @@ export function lastHackathon(): string | null {
   }
 }
 
-export const placesHome = ({ hackathons }: HomeData): Places => placesFrom(hackathons, lastHackathon())
+/** `asked` is the one an address names, if it does. */
+export const placesHome = ({ hackathons }: HomeData, asked?: string | null): Places => placesFrom(hackathons, asked ?? lastHackathon())

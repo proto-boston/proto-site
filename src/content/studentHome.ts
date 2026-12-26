@@ -17,7 +17,6 @@ export const SHELL = {
   label: 'Your home',
   home: 'Home',
   directory: 'Directory',
-  card: 'Your Card',
   plan: 'Planning Night',
   others: 'Your Other Hackathons',
   you: 'You',
@@ -155,12 +154,15 @@ export const PROMPT_COPY: Record<Prompt, string> = {
   whiteboard: 'Hand me a whiteboard marker and I’ll…',
 }
 
-/** Your own card, as others see it. */
+/** Your own card, as others see it, on your profile. */
 export const CARD = {
-  lede: 'This is how you look in the directory.',
-  hidden: 'Your card is hidden. Edit it to show it in the directory.',
-  edit: 'Edit card',
-  editProfile: 'Edit your profile',
+  lede: (name: string) => `This is how people going to ${name} see you.`,
+  which: 'Your card at',
+  hidden: 'Your card is hidden. Edit your profile to show it in the directory.',
+  notYet: (name: string) => `You’re not in the directory for ${name} yet.`,
+  nowhere: 'You’re not in a directory yet.',
+  pick: 'Pick a hackathon',
+  edit: 'Edit profile',
 } as const
 
 export const HACKATHON = {
@@ -179,8 +181,9 @@ export const FACTS = {
   noSponsors: 'Not announced yet. We go through them at the planning night.',
 } as const
 
-export const CARD_FORM = {
-  title: (name: string) => `Your Card for ${name}`,
+/** The part of your profile that's about one hackathon. */
+export const WEEKEND = {
+  title: (name: string) => `Your Plans for ${name}`,
   goal: 'Your pace for the weekend',
   why: 'Why are you going? (optional)',
   wants: 'What are you looking for in teammates? (optional)',
@@ -189,9 +192,7 @@ export const CARD_FORM = {
   lookingNone: 'None',
   needs: 'Who would help most? (optional)',
   visible: 'Show my card to students who sign in',
-  save: 'Save card',
-  saving: 'Saving…',
-  leave: 'I’m not going after all',
+  leave: (name: string) => `I’m not going to ${name} after all`,
   leaveText: 'This takes down your card for this hackathon and any asks still open.',
   leaveYes: 'Take it down',
   leaveNo: 'Keep it',

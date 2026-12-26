@@ -3,7 +3,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { redirect, useNavigate, useRevalidator } from 'react-router'
-import type { HackathonHomeData, HomeData } from '../../shared/home'
+import type { Entry, HackathonHomeData, HomeData, HomeHackathon } from '../../shared/home'
+import type { Goal } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
 import { ACT_ERROR, HOME_PATH, PROFILE_PATH, SIGN_IN_PATH } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
@@ -34,9 +35,24 @@ export const loadHome = (request: Request) => signedIn<HomeData>(request, '/home
 export const loadHackathon = (request: Request, slug: string | undefined) =>
   signedIn<HackathonHomeData>(request, `/home/hackathons/${encodeURIComponent(slug ?? '')}`)
 
-/** Where to go after signing in or saving a profile: only ever a page under /home. */
+/** Where to go after signing in: only ever a page under /home. */
 export const safeNext = (value: string | null) => (value && /^\/home(?:[/?][^\s\\]*)?$/.test(value) ? value : HOME_PATH)
-export const profileThen = (next: string) => `${PROFILE_PATH}?${new URLSearchParams({ next })}`
+
+/** Your profile, with your card for one hackathon, or the form for it. */
+export function profilePath(hackathon: { name: string } | null, edit?: 'edit') {
+  const query = [edit, hackathon && `for=${slugOf(hackathon.name)}`].filter(Boolean).join('&')
+  return query ? `${PROFILE_PATH}?${query}` : PROFILE_PATH
+}
+
+/** What's picked for a weekend, not typed; the form keeps the rest. */
+export type Picks = Pick<Entry, 'needs' | 'looking' | 'visible'> & { goal: Goal | null }
+
+export const picksOf = ({ entry, hackathon }: HomeHackathon): Picks => ({
+  goal: entry?.goal ?? null,
+  needs: entry?.needs ?? [],
+  looking: entry?.looking ?? hackathon.teamMax - 1,
+  visible: entry?.visible ?? true,
+})
 
 /**
  * One change at a time: runs it, then loads the page again. `busy` names the one running, so only

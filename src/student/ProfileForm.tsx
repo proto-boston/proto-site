@@ -1,14 +1,14 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { useLoaderData, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import { YEARS } from '../../shared/constants'
-import type { HomeData, Student, StudentProfileInput } from '../../shared/home'
+import type { EntryInput, HomeData, HomeHackathon, Student, StudentProfileInput } from '../../shared/home'
 import { DOMAINS, LIMITS, MAX_BRINGS, MAX_SKILLS, PROMPTS, yearName, type Prompt } from '../../shared/match'
 import { Field, Form } from '../components/Form'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
-import { HOME_PATH, PROFILE, PROMPT_COPY } from '../content/studentHome'
-import { api } from '../lib/api'
-import { safeNext, useAct } from './data'
+import { HOME_PATH, PROFILE, PROFILE_PATH, PROMPT_COPY, WEEKEND } from '../content/studentHome'
+import { api, ApiError } from '../lib/api'
+import { hackathonPath, picksOf, profilePath, useAct, type Picks } from './data'
 import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
 import { MajorField } from './MajorField'
 import { Choices, Confirm, Count, LongAnswer, Problem } from './parts'
@@ -16,8 +16,9 @@ import { PhotoField } from './PhotoField'
 import { ProfilePreview } from './ProfilePreview'
 import { rememberSignedIn } from './signedIn'
 import { Shell } from './Shell'
-import { placesHome } from './sidebar'
+import type { Places } from './sidebar'
 import styles from './student.module.css'
+import { WeekendPart } from './WeekendPart'
 
 /** The lines for skills in their own words, by index. */
 const LINES = Array.from({ length: MAX_SKILLS }, (_, index) => index)
@@ -34,17 +35,19 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** /home/profile: what goes on your card everywhere, and the card as it comes together. */
-export function Profile() {
-  const data = useLoaderData<HomeData>()
-  const { me } = data
+/**
+ * The form for your card, and the card as it comes together: what goes with you to every hackathon,
+ * and, with `item`, what you say about that one.
+ */
+export function ProfileForm({ data: { me }, item, places }: { data: HomeData; item: HomeHackathon | null; places: Places }) {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
+  const entry = item?.entry
   const [brings, setBrings] = useState(me.brings)
   const [major, setMajor] = useState(me.major)
   const [year, setYear] = useState(me.year as (typeof YEARS)[number] | '')
   const [icebreaker, setIcebreaker] = useState<Prompt | ''>(me.icebreaker)
   const [showPhoto, setShowPhoto] = useState(me.showPhoto)
+  const [picks, setPicks] = useState<Picks | null>(item && picksOf(item))
   // What's been typed since the page opened, by field; the form itself keeps the fields.
   const [typed, setTyped] = useState<Record<string, string>>({})
   const skillId = useId()
@@ -68,14 +71,23 @@ export function Profile() {
     showPhoto,
   }
   const saved: Student = { ...me, skills: LINES.map((index) => me.skills[index] ?? '') }
-  const changed = JSON.stringify(draft) !== JSON.stringify(saved)
+  const said = (field: 'why' | 'building' | 'wants') => typed[field] ?? entry?.[field] ?? ''
+  const weekend = picks && { ...picks, why: said('why'), building: said('building'), wants: said('wants') }
+  const savedWeekend = item && { ...picksOf(item), why: entry?.why ?? '', building: entry?.building ?? '', wants: entry?.wants ?? '' }
+  const changed = JSON.stringify([draft, weekend]) !== JSON.stringify([saved, savedWeekend])
 
   const save = async (values: Record<string, string>) => {
-    const { name, pronouns, bio, answer = '', discord, linkedin, github } = values
+    // The choice can't use the browser's own "required", so say it's missing before the server does.
+    if (picks && !picks.goal) throw new ApiError(400, { error: 'Something’s missing above.', issues: { goal: 'Pick one' } })
+    const { name, pronouns, bio, answer = '', discord, linkedin, github, why, building, wants } = values
     const skills = LINES.map((index) => values[`skill-${index}`])
     const body = { name, year, major, pronouns, bio, icebreaker, answer, skills, discord, linkedin, github, brings, showPhoto } as StudentProfileInput
     await api('/home/profile', { method: 'PUT', body })
-    await navigate(safeNext(params.get('next')))
+    // The card needs the profile, so that goes first.
+    if (item) await api(`/home/hackathons/${item.hackathon.id}/entry`, { method: 'PUT', body: { ...picks, why, building, wants } as EntryInput })
+    if (!item) await navigate(me.ready ? PROFILE_PATH : HOME_PATH)
+    // A card just made goes to see who else is there.
+    else await navigate(entry ? profilePath(item.hackathon) : hackathonPath(item.hackathon))
   }
 
   const onInput = ({ target }: FormEvent) => {
@@ -86,7 +98,7 @@ export function Profile() {
   }
 
   return (
-    <Shell title={PROFILE.title} places={placesHome(data)}>
+    <Shell title={PROFILE.title} places={places}>
       <div className={styles.profile}>
         <div className={styles.profileForm} onInput={onInput}>
           <Form
@@ -144,6 +156,11 @@ export function Profile() {
                 </ol>
               </fieldset>
             </Part>
+            {item && picks && (
+              <Part title={WEEKEND.title(item.hackathon.name)}>
+                <WeekendPart item={item} picks={picks} onPick={(change) => setPicks({ ...picks, ...change })} />
+              </Part>
+            )}
             <Part title={PROFILE.contacts}>
               <div className={styles.reach}>
                 <DiscordIcon />
@@ -166,10 +183,25 @@ export function Profile() {
             </Part>
           </Form>
         </div>
-        <ProfilePreview me={draft} />
+        <ProfilePreview me={draft} weekend={weekend} />
       </div>
       <div className={styles.foot}>
         <Problem>{error}</Problem>
+        {item?.entry && !item.team && (
+          <Confirm
+            label={WEEKEND.leave(item.hackathon.name)}
+            text={WEEKEND.leaveText}
+            yes={WEEKEND.leaveYes}
+            no={WEEKEND.leaveNo}
+            busy={busy !== null}
+            onYes={() =>
+              act('leave', async () => {
+                await api(`/home/hackathons/${item.hackathon.id}/entry`, { method: 'DELETE' })
+                await navigate(hackathonPath(item.hackathon))
+              })
+            }
+          />
+        )}
         <Confirm
           label={PROFILE.remove}
           text={PROFILE.removeText}

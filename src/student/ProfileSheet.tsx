@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Person } from '../../shared/home'
-import { yearName } from '../../shared/match'
+import { yearName, type Goal } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { GOAL_COPY, PERSON, PROMPT_COPY } from '../content/studentHome'
 import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
@@ -61,11 +61,14 @@ const IconLink = ({ href, label, children }: { href: string; label: string; chil
   </a>
 )
 
+/** Someone on a card. Your own has no goal until you've put one up for a hackathon. */
+export type Shown = Omit<Person, 'goal'> & { goal: Goal | null }
+
 /**
  * Someone's profile, laid out like Hack the North's: their bio, a line they finished, their skills, and
  * what they say about this weekend; beside it their picture, how to reach them and what you can do.
  */
-export function ProfileSheet({ person, titleId, email, reasons = [], side, foot }: { person: Person; titleId?: string; email?: string; reasons?: string[]; side?: ReactNode; foot?: ReactNode }) {
+export function ProfileSheet({ person, titleId, email, reasons = [], side, foot }: { person: Shown; titleId?: string; email?: string; reasons?: string[]; side?: ReactNode; foot?: ReactNode }) {
   const looking = person.room > 0 && (person.wants !== '' || person.needs.length > 0)
   return (
     <div className={styles.sheet}>
@@ -73,14 +76,14 @@ export function ProfileSheet({ person, titleId, email, reasons = [], side, foot 
         <h2 id={titleId} className={ui.sectionTitle}>
           {person.name}
         </h2>
-        <Pace goal={person.goal} label />
+        {person.goal && <Pace goal={person.goal} label />}
       </header>
 
       <aside className={styles.dialogSide}>
-        <Tile name={person.name} photo={person.photo} goal={person.goal} />
+        <Tile name={person.name} photo={person.photo} goal={person.goal ?? undefined} />
         <div className={styles.dialogWho}>
           <p className={styles.sideName}>{person.name}</p>
-          <Badge person={person} long />
+          {person.goal && <Badge person={person} long />}
         </div>
         <div className={styles.dialogReach}>
           <WhoLines pronouns={person.pronouns} year={person.year} major={person.major} />
@@ -125,7 +128,7 @@ export function ProfileSheet({ person, titleId, email, reasons = [], side, foot 
               <SkillList items={person.skills} />
             </Fact>
           )}
-          <Fact label={PERSON.why}>{person.why || GOAL_COPY[person.goal].text}</Fact>
+          {person.goal && <Fact label={PERSON.why}>{person.why || GOAL_COPY[person.goal].text}</Fact>}
           {person.building && <Fact label={PERSON.idea}>{person.building}</Fact>}
           {looking && (
             <Fact label={PERSON.looking}>

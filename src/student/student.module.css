@@ -1358,12 +1358,44 @@ textarea.box:focus-visible {
   font-size: 18px;
 }
 
-/* Your own card, on its page. */
-/* The same size as in the directory's dialog. */
+/* Your own card, on your profile. */
 .own .sheet {
-  max-width: 1080px;
+  max-width: 1180px;
   font-size: var(--text-size);
   padding: 0;
+}
+
+/* Which hackathon it's for, when you're going to more than one. */
+.which {
+  display: flex;
+  gap: 4px 24px;
+  border-bottom: 1px solid var(--rule);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.which a {
+  flex: none;
+  padding-block: 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.which a:hover {
+  color: var(--ink);
+}
+
+.which a[aria-current] {
+  border-color: var(--sun);
+  color: var(--ink);
+}
+
+.which a:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: -2px;
 }
 
 /* Words, then flames at the edge. */

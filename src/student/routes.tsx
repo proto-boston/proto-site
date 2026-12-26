@@ -51,11 +51,5 @@ export const studentRoute: RouteObject = {
       },
       HydrateFallback: PageLoading,
     },
-    {
-      path: 'hackathons/:slug/card',
-      loader: ({ request, params }) => loadHackathon(request, params.slug),
-      lazy: { Component: async () => (await import('./YourCard')).YourCard },
-      ...page,
-    },
   ],
 }

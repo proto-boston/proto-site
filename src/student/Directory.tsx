@@ -15,7 +15,7 @@ import { api, ApiError } from '../lib/api'
 import { eventPath } from '../lib/paths'
 import { dateParts, formatDay, formatRange } from '../lib/dates'
 import { GoButton } from './Dashboard'
-import { hackathonPath, useAct, useFreshOnReturn } from './data'
+import { profilePath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
 import { FilterMenu, PILLS, Ticks, type FilterChoice } from './FilterMenu'
 import { SearchIcon, SparkIcon } from './icons'
@@ -261,7 +261,7 @@ export function Directory() {
       actions={
         <>
           {!entry && (
-            <Link className={ui.primary} to={hackathonPath(hackathon, '/card')}>
+            <Link className={ui.primary} to={profilePath(hackathon, 'edit')}>
               {DIRECTORY.makeCard}
             </Link>
           )}

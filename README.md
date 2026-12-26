@@ -50,8 +50,8 @@ Before a release that touches the landing's print, check the GPU and CPU printer
 | `/events` | Upcoming events: the next one set large, then a month calendar (each day's events beside it, with RSVP, and the whole list under it), then the firesides |
 | `/board` | The board |
 | `/home` | The student home, behind sign-in: invites to team up (`/home/inbox`), upcoming hackathons and events; see [Student home](#student-home) |
-| `/home/profile` | Your profile, and *Delete my account* |
-| `/home/hackathons/:name` | One hackathon: your card, the prep night, teammates and your team |
+| `/home/profile` | Your card as others see it, with *Edit profile* under it: one form for you and your plans for a hackathon, then *Delete my account* |
+| `/home/hackathons/:name` | One hackathon: who's going, the prep night and your team |
 | `/roles` | The parts of Proto that need someone, as a sign-up sheet; each role's page (`/roles/<id>`) has its write-up and the application form |
 | `/join` | Redirects to the sign-up at the foot of `/about` (`/about#join`) |
 
@@ -168,7 +168,7 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 **Who gets in.** Google sign-in, the same flow as the portal, for accounts in `STUDENT_DOMAINS` ([`shared/constants.ts`](shared/constants.ts)) and anyone on the portal's list. It's checked on every request. The session is its own 30-day cookie and table, so a student session never opens the portal.
 
-**Cards.** A profile (year, major, up to three kinds of experience from one list, and, if you like, your pronouns, a bio, a line you pick and finish, up to three skills in your own words, Discord, LinkedIn and GitHub) goes with you to every hackathon. Each hackathon gets a card: your goal (learn, compete or win), who you're looking for, what you want to build, how many teammates, and whether you've applied. A hidden card stays out of the directory, apart from teammates and anyone with an open ask between you.
+**Cards.** A profile (year, major, up to three kinds of experience from one list, and, if you like, your pronouns, a bio, a line you pick and finish, up to three skills in your own words, Discord, LinkedIn and GitHub) goes with you to every hackathon. Each hackathon gets a card: your goal (learn, compete or win), who you're looking for, what you want to build, how many teammates, and whether you've applied. Both are one page, *Your profile*: the card, or with `?edit` the form for it, and `?for=<name>` says which hackathon. A hidden card stays out of the directory, apart from teammates and anyone with an open ask between you.
 
 **Photos.** A card shows the photo someone uploaded, else their Google one, else initials. Uploads are cut to a square in the browser, kept in D1 (`student_photos`) and served only to signed-in students, unlike the portal's pictures ([`worker/lib/studentPhotos.ts`](worker/lib/studentPhotos.ts)).
 

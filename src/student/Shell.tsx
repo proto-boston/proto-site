@@ -6,7 +6,7 @@ import { HOME_PATH, PROFILE_PATH, SHELL } from '../content/studentHome'
 import { api } from '../lib/api'
 import { eventPath } from '../lib/paths'
 import { hackathonPath, useAct } from './data'
-import { CardIcon, DoorIcon, GridIcon, HouseIcon, NightIcon, PersonIcon } from './icons'
+import { DoorIcon, GridIcon, HouseIcon, NightIcon, PersonIcon } from './icons'
 import { NightStreet } from './NightStreet'
 import { rememberHackathon, type Places } from './sidebar'
 import { rememberSignedIn } from './signedIn'
@@ -88,9 +88,6 @@ export function Shell({
               <li className={styles.navLabel}>{open.name}</li>
               <Item to={hackathonPath(open)} icon={<GridIcon />}>
                 {SHELL.directory}
-              </Item>
-              <Item to={hackathonPath(open, '/card')} icon={<CardIcon />}>
-                {SHELL.card}
               </Item>
               {/* Its page on the site, or Luma, as anywhere else; until it's on the calendar, what we know. */}
               <Item to={open.prep ? (open.prep.registerUrl ?? eventPath(open.prep)) : hackathonPath(open, '#plan')} out={Boolean(open.prep?.registerUrl)} icon={<NightIcon />}>

@@ -62,12 +62,6 @@ export const GridIcon = (props: IconProps) => (
   </Line>
 )
 
-export const CardIcon = (props: IconProps) => (
-  <Line {...props}>
-    <path d="M4 5h16v14H4zM7.5 9.5h4M7.5 14h9" />
-  </Line>
-)
-
 export const MailIcon = (props: IconProps) => (
   <Line {...props}>
     <path d="M3.5 5.5h17v13h-17zM4 6.500l8 6.500 8-6.500" />

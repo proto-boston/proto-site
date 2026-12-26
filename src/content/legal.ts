@@ -173,7 +173,7 @@ export const PRIVACY: LegalDoc = {
             ],
             [
               { strong: 'Deleting it.' },
-              ' In the student home, “Delete my account” on your profile page does it at once. Admins can ask any admin to remove them. Or email ',
+              ' In the student home, “Delete my account”, under Edit profile on your profile page, does it at once. Admins can ask any admin to remove them. Or email ',
               email,
               ' and we’ll delete your account or admin record and its sessions. You can also revoke Proto’s access at any time from ',
               { label: 'your Google Account permissions', href: 'https://myaccount.google.com/permissions' },
@@ -226,7 +226,7 @@ export const PRIVACY: LegalDoc = {
             ],
             [
               { strong: 'Delete your account.' },
-              ' “Delete my account” on your profile page removes your profile, cards, asks and team places at once. What a team wrote together stays with whoever is still on it. RSVPs and the mailing list are separate records, and stay until you ask.',
+              ' “Delete my account”, under Edit profile on your profile page, removes your profile, cards, asks and team places at once. What a team wrote together stays with whoever is still on it. RSVPs and the mailing list are separate records, and stay until you ask.',
             ],
             [
               { strong: 'Team emails.' },

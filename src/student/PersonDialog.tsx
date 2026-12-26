@@ -7,7 +7,7 @@ import { CloseIcon } from '../components/icons'
 import ui from '../components/ui.module.css'
 import { DIRECTORY, INBOX, PERSON } from '../content/studentHome'
 import { api } from '../lib/api'
-import { hackathonPath, type useAct } from './data'
+import { profilePath, type useAct } from './data'
 import { reasonsFor } from './fit'
 import { Count, Problem } from './parts'
 import { ProfileSheet } from './ProfileSheet'
@@ -52,7 +52,7 @@ function Actions({ person, data, act }: { person: Person; data: HackathonHomeDat
     return (
       <>
         <p>{PERSON.needCard}</p>
-        <Link className={ui.primary} to={hackathonPath(hackathon, '/card')}>
+        <Link className={ui.primary} to={profilePath(hackathon, 'edit')}>
           {DIRECTORY.makeCard}
         </Link>
       </>

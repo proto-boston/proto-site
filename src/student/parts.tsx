@@ -79,7 +79,7 @@ export function TeamMark({ size, goal }: { size: number; goal: number }) {
  * Where someone stands, in the corner of their picture: how many people they're after, or that
  * you've asked them, they've asked you, or you're on a team. `long` says it in words too.
  */
-export function Badge({ person, long }: { person: Person; long?: boolean }) {
+export function Badge({ person, long }: { person: Pick<Person, 'standing' | 'room'>; long?: boolean }) {
   const { state } = person.standing
   const kind = state === 'teammate' || state === 'sent' || state === 'received' ? state : person.room > 0 ? 'open' : 'closed'
   const words = kind === 'open' || kind === 'closed' ? DIRECTORY.badge.looking : DIRECTORY.badge[kind]
