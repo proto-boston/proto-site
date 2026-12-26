@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useLoaderData, useLocation, useNavigationType, useRouteError, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HackathonHomeData, Person, Team } from '../../shared/home'
@@ -9,15 +9,14 @@ import { SampleTag } from '../components/SampleTag'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { MODE_LABEL } from '../content/hackathons'
-import { DIRECTORY, FACTS, GOAL_COPY, HACKATHON, HOME_PATH, TEAM } from '../content/studentHome'
+import { DIRECTORY, FACTS, HACKATHON, HOME_PATH, TEAM } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { dateParts, formatDay, formatRange } from '../lib/dates'
 import { GoButton } from './Dashboard'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
-import { reasonsFor } from './fit'
 import { FilterIcon, SearchIcon, SparkIcon } from './icons'
-import { Badge, Confirm, Facts, Pace, Problem, TeamMark, Tick, Tile } from './parts'
+import { Badge, Confirm, Facts, Pace, PaceChoice, Problem, TeamMark, Tick, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
 import { WhoLines } from './ProfileSheet'
 import { Shell } from './Shell'
@@ -103,9 +102,9 @@ function TeamStrip({ team, me, act, openHref }: { team: Team; me: number; act: A
 }
 
 /** One group of filters, folded or open, with how many of it are on. */
-function Group({ label, choices, picked, onPick, open }: { label: string; choices: readonly { value: string; label: string }[]; picked: string[]; onPick: (picked: string[]) => void; open?: boolean }) {
+function Group({ label, choices, picked, onPick }: { label: string; choices: readonly { value: string; label: ReactNode }[]; picked: string[]; onPick: (picked: string[]) => void }) {
   // Open from the start if something's picked; after that only a press on its name opens or shuts it.
-  const [shown, setShown] = useState(open || picked.length > 0)
+  const [shown, setShown] = useState(picked.length > 0)
   return (
     <details className={styles.group} open={shown} onToggle={(event) => setShown(event.currentTarget.open)}>
       <summary>
@@ -125,8 +124,9 @@ function FilterPanel({ people, filters, set }: { people: readonly Person[]; filt
   const majors = [...new Set([...people.map((person) => person.major).filter(Boolean), ...filters.major])].toSorted((a, b) => a.localeCompare(b))
   return (
     <>
-      <Group label={DIRECTORY.goal} open choices={GOALS.map((value) => ({ value, label: GOAL_COPY[value].label }))} picked={filters.goal} onPick={(goal) => set({ goal })} />
-      <Group label={DIRECTORY.topic} open choices={plain(TOPICS)} picked={filters.topic} onPick={(topic) => set({ topic })} />
+      <Group label={DIRECTORY.goal} choices={GOALS.map((value) => ({ value, label: <PaceChoice goal={value} /> }))} picked={filters.goal} onPick={(goal) => set({ goal })} />
+      <Group label={DIRECTORY.topic} choices={plain(TOPICS)} picked={filters.topic} onPick={(topic) => set({ topic })} />
+      <Group label={DIRECTORY.needs} choices={plain(PARTS)} picked={filters.needs} onPick={(needs) => set({ needs })} />
       <Group label={DIRECTORY.brings} choices={plain(PARTS)} picked={filters.brings} onPick={(brings) => set({ brings })} />
       <Group label={DIRECTORY.year} choices={years.map((value) => ({ value, label: yearName(value) }))} picked={filters.year} onPick={(year) => set({ year })} />
       <Group label={DIRECTORY.major} choices={plain(majors)} picked={filters.major} onPick={(major) => set({ major })} />
@@ -135,10 +135,7 @@ function FilterPanel({ people, filters, set }: { people: readonly Person[]; filt
 }
 
 /** One person in the grid: their picture with where they stand in its corner, then who they are. */
-function PersonCard({ person, href, suggesting }: { person: Fitted; href: string; suggesting: boolean }) {
-  // The flames say the goal already, so the line says something else if there is something else.
-  const reasons = reasonsFor(person, person.match)
-  const reason = reasons[person.match?.sameGoal && reasons.length > 1 ? 1 : 0]
+function PersonCard({ person, href }: { person: Person; href: string }) {
   return (
     <li className={styles.personCard}>
       <Tile name={person.name} photo={person.photo} goal={person.goal}>
@@ -156,7 +153,6 @@ function PersonCard({ person, href, suggesting }: { person: Fitted; href: string
       <p>
         <Facts items={person.topics} />
       </p>
-      {suggesting && reason && person.standing.state === 'none' && <p className={styles.reason}>{reason}</p>}
     </li>
   )
 }
@@ -285,7 +281,7 @@ export function Directory() {
             {shown.length > 0 ? (
               <ul className={styles.grid} role="list">
                 {shown.map((person) => (
-                  <PersonCard key={person.id} person={person} href={openHref(person.id)} suggesting={sort === 'match'} />
+                  <PersonCard key={person.id} person={person} href={openHref(person.id)} />
                 ))}
               </ul>
             ) : (
