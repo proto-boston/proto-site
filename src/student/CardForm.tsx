@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLoaderData, useNavigate } from 'react-router'
 import type { EntryInput, HackathonHomeData } from '../../shared/home'
-import { GOALS, LIMITS, MAX_TOPICS, PARTS, TOPICS } from '../../shared/match'
+import { GOALS, LIMITS, PARTS } from '../../shared/match'
 import { Form } from '../components/Form'
 import { CARD_FORM, GOAL_COPY } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
@@ -18,7 +18,6 @@ export function CardForm() {
   const navigate = useNavigate()
   const { act, busy, error } = useAct()
   const [goal, setGoal] = useState<string[]>(entry ? [entry.goal] : [])
-  const [topics, setTopics] = useState(entry?.topics ?? [])
   const [needs, setNeeds] = useState(entry?.needs ?? [])
   const [looking, setLooking] = useState(String(entry?.looking ?? hackathon.teamMax - 1))
   const [visible, setVisible] = useState(entry?.visible ?? true)
@@ -28,10 +27,9 @@ export function CardForm() {
   if (!me.ready) return <Navigate to={profileThen(`${here}/card`)} replace />
 
   const save = async (values: Record<string, string>) => {
-    // The choices can't use the browser's own "required", so say what's missing before the server does.
-    const issues = { ...(goal.length ? {} : { goal: 'Pick one' }), ...(topics.length ? {} : { topics: 'Pick at least one' }) }
-    if (Object.keys(issues).length) throw new ApiError(400, { error: 'Something’s missing above.', issues })
-    const body = { goal: goal[0], topics, needs, building: values.building, why: values.why, wants: values.wants, looking: Number(looking), visible } as EntryInput
+    // The choice can't use the browser's own "required", so say it's missing before the server does.
+    if (!goal.length) throw new ApiError(400, { error: 'Something’s missing above.', issues: { goal: 'Pick one' } })
+    const body = { goal: goal[0], needs, building: values.building, why: values.why, wants: values.wants, looking: Number(looking), visible } as EntryInput
     await api(`/home/hackathons/${hackathon.id}/entry`, { method: 'PUT', body })
     await navigate(entry ? `${here}/card` : here)
   }
@@ -49,7 +47,6 @@ export function CardForm() {
           stacked
         />
         <LongAnswer label={CARD_FORM.why} name="why" max={LIMITS.why} value={entry?.why} />
-        <Choices name="topics" legend={CARD_FORM.topics} choices={plain(TOPICS)} picked={topics} onPick={setTopics} max={MAX_TOPICS} />
         <LongAnswer label={CARD_FORM.building} name="building" max={LIMITS.building} value={entry?.building} />
         {/* On a team, the room is the team's. */}
         {!team && (

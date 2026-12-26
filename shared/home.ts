@@ -4,7 +4,7 @@
 import { z } from 'zod'
 import type { Hackathon, ProtoEvent } from './api.ts'
 import { YEARS } from './constants.ts'
-import { GOALS, LIMITS, MAX_BRINGS, MAX_SKILLS, MAX_TOPICS, paragraphs, PARTS, PROMPTS, TOPICS, type Goal, type Prompt } from './match.ts'
+import { GOALS, LIMITS, MAX_BRINGS, MAX_SKILLS, paragraphs, PARTS, PROMPTS, SKILLS, type Goal, type Prompt } from './match.ts'
 
 const line = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
 const prose = (max: number) => z.string().transform(paragraphs).pipe(line(max))
@@ -38,7 +38,7 @@ export const studentProfileInput = z.object({
     .array(line(LIMITS.skill))
     .max(MAX_SKILLS, `Up to ${MAX_SKILLS}`)
     .transform((skills) => unique(skills.filter(Boolean))),
-  brings: z.array(z.enum(PARTS)).min(1, 'Pick at least one').max(MAX_BRINGS, `Pick up to ${MAX_BRINGS}`).transform(unique),
+  brings: z.array(z.enum(SKILLS)).min(1, 'Pick at least one').max(MAX_BRINGS, `Pick up to ${MAX_BRINGS}`).transform(unique),
   discord: line(40),
   linkedin: linkTo('linkedin.com', 'Not a LinkedIn link'),
   github: linkTo('github.com', 'Not a GitHub link'),
@@ -48,7 +48,6 @@ export type StudentProfileInput = z.input<typeof studentProfileInput>
 
 export const entryInput = z.object({
   goal: z.enum(GOALS, 'Pick one'),
-  topics: z.array(z.enum(TOPICS)).min(1, 'Pick at least one').max(MAX_TOPICS, `Pick up to ${MAX_TOPICS}`).transform(unique),
   needs: z.array(z.enum(PARTS)).transform(unique),
   building: prose(LIMITS.building),
   why: prose(LIMITS.why),
@@ -92,17 +91,17 @@ export interface Student {
   answer: string
   /** Up to three, in their own words. */
   skills: string[]
+  /** The skills they picked, from SKILLS (shared/match.ts). */
   brings: string[]
   discord: string
   linkedin: string
   github: string
-  /** They've filled in what a card needs: year, major and what they bring. */
+  /** They've filled in what a card needs: year, major and a skill. */
   ready: boolean
 }
 
 export interface Entry {
   goal: Goal
-  topics: string[]
   needs: string[]
   building: string
   /** Why they're going, and who they'd like to go with, in their own words. */
@@ -141,7 +140,6 @@ export interface Person {
   linkedin: string
   github: string
   goal: Goal
-  topics: string[]
   needs: string[]
   building: string
   why: string

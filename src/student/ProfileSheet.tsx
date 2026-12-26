@@ -16,7 +16,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-const Tags = ({ items }: { items: readonly string[] }) => (
+export const Tags = ({ items }: { items: readonly string[] }) => (
   <ul className={styles.tags}>
     {items.map((item) => (
       <li key={item}>{item}</li>
@@ -118,17 +118,13 @@ export function ProfileSheet({ person, titleId, email, reasons = [], side, foot 
         <Words person={person} />
         <dl className={styles.card}>
           <Fact label={PERSON.skills}>
-            <SkillList items={person.skills.length ? person.skills : person.brings} />
+            <Tags items={person.brings} />
           </Fact>
-          {/* The parts the filters go by, when the skills above are in their own words. */}
           {person.skills.length > 0 && (
-            <Fact label={PERSON.brings}>
-              <Facts items={person.brings} />
+            <Fact label={PERSON.best}>
+              <SkillList items={person.skills} />
             </Fact>
           )}
-          <Fact label={PERSON.interests}>
-            <Tags items={person.topics} />
-          </Fact>
           <Fact label={PERSON.why}>{person.why || GOAL_COPY[person.goal].text}</Fact>
           {person.building && <Fact label={PERSON.idea}>{person.building}</Fact>}
           {looking && (

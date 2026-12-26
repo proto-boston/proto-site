@@ -7,40 +7,29 @@ import { YEARS } from './constants.ts'
 export const GOALS = ['learn', 'compete', 'win'] as const
 export type Goal = (typeof GOALS)[number]
 
-/** What people want to build in. */
-export const TOPICS = [
-  'AI',
-  'Software',
-  'Hardware',
-  'Games',
-  'Education',
-  'Health',
-  'Climate',
-  'Finance',
-  'Social good',
-  'AR and VR',
-  'Security',
-  'Music and art',
-] as const
-export type Topic = (typeof TOPICS)[number]
-
-/** The parts of a team: what someone brings, and what they want in a teammate. */
+/** The parts of a team: what a card can say it wants in a teammate. */
 export const PARTS = ['Frontend', 'Backend', 'AI Architecture', 'Data Science', 'Game Dev', 'Hardware', 'Design', 'Marketing/Business'] as const
-export type Part = (typeof PARTS)[number]
+
+/** What people like to build for. */
+export const INTERESTS = ['Education', 'Health', 'Climate', 'Finance', 'Social good', 'AR and VR', 'Security', 'Music and art'] as const
+
+/** What someone picks from as their skills: one list, both kinds. */
+export const SKILLS = [...PARTS, ...INTERESTS] as const
 
 /** Lines to finish, one of which someone can pick to go under their bio. The words are in the pages' copy. */
 export const PROMPTS = ['night', 'proud', 'team', 'whiteboard'] as const
 export type Prompt = (typeof PROMPTS)[number]
 
-export const MAX_TOPICS = 5
+/** Skills in their own words, and picked from SKILLS. */
 export const MAX_SKILLS = 3
 export const MAX_BRINGS = 3
 
 /** The parts of a student's card that matching reads. */
 export interface Seeker {
   goal: Goal
-  topics: readonly string[]
+  /** From SKILLS. */
   brings: readonly string[]
+  /** From PARTS. */
   needs: readonly string[]
 }
 
@@ -49,8 +38,8 @@ export interface Match {
   /** 0 to 100. Only for ordering: people are shown the reasons, never the number. */
   score: number
   sameGoal: boolean
-  /** Topics both want. */
-  topics: string[]
+  /** INTERESTS both picked. */
+  shared: string[]
   /** What they bring that you're after. */
   theyBring: string[]
   /** What you bring that they're after. */
@@ -61,21 +50,23 @@ const both = (a: readonly string[], b: readonly string[]) => a.filter((item) => 
 
 /**
  * How well `them` fits `me`. The goal counts most, since a team split between "here to learn" and
- * "all in to win" is the one that falls out at 3 AM. Then shared topics, then whether each brings
- * what the other is missing, theirs to me a little ahead of mine to them.
+ * "all in to win" is the one that falls out at 3 AM. Then whether each brings what
+ * the other is missing, theirs to me a little ahead of mine to them, then what they're both into.
+ * Two people with the same part of a team in hand don't fit better for it, so that isn't counted.
  */
 export function matchOf(me: Seeker, them: Seeker): Match {
   const apart = Math.abs(GOALS.indexOf(me.goal) - GOALS.indexOf(them.goal))
-  const topics = both(me.topics, them.topics)
+  const into = (seeker: Seeker) => both(seeker.brings, INTERESTS)
+  const shared = both(into(me), into(them))
   const theyBring = both(me.needs, them.brings)
   const youBring = both(them.needs, me.brings)
   const share = (found: readonly string[], of: number) => (of === 0 ? 0 : found.length / of)
   const score =
     [40, 15, 0][apart] +
-    30 * share(topics, Math.min(me.topics.length, them.topics.length)) +
-    18 * share(theyBring, me.needs.length) +
-    12 * share(youBring, them.needs.length)
-  return { score: Math.round(score), sameGoal: apart === 0, topics, theyBring, youBring }
+    24 * share(theyBring, me.needs.length) +
+    18 * share(youBring, them.needs.length) +
+    18 * share(shared, Math.min(into(me).length, into(them).length))
+  return { score: Math.round(score), sameGoal: apart === 0, shared, theyBring, youBring }
 }
 
 /** What the filters read of someone in the directory. */
@@ -88,7 +79,6 @@ export interface Listed {
   /** In their own words. */
   skills: readonly string[]
   goal: Goal
-  topics: readonly string[]
   brings: readonly string[]
   /** Who they'd like on their team, by part. */
   needs: readonly string[]
@@ -101,7 +91,6 @@ export interface Listed {
 export interface Filters {
   q: string
   goal: string[]
-  topic: string[]
   brings: string[]
   needs: string[]
   year: string[]
@@ -110,16 +99,15 @@ export interface Filters {
   room: boolean
 }
 
-export const NO_FILTERS: Filters = { q: '', goal: [], topic: [], brings: [], needs: [], year: [], major: [], room: false }
+export const NO_FILTERS: Filters = { q: '', goal: [], brings: [], needs: [], year: [], major: [], room: false }
 export type FilterKey = keyof Filters
 
 const TESTS: Record<FilterKey, (person: Listed, filters: Filters) => boolean> = {
   q: (person, { q }) => {
-    const text = [person.name, person.major, person.year, yearName(person.year), person.bio, person.building, ...person.skills, ...person.topics, ...person.brings, ...person.teammates].join(' ').toLowerCase()
+    const text = [person.name, person.major, person.year, yearName(person.year), person.bio, person.building, ...person.skills, ...person.brings, ...person.teammates].join(' ').toLowerCase()
     return q.toLowerCase().split(/\s+/).every((word) => text.includes(word))
   },
   goal: (person, { goal }) => goal.length === 0 || goal.includes(person.goal),
-  topic: (person, { topic }) => topic.length === 0 || topic.some((item) => person.topics.includes(item)),
   brings: (person, { brings }) => brings.length === 0 || brings.some((item) => person.brings.includes(item)),
   needs: (person, { needs }) => needs.length === 0 || needs.some((item) => person.needs.includes(item)),
   year: (person, { year }) => year.length === 0 || year.includes(person.year),
@@ -133,7 +121,7 @@ export const isActive = (filters: Filters, key: FilterKey) => {
   return typeof value === 'string' ? value.trim() !== '' : Array.isArray(value) ? value.length > 0 : value
 }
 
-/** Everyone who passes every filter. Within one filter any pick will do: AI or Games, not both. */
+/** Everyone who passes every filter. Within one filter any pick will do: Design or Backend, not both. */
 export const applyFilters = <T extends Listed>(people: readonly T[], filters: Filters, except?: FilterKey): T[] =>
   people.filter((person) => KEYS.every((key) => key === except || TESTS[key](person, filters)))
 

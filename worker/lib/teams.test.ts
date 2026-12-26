@@ -13,7 +13,7 @@ function hall(names: string[], { max = 4, looking = 3 } = {}) {
   db.exec(`INSERT INTO hackathons (id, name, starts, ends, location, apply_by, team_max) VALUES (${H}, 'TestHacks', '2027-02-20', '2027-02-21', 'Boston', '2027-01-10', ${max})`)
   names.forEach((name, index) => {
     db.exec(`INSERT INTO students (id, email, google_sub, name, avatar_url, year, major, brings) VALUES (${index + 1}, '${name}@bu.edu', 'g${index}', '${name}', 'https://x/${name}', 'First year', 'Physics', '["Design"]')`)
-    db.exec(`INSERT INTO hackathon_entries (hackathon_id, student_id, goal, topics, looking) VALUES (${H}, ${index + 1}, 'learn', '["AI"]', ${looking})`)
+    db.exec(`INSERT INTO hackathon_entries (hackathon_id, student_id, goal, looking) VALUES (${H}, ${index + 1}, 'learn', ${looking})`)
   })
   return { ...db, ask: (from: number, to: number, note = '') => ask(db.d1, { hackathonId: H, from, to, note }) }
 }

@@ -79,11 +79,11 @@ export const PRIVACY: LegalDoc = {
             [{ strong: 'Event RSVPs.' }, ' Your name and an email address (any address works, not just BU). If you RSVP from the student home, we use the ones on your account.'],
             [
               { strong: 'The student home.' },
-              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address, Google account ID and profile picture address. On your profile you add your name, year, major, what you bring to a team and, if you want, your pronouns, a short bio, an icebreaker, your skills, and your Discord, LinkedIn and GitHub. You can upload a photo of your own, which only people signed in to the student home can open, and take it down whenever you like. You can also show no photo at all. If you’d already joined Proto, we fill in the year you gave then.',
+              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address, Google account ID and profile picture address. On your profile you add your name, year, major, your skills and, if you want, your pronouns, a short bio, an icebreaker, what you’re best at, and your Discord, LinkedIn and GitHub. You can upload a photo of your own, which only people signed in to the student home can open, and take it down whenever you like. You can also show no photo at all. If you’d already joined Proto, we fill in the year you gave then.',
             ],
             [
               { strong: 'Hackathon cards and teams.' },
-              ' For each hackathon: your goal, why you’re going, topics, who you’re looking for, what you want to build, how many teammates you want, whether you’ve applied and whether your card shows in the directory. Also who you ask to team up, the notes and answers that go with it, and which team you’re on.',
+              ' For each hackathon: your goal, why you’re going, who you’re looking for, what you want to build, how many teammates you want, whether you’ve applied and whether your card shows in the directory. Also who you ask to team up, the notes and answers that go with it, and which team you’re on.',
             ],
             [
               { strong: 'Visiting the site.' },

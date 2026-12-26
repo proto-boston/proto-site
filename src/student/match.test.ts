@@ -5,35 +5,35 @@ import { test } from 'node:test'
 import { studentProfileInput } from '../../shared/home.ts'
 import { applyFilters, filterToDrop, LIMITS, matchOf, nextStep, NO_FILTERS, prepNightFor, sortPeople, sponsorOf, type Listed, type Seeker } from '../../shared/match.ts'
 
-const seeker = (over: Partial<Seeker> = {}): Seeker => ({ goal: 'win', topics: ['AI', 'Hardware'], brings: ['Backend'], needs: ['Design', 'Hardware'], ...over })
+const seeker = (over: Partial<Seeker> = {}): Seeker => ({ goal: 'win', brings: ['Backend', 'Health'], needs: ['Design', 'Hardware'], ...over })
 
-test('someone with your goal beats someone with your topics but not your goal', () => {
+test('someone with your goal beats someone into what you are but without your goal', () => {
   const me = seeker()
-  const sameGoal = matchOf(me, seeker({ topics: ['Games'], brings: [], needs: [] }))
-  const sameTopics = matchOf(me, seeker({ goal: 'learn', brings: [], needs: [] }))
-  assert.ok(sameGoal.score > sameTopics.score)
-  assert.ok(sameGoal.sameGoal && !sameTopics.sameGoal)
+  const sameGoal = matchOf(me, seeker({ brings: [], needs: [] }))
+  const sameInterest = matchOf(me, seeker({ goal: 'learn', brings: ['Health'], needs: [] }))
+  assert.ok(sameGoal.score > sameInterest.score)
+  assert.ok(sameGoal.sameGoal && !sameInterest.sameGoal)
 })
 
-test('a match says why: shared topics, what they bring you, what you bring them', () => {
-  const match = matchOf(seeker(), seeker({ topics: ['Hardware', 'Games'], brings: ['Design'], needs: ['Backend'] }))
-  assert.deepEqual([match.topics, match.theyBring, match.youBring], [['Hardware'], ['Design'], ['Backend']])
-  assert.equal(matchOf(seeker(), seeker({ brings: ['Design', 'Hardware'], needs: ['Backend'] })).score, 100)
+test('a match says why: what they bring you, what you bring them, what you’re both into', () => {
+  const match = matchOf(seeker(), seeker({ brings: ['Design', 'Backend', 'Health'], needs: ['Backend'] }))
+  assert.deepEqual([match.theyBring, match.youBring, match.shared], [['Design'], ['Backend'], ['Health']])
+  assert.equal(matchOf(seeker(), seeker({ brings: ['Design', 'Hardware', 'Health'], needs: ['Backend'] })).score, 100)
 })
 
-const listed = (name: string, over: Partial<Listed> = {}): Listed => ({ name, year: 'First year', major: 'Physics', bio: '', building: '', skills: [], goal: 'learn', topics: ['AI'], brings: ['Design'], needs: [], teammates: [], room: 2, ...over })
+const listed = (name: string, over: Partial<Listed> = {}): Listed => ({ name, year: 'First year', major: 'Physics', bio: '', building: '', skills: [], goal: 'learn', brings: ['Design'], needs: [], teammates: [], room: 2, ...over })
 const people = [
   listed('Ana'),
-  listed('Ben', { goal: 'win', topics: ['Games'], year: 'Third year', major: 'Economics' }),
-  listed('Cy', { goal: 'win', topics: ['Hardware', 'AI'], room: 0, year: 'Second year', major: '' }),
+  listed('Ben', { goal: 'win', brings: ['Game Dev'], year: 'Third year', major: 'Economics' }),
+  listed('Cy', { goal: 'win', brings: ['Hardware', 'Design'], room: 0, year: 'Second year', major: '' }),
 ]
 const names = (list: readonly Listed[]) => list.map((person) => person.name)
 
 test('filters narrow together, and picks inside one widen it', () => {
   assert.deepEqual(names(applyFilters(people, NO_FILTERS)), ['Ana', 'Ben', 'Cy'])
-  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, topic: ['Games', 'Hardware'] })), ['Ben', 'Cy'])
+  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, brings: ['Game Dev', 'Hardware'] })), ['Ben', 'Cy'])
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, goal: ['win'], room: true })), ['Ben'])
-  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'econ games' })), ['Ben'])
+  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'econ game' })), ['Ben'])
   assert.deepEqual(names(applyFilters([listed('Ana', { needs: ['Hardware'] }), listed('Ben', { teammates: ['Dee Park'] })], { ...NO_FILTERS, needs: ['Hardware'] })), ['Ana'])
   // Someone is found by who's already on their team, too.
   assert.deepEqual(names(applyFilters([listed('Ana'), listed('Ben', { teammates: ['Dee Park'] })], { ...NO_FILTERS, q: 'dee' })), ['Ben'])
@@ -43,7 +43,7 @@ test('filters narrow together, and picks inside one widen it', () => {
 })
 
 test('with nobody left, it names the filter that brings the most people back', () => {
-  const filters = { ...NO_FILTERS, goal: ['compete'], topic: ['AI'] }
+  const filters = { ...NO_FILTERS, goal: ['compete'], brings: ['Design'] }
   assert.equal(applyFilters(people, filters).length, 0)
   assert.deepEqual(filterToDrop(people, filters), { key: 'goal', count: 2 })
   assert.equal(filterToDrop(people, { ...NO_FILTERS, goal: ['compete'], major: ['History'] }), null)
