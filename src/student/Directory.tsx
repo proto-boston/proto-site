@@ -19,6 +19,7 @@ import { reasonsFor } from './fit'
 import { FilterIcon, SearchIcon, SparkIcon } from './icons'
 import { Badge, Confirm, Facts, Pace, Problem, TeamMark, Tick, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
+import { WhoLines } from './ProfileSheet'
 import { Shell } from './Shell'
 import styles from './student.module.css'
 
@@ -149,9 +150,7 @@ function PersonCard({ person, href, suggesting }: { person: Fitted; href: string
         </h2>
         <Pace goal={person.goal} />
       </div>
-      <p>
-        <Facts items={[yearName(person.year), person.major]} />
-      </p>
+      <WhoLines year={person.year} major={person.major} />
       <p>
         <Facts items={person.topics} />
       </p>
