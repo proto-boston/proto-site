@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useLoaderData, useNavigate, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HomeData, Student, StudentProfileInput } from '../../shared/home'
-import { LIMITS, MAX_BRINGS, MAX_SKILLS, PARTS, PROMPTS, yearName, type Prompt } from '../../shared/match'
+import { LIMITS, MAX_BRINGS, MAX_SKILLS, PROMPTS, SKILLS, yearName, type Prompt } from '../../shared/match'
 import { Field, Form } from '../components/Form'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
@@ -17,7 +17,8 @@ import { rememberSignedIn } from './signedIn'
 import { Shell } from './Shell'
 import styles from './student.module.css'
 
-const SKILLS = Array.from({ length: MAX_SKILLS }, (_, index) => index)
+/** The lines for skills in their own words, by index. */
+const LINES = Array.from({ length: MAX_SKILLS }, (_, index) => index)
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
@@ -56,18 +57,18 @@ export function Profile() {
     discord: now('discord'),
     linkedin: now('linkedin'),
     github: now('github'),
-    skills: SKILLS.map((index) => typed[`skill-${index}`] ?? me.skills[index] ?? ''),
+    skills: LINES.map((index) => typed[`skill-${index}`] ?? me.skills[index] ?? ''),
     year,
     icebreaker,
     brings,
     showPhoto,
   }
-  const saved: Student = { ...me, skills: SKILLS.map((index) => me.skills[index] ?? '') }
+  const saved: Student = { ...me, skills: LINES.map((index) => me.skills[index] ?? '') }
   const changed = JSON.stringify(draft) !== JSON.stringify(saved)
 
   const save = async (values: Record<string, string>) => {
     const { name, major, pronouns, bio, answer = '', discord, linkedin, github } = values
-    const skills = SKILLS.map((index) => values[`skill-${index}`])
+    const skills = LINES.map((index) => values[`skill-${index}`])
     const body = { name, year, major, pronouns, bio, icebreaker, answer, skills, discord, linkedin, github, brings, showPhoto } as StudentProfileInput
     await api('/home/profile', { method: 'PUT', body })
     await navigate(safeNext(params.get('next')))
@@ -119,10 +120,18 @@ export function Profile() {
               {icebreaker && <LongAnswer label={PROFILE.answer} name="answer" max={LIMITS.answer} value={now('answer')} />}
             </Part>
             <Part title={PROFILE.strengths}>
+              <Choices
+                name="brings"
+                legend={PROFILE.brings}
+                choices={SKILLS.map((value) => ({ value, label: value }))}
+                picked={brings}
+                onPick={setBrings}
+                max={MAX_BRINGS}
+              />
               <fieldset className={styles.choices}>
                 <legend className={styles.legend}>{PROFILE.skills}</legend>
                 <ol className={styles.skills}>
-                  {SKILLS.map((index) => (
+                  {LINES.map((index) => (
                     <li key={index}>
                       <input className={styles.box} name={`skill-${index}`} aria-label={PROFILE.skill(index + 1)} aria-describedby={`${skillId}-${index}`} defaultValue={me.skills[index]} maxLength={LIMITS.skill} />
                       <Count id={`${skillId}-${index}`} length={draft.skills[index].length} max={LIMITS.skill} />
@@ -130,14 +139,6 @@ export function Profile() {
                   ))}
                 </ol>
               </fieldset>
-              <Choices
-                name="brings"
-                legend={PROFILE.brings}
-                choices={PARTS.map((part) => ({ value: part, label: part }))}
-                picked={brings}
-                onPick={setBrings}
-                max={MAX_BRINGS}
-              />
             </Part>
             <Part title={PROFILE.contacts}>
               <div className={styles.reach}>

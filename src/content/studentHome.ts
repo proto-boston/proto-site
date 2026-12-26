@@ -37,7 +37,7 @@ export const SIGNED_OUT = {
   privacyLink: 'How we handle it',
   points: [
     { title: 'What’s Coming Up', text: 'Every hackathon on our list, the Thursday night we plan it, and who’s sponsoring.' },
-    { title: 'Who’s Going', text: 'Say if you’re there to learn, to experiment or to win, and what you want to build. We put the people who fit you first.' },
+    { title: 'Who’s Going', text: 'Say if you’re there to learn, to experiment or to win, and what you’re good at. We put the people who fit you first.' },
     { title: 'Your Team', text: 'Ask someone. If they say yes, you’re a team, and you can see how to reach each other.' },
   ],
   errors: {
@@ -119,9 +119,9 @@ export const PROFILE = {
   icebreaker: 'Break the ice (optional)',
   icebreakerPlaceholder: 'Pick a line to finish',
   answer: 'Your answer',
-  skills: 'What are you best at?',
+  skills: 'What are you best at? (optional)',
   skill: (number: number) => `Skill ${number}`,
-  brings: 'What you bring (up to 3)',
+  brings: 'Skills (up to 3)',
   contacts: 'How to Reach You',
   discord: 'Discord Username',
   linkedin: 'LinkedIn Link',
@@ -178,7 +178,6 @@ export const CARD_FORM = {
   goal: 'Your pace for the weekend',
   why: 'Why are you going? (optional)',
   wants: 'What are you looking for in teammates? (optional)',
-  topics: 'What do you want to build? (up to 5)',
   building: 'An idea (optional)',
   looking: 'How many people are you looking for?',
   lookingNone: 'None',
@@ -199,22 +198,19 @@ export const DIRECTORY = {
   suggestHint: 'Puts the people who fit your card first',
   count: (shown: number, all: number) => (shown === all ? people(all) : `${shown} of ${people(all)}`),
   search: 'Search people',
-  searchPlaceholder: 'Name, interest or teammate',
+  searchPlaceholder: 'Name, skill or teammate',
   filters: 'Filters',
   picked: 'Filters that are on',
   takeOff: (filter: string) => `Take off ${filter}`,
   clear: 'Clear All Filters',
   goal: 'Weekend Pace',
-  /** One menu for the next two. */
-  work: 'Interests and Skills',
-  topic: 'Project Interests',
-  brings: 'What They Bring',
+  brings: 'Skills',
   needs: 'Looking For',
   year: 'Year',
   major: 'Major',
   room: 'Has Room',
   /** What a pick is called once it's on. */
-  tag: { topic: 'Interest', brings: 'Brings', needs: 'Looking for', goal: 'Pace', year: 'Year', major: 'Major' },
+  tag: { brings: 'Skill', needs: 'Looking for', goal: 'Pace', year: 'Year', major: 'Major' },
   sort: 'Order By',
   sorts: { match: 'Best fit', year: 'Year', major: 'Major', name: 'Name' } satisfies Record<Sort, string>,
   noCard: 'Put up your card to ask people, and to see who fits you best.',
@@ -224,7 +220,7 @@ export const DIRECTORY = {
   emptyMine: 'You’re the first. We’ll have more people as the hackathon gets closer.',
   noneTitle: 'Nobody Fits All of That',
   /** The one filter to drop, by what it filters. */
-  drop: { q: 'your search', goal: 'their pace', topic: 'what they want to build', brings: 'what they bring', needs: 'who they’re looking for', year: 'their year', major: 'what they study', room: 'having room' },
+  drop: { q: 'your search', goal: 'their pace', brings: 'their skills', needs: 'who they’re looking for', year: 'their year', major: 'what they study', room: 'having room' },
   dropLine: (what: string, count: number) => `Without the filter on ${what}, there ${count === 1 ? 'is 1 person' : `are ${count} people`}.`,
   dropAction: 'Take it off',
 } as const
@@ -232,17 +228,16 @@ export const DIRECTORY = {
 /** Why someone fits you, in words. The score behind the order is never shown. */
 export const FIT = {
   goal: { learn: 'You’re both going to learn', compete: 'You’re both going to experiment', win: 'You’re both all in' } satisfies Record<Goal, string>,
-  topics: (topics: string) => `You both want to build ${topics}`,
   theyBring: (parts: string) => `They bring ${parts}, which you’re after`,
   youBring: (parts: string) => `They’re after ${parts}, which you bring`,
+  shared: (interests: string) => `You’re both into ${interests}`,
 } as const
 
 export const PERSON = {
   close: 'Close',
   fit: 'Why you’d fit',
   skills: 'Skills',
-  brings: 'I bring',
-  interests: 'Interests',
+  best: 'Best at',
   why: 'Why I’m here',
   idea: 'My idea',
   looking: 'Looking for',

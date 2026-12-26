@@ -1015,14 +1015,14 @@ textarea.box:focus-visible {
   min-height: 40px;
 }
 
-/* Two sets of pills, a size down from the forms' so both are seen at once. */
+/* Pills, a size down from the forms' so all of them are seen at once. The button names them. */
 .filterMenu[data-wide] {
   padding: 16px;
 }
 
-.filterMenu[data-wide]:popover-open {
-  display: grid;
-  gap: 18px;
+.filterMenu .legend {
+  position: absolute;
+  clip-path: inset(50%);
 }
 
 .filterMenu .chips {
