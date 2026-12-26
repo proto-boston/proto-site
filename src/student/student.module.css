@@ -1,0 +1,619 @@
+/* The student home: rows on the harbor, their headings in the margin, as the hackathons page has
+   its months. Type, colour and spacing are the site's (DESIGN.md). */
+
+.section,
+.directory {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: 24px clamp(24px, 4vw, 80px);
+  align-items: start;
+}
+
+.section + .section {
+  margin-top: clamp(16px, 4vh, 48px);
+}
+
+.margin {
+  display: grid;
+  gap: 12px;
+}
+
+.margin p {
+  max-width: 34ch;
+  margin: 0;
+}
+
+.more {
+  margin-top: 20px;
+}
+
+.point {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: 8px clamp(24px, 4vw, 80px);
+}
+
+.point p {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--lede-size);
+}
+
+/* ---- Rows ---- */
+
+.person,
+.hackathon {
+  display: grid;
+  gap: 12px clamp(16px, 2vw, 32px);
+  align-items: start;
+  font-size: var(--text-size);
+}
+
+.person {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 15em);
+}
+
+.hackathon {
+  grid-template-columns: 6.5em minmax(0, 1fr) minmax(0, 15em);
+}
+
+.person p,
+.hackathon p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.personText,
+.side {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.when {
+  padding-top: 0.3em;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A row's name is its link, and the whole row takes the press. */
+.pressable,
+.hackathon:has(.rowLink) {
+  position: relative;
+}
+
+.rowLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+li:has(> * .rowLink:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: -2px;
+}
+
+li:has(.rowLink):hover .rowLink {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+/* What's pressed on its own stands over the row's link. */
+.hackathon .tick {
+  position: relative;
+  z-index: 1;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1em;
+}
+
+.goal {
+  color: var(--hue);
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+.yours,
+.waiting {
+  margin: 0;
+  color: var(--sun);
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+.waiting {
+  color: var(--amber);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--sun-deep);
+  font-family: var(--font-print);
+  font-size: 20px;
+}
+
+.avatar[data-large] {
+  width: 72px;
+  height: 72px;
+  font-size: 28px;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Who would help most, under how many. */
+.needs {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+/* ---- Buttons, notes and errors ---- */
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+/* Something you can do that nobody should be drawn to. */
+.quiet {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.quiet:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.quiet:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.quiet:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.confirm {
+  display: grid;
+  gap: 12px;
+  max-width: 54ch;
+}
+
+.confirm p,
+.error {
+  margin: 0;
+}
+
+.error {
+  color: var(--coral);
+  font-size: var(--small-size);
+}
+
+.foot {
+  display: grid;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+/* ---- Things to pick ---- */
+
+.choices {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices p {
+  margin: 0;
+}
+
+.legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* position holds the hidden input to its own label, so focusing one never scrolls the page. */
+.chip,
+.option {
+  position: relative;
+  cursor: pointer;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--small-size);
+}
+
+.chip:hover {
+  border-color: var(--frost);
+}
+
+.chip:has(:checked) {
+  border-color: var(--sun);
+  color: var(--sun);
+}
+
+.chip:has(:disabled) {
+  border-color: var(--rule);
+  color: var(--ink-dim);
+  cursor: default;
+}
+
+.chip:has(:focus-visible),
+.option:has(:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.stack {
+  border-bottom: 1px solid var(--rule);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 4px 24px;
+  align-items: baseline;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.option:hover > span:nth-of-type(2) {
+  color: var(--ink);
+}
+
+.option:has(:checked) > span:first-of-type {
+  color: var(--sun);
+}
+
+.option:has(:checked) > span:first-of-type::after {
+  content: ' ✓';
+}
+
+.tick {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: var(--small-size);
+  cursor: pointer;
+}
+
+.tick input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--sun);
+}
+
+.tick span > span {
+  display: block;
+}
+
+.formHead {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* ---- One hackathon ---- */
+
+.about {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px clamp(24px, 4vw, 80px);
+  font-size: var(--text-size);
+  scroll-margin-top: var(--bar-clear);
+}
+
+.about section {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.about p {
+  max-width: 54ch;
+  margin: 0;
+}
+
+.sponsors {
+  justify-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sponsors li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 4px 16px;
+  padding-block: 6px;
+}
+
+.links {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.filters {
+  display: grid;
+  gap: 24px;
+}
+
+.search {
+  display: grid;
+}
+
+.filterToggle {
+  display: none;
+}
+
+.filterList {
+  display: grid;
+  gap: 24px;
+}
+
+.filterList .chip {
+  min-height: 36px;
+  padding: 0 11px;
+}
+
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  padding-bottom: 12px;
+  font-size: var(--small-size);
+}
+
+.listHead p {
+  margin: 0;
+}
+
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+.sortSelect {
+  min-width: 9.5em;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--small-size);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sortSelect:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.nobody {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-block: 24px;
+  border-top: 1px solid var(--rule);
+  font-size: var(--text-size);
+}
+
+.nobody p {
+  margin: 0;
+}
+
+/* ---- Someone's card ---- */
+
+.dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--radius);
+  background: var(--navy);
+  color: var(--ink);
+  font-size: var(--text-size);
+}
+
+.dialog::backdrop {
+  background: rgb(var(--harbor-rgb) / 0.8);
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: clamp(18px, 2.6vw, 28px);
+}
+
+.sheet p,
+.sheet h3 {
+  margin: 0;
+}
+
+.sheet h3 {
+  font-weight: 400;
+}
+
+.dialogHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+}
+
+.dialogHead > div {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.bio {
+  font-size: var(--lede-size);
+}
+
+.reasons {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reasons li {
+  padding-block: 2px;
+}
+
+.card {
+  margin: 0;
+}
+
+.card > div {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: baseline;
+  padding-block: 10px;
+  border-top: 1px solid var(--rule);
+}
+
+.card dt {
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions,
+.ask {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.ask {
+  justify-self: stretch;
+}
+
+.actions {
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 1000px) {
+  .section,
+  .directory,
+  .point {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .margin p {
+    max-width: 54ch;
+  }
+
+  /* The filters fold away, so the people are the first thing under the search. */
+  .filterToggle {
+    display: inline-flex;
+    justify-self: start;
+  }
+
+  .filterList:not([data-open]) {
+    display: none;
+  }
+
+  .filterList .chip {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 680px) {
+  .person {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .hackathon,
+  .about,
+  .option,
+  .card > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .person > :nth-child(3) {
+    grid-column: 2;
+  }
+
+  .sort {
+    margin-inline-start: 0;
+  }
+}

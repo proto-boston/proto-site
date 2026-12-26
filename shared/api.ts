@@ -120,6 +120,10 @@ export const hackathonInput = z.object({
   trip: optionalText(4000),
   /** Where to sign up for the trip (a form or a Discord post). */
   tripSignup: optionalUrl,
+  /** Who's sponsoring, one line each: "Anthropic: Best use of Claude". Shown on its page under /home. */
+  sponsors: z.array(text(200)).max(40).default([]),
+  /** The most people the hackathon lets on one team. */
+  teamMax: z.number().int().min(2).max(10).default(4),
   gallery: z.array(galleryImage).max(24),
   ...flags,
 })
@@ -365,6 +369,8 @@ export const RESOURCE_SPECS: Record<ContentResource, ResourceSpec> = {
       { key: 'description', column: 'description', label: 'About the hackathon', type: 'textarea', hint: 'What it is and why it’s worth going. Blank lines make paragraphs.' },
       { key: 'trip', column: 'trip', label: 'How we’re going', type: 'textarea', hint: 'The group trip: getting there, where we stay, who to ask.' },
       { key: 'tripSignup', column: 'trip_signup', label: 'Trip sign-up link', type: 'url', hint: 'A form or post where people join the trip.' },
+      { key: 'sponsors', column: 'sponsors', label: 'Sponsors and prizes', type: 'list', hint: 'One line each: the sponsor, a colon, then what they’re offering, e.g. Anthropic: Best use of Claude. Teams pick from these when they plan.' },
+      { key: 'teamMax', column: 'team_max', label: 'Most people on a team', type: 'number', hint: 'From the hackathon’s rules, usually 4.' },
       { key: 'gallery', column: 'gallery', label: 'Photos', type: 'images' },
       ...FLAG_FIELDS,
     ],

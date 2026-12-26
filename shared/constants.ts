@@ -16,6 +16,13 @@ export type WinKind = (typeof WIN_KINDS)[number]
 export const YEARS = ['First year', 'Second year', 'Third year', 'Fourth year', 'Grad student', 'Not a student', 'Other'] as const
 
 /** What a member builds from: the groups Proto has or plans, and the rest. */
+/**
+ * Whose Google accounts can sign in to the student home (/home), where students see each other. The
+ * portal's own people can too, whatever their address (worker/lib/student.ts). Add a school's domain
+ * here to open the directory to it.
+ */
+export const STUDENT_DOMAINS = ['bu.edu'] as const
+
 export const FIELDS = ['Business', 'Engineering', 'Computer science', 'Design', 'Science', 'Something else'] as const
 export type Field = (typeof FIELDS)[number]
 

@@ -62,7 +62,7 @@ function emptyValue(resource: ContentResource, field: FieldSpec): FormValue {
     case 'boolean':
       return field.key === 'published'
     case 'number':
-      return '0'
+      return resource === 'hackathons' && field.key === 'teamMax' ? '4' : '0'
     case 'select':
       if (resource === 'events' && field.key === 'kind') return 'Build night'
       // A new role starts with the least access; a president picks more on purpose.
@@ -229,10 +229,11 @@ const SECTIONS: Partial<Record<ContentResource, SectionPlan[]>> = {
     { title: 'The card', hint: 'The background and logo on the hackathon’s card.', keys: ['photo', 'logo'] },
     { title: 'The trip', keys: ['travelCovered', 'buGoing'] },
     {
-      title: 'Not shown on the site',
-      hint: 'Kept for our own notes: hackathons no longer have their own page.',
-      keys: ['description', 'trip', 'tripSignup', 'gallery'],
+      title: 'For students going',
+      hint: 'Shown on the hackathon’s page under /home, to students who sign in.',
+      keys: ['description', 'sponsors', 'teamMax', 'trip', 'tripSignup'],
     },
+    { title: 'Not shown on the site', keys: ['gallery'] },
     { title: 'Publishing', keys: ['placeholder', 'published'] },
   ],
   wins: [
@@ -270,6 +271,7 @@ const LAYOUT: Partial<Record<ContentResource, Record<string, FieldLayout>>> = {
   hackathons: {
     href: { wide: true },
     description: { rows: 8 },
+    sponsors: { rows: 6 },
     trip: { rows: 5 },
     tripSignup: { wide: true },
   },

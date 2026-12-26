@@ -49,6 +49,9 @@ Before a release that touches the landing's print, check the GPU and CPU printer
 | `/resources/playbook` | The playbook index; each guide is at `/resources/playbook/<slug>` (old `/resources/<slug>` links redirect) |
 | `/events` | Upcoming events: the next one set large, then a month calendar (each day's events beside it, with RSVP, and the whole list under it), then the firesides |
 | `/board` | The board |
+| `/home` | The student home, behind sign-in: asks waiting for you, upcoming hackathons and events; see [Student home](#student-home) |
+| `/home/profile` | Your profile, and *Delete my account* |
+| `/home/hackathons/:name` | One hackathon: your card, the prep night, teammates and your team |
 | `/roles` | The parts of Proto that need someone, as a sign-up sheet; each role's page (`/roles/<id>`) has its write-up and the application form |
 | `/join` | Redirects to the sign-up at the foot of `/about` (`/about#join`) |
 
@@ -130,7 +133,7 @@ In the [Google Cloud Console](https://console.cloud.google.com/):
    - App name **Proto**, a user support email, and a developer contact email.
    - Authorized domain `proto.boston`; homepage `https://proto.boston`; privacy policy `https://proto.boston/privacy`; terms of service `https://proto.boston/terms`.
    - Scopes: `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile` (`openid email profile`). These are non-sensitive, so no Google review is needed.
-   - While the app is in **Testing**, only the test users you list can sign in. Either add every admin as a test user, or **Publish app** (Audience → In production) so any Google account can reach the sign-in; the admin list still decides who gets in.
+   - While the app is in **Testing**, only the test users you list can sign in. Either add every admin and student as a test user, or **Publish app** (Audience → In production) so any Google account can reach the sign-in; the admin list still decides who gets into the portal, and `STUDENT_DOMAINS` or that list who gets into the student home.
 3. **Credentials** (Clients → Create client): type **Web application**, with authorized redirect URIs
    - `https://proto.boston/api/auth/callback`
    - `http://localhost:5173/api/auth/callback`
@@ -158,6 +161,24 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 1. In the [Claude Console](https://platform.claude.com), make an API key for Proto (Settings → API keys). Every draft, and the reading of every email the Inbox receives, is billed to that key's account; a draft is a request to `claude-sonnet-5-5` ($2 per million tokens in, $10 out), about a cent or two, and a reading is a request to `claude-haiku-5-5` ($0.10 in, $0.50 out), a small fraction of a cent. Both are set at the top of [`worker/lib/claude.ts`](worker/lib/claude.ts). A spend limit on the workspace keeps it in check.
 2. `npx wrangler secret put ANTHROPIC_API_KEY`, unless the site already has it under that name (`npx wrangler secret list` shows the names). Leave it empty in `.dev.vars` unless you want real drafts locally (they bill the same way).
+
+## Student home
+
+`/home` is where a student gets ready for a hackathon: see what's coming, find teammates, and see how to reach them. The API is `/api/home/*` ([`shared/home.ts`](shared/home.ts), [`worker/routes/home.ts`](worker/routes/home.ts)), and the tables are in [`migrations/0028_student_home.sql`](migrations/0028_student_home.sql).
+
+**Who gets in.** Google sign-in, the same flow as the portal, for accounts in `STUDENT_DOMAINS` ([`shared/constants.ts`](shared/constants.ts)) and anyone on the portal's list. It's checked on every request. The session is its own 30-day cookie and table, so a student session never opens the portal.
+
+**Cards.** A profile (year, major, bio, what you bring, optional Discord, LinkedIn and GitHub) goes with you to every hackathon. Each hackathon gets a card: your goal (learn, compete or win), topics, who you're looking for, what you want to build, how many teammates, and whether you've applied. A hidden card stays out of the directory, apart from teammates and anyone with an open ask between you.
+
+**Asks and teams.** A team only comes from one person asking and the other saying yes (asking someone who already asked you counts as yes). One team per person per hackathon, up to 12 asks waiting, and a no stands for that hackathon. Only teammates see each other's email. The API can also keep a team's plan (name, idea, prizes, each person's part, to-dos) and each member's confirmation of it, but no page uses that yet. The rules are [`worker/lib/teams.ts`](worker/lib/teams.ts).
+
+**Matching.** The directory is ordered by [`shared/match.ts`](shared/match.ts): the same goal counts most, then shared topics, then whether each of you brings what the other wants. People see the reasons, never the score. Filters are goal, topic, what they bring, year, major, has room and a text search (any pick within a filter, every filter together), with sorting by match, year, major or name.
+
+**Prep night.** `prepNightFor` picks a *Prep night* event whose title names the hackathon, or else the last prep or build night in the 8 days before it starts. In the portal, a hackathon's **Sponsors and prizes** (one `Sponsor: offer` line each, which teams pick from) and **Most people on a team** fill in the rest.
+
+**Email.** Through Resend ([`worker/lib/teamMail.ts`](worker/lib/teamMail.ts)): someone asks you to team up, says yes, joins, leaves or takes you off a team. The notes people write to each other are left out.
+
+**Locally.** Under `npm run dev`, open `/api/auth/google?next=/home&as=maya@bu.edu` to sign in as anyone allowed in (without `as`, `you@bu.edu`), so both sides of an ask can be tried. `npm run seed:home` loads sample students into the **local** database.
 
 ## Content
 

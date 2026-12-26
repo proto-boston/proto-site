@@ -4,11 +4,15 @@ import { AUTH_CHANNEL } from '../../shared/constants'
 import { randomToken, sha256Base64url } from '../lib/crypto'
 import { ApiError } from '../lib/http'
 import { createSession, destroySession, isAllowed, isLocalDev, LOCAL_EMAIL } from '../lib/session'
+import { createStudentSession, destroyStudentSession, localStudent, mayUseHome } from '../lib/student'
 import type { AppEnv } from '../types'
 
 // Google sign-in (OpenID Connect, authorization code flow with PKCE). Google only proves who
 // someone is; whether they get in is isAllowed's call. Google's tokens are read once for the
 // profile and then dropped: the portal never acts as the user.
+//
+// Two doors share the flow, told apart by where it's going next: /admin starts a portal session, and
+// /home a student's (lib/student.ts). Neither session opens the other.
 
 const app = new Hono<AppEnv>()
 
@@ -18,8 +22,11 @@ const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com'])
 
-/** Only paths inside the portal, so `next` can't send anyone off-site (no `//host`, no `\`). */
-const NEXT_PATH = /^\/admin(?:[/?#][^\s\\]*)?$/
+/** Only paths inside the portal or the student home, so `next` can't send anyone off-site (no `//host`, no `\`). */
+const NEXT_PATH = /^\/(?:admin|home)(?:[/?#][^\s\\]*)?$/
+
+/** Which door a sign-in came through, which is where its errors are shown too. */
+const doorOf = (next: string) => (next.startsWith('/home') ? '/home' : '/admin')
 
 function safeNext(next: string | undefined): string | null {
   if (next === undefined || next === '') return '/admin'
@@ -56,18 +63,24 @@ function finish(c: Context<AppEnv>, popup: boolean, to: string): Response {
 
 app.get('/api/auth/google', async (c) => {
   const next = safeNext(c.req.query('next'))
-  if (!next) throw new ApiError(400, 'next must be a path under /admin.')
+  if (!next) throw new ApiError(400, 'next must be a path under /admin or /home.')
   const popup = c.req.query('popup') === '1'
 
   // Local sign-in: under `npm run dev` the button signs you straight in, without Google. The
   // whole branch is compiled out of production builds (see isLocalDev).
   if (import.meta.env.DEV && isLocalDev(c.req.url)) {
+    if (doorOf(next) === '/home') {
+      const student = localStudent(c)
+      if (!student || !(await mayUseHome(c.env, student, c.req.url))) return finish(c, popup, '/home?error=denied')
+      await createStudentSession(c, { sub: 'local', email: student, name: null, avatarUrl: null })
+      return finish(c, popup, next)
+    }
     const email = String(c.env.ADMIN_EMAILS ?? '').split(',')[0]?.trim().toLowerCase() || LOCAL_EMAIL
     await createSession(c, { sub: 'local', email, name: null, avatarUrl: null })
     return finish(c, popup, next)
   }
 
-  if (!c.env.GOOGLE_CLIENT_ID || !c.env.GOOGLE_CLIENT_SECRET) return finish(c, popup, '/admin?error=not-configured')
+  if (!c.env.GOOGLE_CLIENT_ID || !c.env.GOOGLE_CLIENT_SECRET) return finish(c, popup, `${doorOf(next)}?error=not-configured`)
 
   const state = randomToken(16)
   const nonce = randomToken(16)
@@ -183,23 +196,35 @@ app.get('/api/auth/callback', async (c) => {
   // Without the cookie we can't know it was a pop-up, so assume it was: the page falls back to a
   // plain redirect when nothing's listening.
   const popup = flow?.popup ?? true
-  if (!code || !flow || c.req.query('state') !== flow.state) return finish(c, popup, '/admin?error=google')
+  const door = doorOf(flow?.next ?? '/admin')
+  if (!code || !flow || c.req.query('state') !== flow.state) return finish(c, popup, `${door}?error=google`)
 
   let user: GoogleUser
   try {
     user = await fetchGoogleUser(c.env, code, flow, callbackUrl(c.req.url))
   } catch (error) {
     console.error(error)
-    return finish(c, popup, '/admin?error=google')
+    return finish(c, popup, `${door}?error=google`)
   }
   // An unverified address could be anyone's, so it never matches the allow list.
-  if (!user.emailVerified) return finish(c, popup, '/admin?error=google')
+  if (!user.emailVerified) return finish(c, popup, `${door}?error=google`)
+
+  if (door === '/home') {
+    if (!(await mayUseHome(c.env, user.email, c.req.url))) return finish(c, popup, '/home?error=denied')
+    await createStudentSession(c, { sub: user.sub, email: user.email, name: user.name, avatarUrl: user.picture })
+    return finish(c, popup, flow.next)
+  }
 
   if (!(await isAllowed(c.env, user.email, c.req.url))) {
     return finish(c, popup, `/admin?${new URLSearchParams({ error: 'denied', email: user.email })}`)
   }
   await createSession(c, { sub: user.sub, email: user.email, name: user.name, avatarUrl: user.picture })
   return finish(c, popup, flow.next)
+})
+
+app.post('/api/auth/student-logout', async (c) => {
+  await destroyStudentSession(c)
+  return c.body(null, 204)
 })
 
 app.post('/api/auth/logout', async (c) => {

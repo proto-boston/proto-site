@@ -1,0 +1,208 @@
+// What a student says about themselves and a hackathon, and how two of them are matched. Plain
+// values and functions, no zod, so the pages can use them; the Worker validates with shared/home.ts.
+
+import { YEARS } from './constants.ts'
+
+/** How hard someone is going at one hackathon, gentlest first. */
+export const GOALS = ['learn', 'compete', 'win'] as const
+export type Goal = (typeof GOALS)[number]
+
+/** What people want to build in. */
+export const TOPICS = [
+  'AI',
+  'Software',
+  'Hardware',
+  'Games',
+  'Education',
+  'Health',
+  'Climate',
+  'Finance',
+  'Social good',
+  'AR and VR',
+  'Security',
+  'Music and art',
+] as const
+export type Topic = (typeof TOPICS)[number]
+
+/** The parts of a team: what someone brings, and what they want in a teammate. */
+export const PARTS = ['Frontend', 'Backend', 'AI and data', 'Hardware', 'Design', 'Pitch and business'] as const
+export type Part = (typeof PARTS)[number]
+
+export const MAX_TOPICS = 5
+export const MAX_BRINGS = 3
+
+/** The parts of a student's card that matching reads. */
+export interface Seeker {
+  goal: Goal
+  topics: readonly string[]
+  brings: readonly string[]
+  needs: readonly string[]
+}
+
+/** Why two people fit, for the directory to say in words. */
+export interface Match {
+  /** 0 to 100. Only for ordering: people are shown the reasons, never the number. */
+  score: number
+  sameGoal: boolean
+  /** Topics both want. */
+  topics: string[]
+  /** What they bring that you're after. */
+  theyBring: string[]
+  /** What you bring that they're after. */
+  youBring: string[]
+}
+
+const both = (a: readonly string[], b: readonly string[]) => a.filter((item) => b.includes(item))
+
+/**
+ * How well `them` fits `me`. The goal counts most, since a team split between "here to learn" and
+ * "all in to win" is the one that falls out at 3 AM. Then shared topics, then whether each brings
+ * what the other is missing, theirs to me a little ahead of mine to them.
+ */
+export function matchOf(me: Seeker, them: Seeker): Match {
+  const apart = Math.abs(GOALS.indexOf(me.goal) - GOALS.indexOf(them.goal))
+  const topics = both(me.topics, them.topics)
+  const theyBring = both(me.needs, them.brings)
+  const youBring = both(them.needs, me.brings)
+  const share = (found: readonly string[], of: number) => (of === 0 ? 0 : found.length / of)
+  const score =
+    [40, 15, 0][apart] +
+    30 * share(topics, Math.min(me.topics.length, them.topics.length)) +
+    18 * share(theyBring, me.needs.length) +
+    12 * share(youBring, them.needs.length)
+  return { score: Math.round(score), sameGoal: apart === 0, topics, theyBring, youBring }
+}
+
+/** What the filters read of someone in the directory. */
+export interface Listed {
+  name: string
+  year: string
+  major: string
+  bio: string
+  building: string
+  goal: Goal
+  topics: readonly string[]
+  brings: readonly string[]
+  /** How many more people they, or their team, have room for. */
+  room: number
+}
+
+export interface Filters {
+  q: string
+  goal: string[]
+  topic: string[]
+  brings: string[]
+  year: string[]
+  major: string[]
+  /** Only people who still have room on their team. */
+  room: boolean
+}
+
+export const NO_FILTERS: Filters = { q: '', goal: [], topic: [], brings: [], year: [], major: [], room: false }
+export type FilterKey = keyof Filters
+
+const TESTS: Record<FilterKey, (person: Listed, filters: Filters) => boolean> = {
+  q: (person, { q }) => {
+    const text = [person.name, person.major, person.year, person.bio, person.building, ...person.topics, ...person.brings].join(' ').toLowerCase()
+    return q.toLowerCase().split(/\s+/).every((word) => text.includes(word))
+  },
+  goal: (person, { goal }) => goal.length === 0 || goal.includes(person.goal),
+  topic: (person, { topic }) => topic.length === 0 || topic.some((item) => person.topics.includes(item)),
+  brings: (person, { brings }) => brings.length === 0 || brings.some((item) => person.brings.includes(item)),
+  year: (person, { year }) => year.length === 0 || year.includes(person.year),
+  major: (person, { major }) => major.length === 0 || major.includes(person.major),
+  room: (person, { room }) => !room || person.room > 0,
+}
+const KEYS = Object.keys(TESTS) as FilterKey[]
+
+export const isActive = (filters: Filters, key: FilterKey) => {
+  const value = filters[key]
+  return typeof value === 'string' ? value.trim() !== '' : Array.isArray(value) ? value.length > 0 : value
+}
+
+/** Everyone who passes every filter. Within one filter any pick will do: AI or Games, not both. */
+export const applyFilters = <T extends Listed>(people: readonly T[], filters: Filters, except?: FilterKey): T[] =>
+  people.filter((person) => KEYS.every((key) => key === except || TESTS[key](person, filters)))
+
+/**
+ * When nobody passes, the one filter to drop that brings the most people back, and how many. Null
+ * when no single one is enough (or nothing is set), and the answer is to clear them all.
+ */
+export function filterToDrop(people: readonly Listed[], filters: Filters): { key: FilterKey; count: number } | null {
+  let best: { key: FilterKey; count: number } | null = null
+  for (const key of KEYS) {
+    if (!isActive(filters, key)) continue
+    const count = applyFilters(people, filters, key).length
+    if (count > (best?.count ?? 0)) best = { key, count }
+  }
+  return best
+}
+
+export const SORTS = ['match', 'year', 'major', 'name'] as const
+export type Sort = (typeof SORTS)[number]
+
+const yearRank = (year: string) => {
+  const index = (YEARS as readonly string[]).indexOf(year)
+  return index < 0 ? YEARS.length : index
+}
+
+/** The directory in order. People with room come first however it's sorted; ties go by name. */
+export function sortPeople<T extends Listed & { match: Match | null }>(people: readonly T[], sort: Sort): T[] {
+  const by: Record<Sort, (a: T, b: T) => number> = {
+    match: (a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0),
+    year: (a, b) => yearRank(a.year) - yearRank(b.year),
+    major: (a, b) => Number(a.major === '') - Number(b.major === '') || a.major.localeCompare(b.major),
+    name: () => 0,
+  }
+  return people.toSorted((a, b) => Number(b.room > 0) - Number(a.room > 0) || by[sort](a, b) || a.name.localeCompare(b.name))
+}
+
+/** The nights Proto runs just before a hackathon, and how long before it one still counts. */
+const PREP_KINDS = ['Prep night', 'Build night']
+const PREP_DAYS = 8
+
+/**
+ * The night to plan one hackathon at: a prep night that names it, or else the last prep or build
+ * night in the week before it starts (the Thursday, as a rule).
+ */
+export function prepNightFor<T extends { kind: string; title: string; date: string }>(hackathon: { name: string; starts: string }, events: readonly T[]): T | null {
+  const start = Date.parse(`${hackathon.starts}T00:00:00Z`)
+  const before = events
+    .filter((event) => PREP_KINDS.includes(event.kind) && event.date <= hackathon.starts)
+    .toSorted((a, b) => b.date.localeCompare(a.date) || PREP_KINDS.indexOf(a.kind) - PREP_KINDS.indexOf(b.kind))
+  const named = before.find((event) => event.kind === 'Prep night' && event.title.toLowerCase().includes(hackathon.name.toLowerCase()))
+  return named ?? before.find((event) => start - Date.parse(`${event.date}T00:00:00Z`) <= PREP_DAYS * 86_400_000) ?? null
+}
+
+/** A sponsor's line from the portal, "Anthropic: Best use of Claude", as its name and what's on offer. */
+export function sponsorOf(line: string): { name: string; offer: string } {
+  const colon = line.indexOf(':')
+  return colon < 0 ? { name: line.trim(), offer: '' } : { name: line.slice(0, colon).trim(), offer: line.slice(colon + 1).trim() }
+}
+
+/** The steps to being ready for a hackathon, in the order they come up. */
+export const STEPS = ['card', 'apply', 'team', 'prep', 'plan'] as const
+export type Step = (typeof STEPS)[number]
+
+export interface Progress {
+  hasCard: boolean
+  applied: boolean
+  /** People on their team, them included; 0 without one. */
+  teamSize: number
+  confirmed: number
+  /** There's a prep night still to come that they haven't said they're going to. */
+  prepOpen: boolean
+}
+
+export function stepsDone(progress: Progress): Record<Step, boolean> {
+  return {
+    card: progress.hasCard,
+    apply: progress.applied,
+    team: progress.teamSize > 1,
+    prep: !progress.prepOpen,
+    plan: progress.teamSize > 1 && progress.confirmed === progress.teamSize,
+  }
+}
+
+/** What to do next, or null when they're ready. */
+export const nextStep = (progress: Progress): Step | null => STEPS.find((step) => !stepsDone(progress)[step]) ?? null
