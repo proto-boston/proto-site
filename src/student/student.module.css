@@ -679,11 +679,11 @@ textarea.box:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* The people, with the search over them and the filters beside them. */
+/* The people, with the search and the filters over them. */
 .directory {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px 32px;
+  gap: 14px;
   align-items: start;
 }
 
@@ -745,10 +745,6 @@ textarea.box:focus-visible {
   border-color: var(--frost);
 }
 
-.tool[aria-expanded='true'] {
-  background: var(--navy);
-}
-
 .tool[aria-pressed='true'] {
   border-color: var(--iris);
   background: rgb(var(--iris-rgb) / 0.18);
@@ -756,7 +752,6 @@ textarea.box:focus-visible {
 }
 
 .tool:focus-visible,
-.group summary:focus-visible,
 .navItem:focus-visible,
 .logo:focus-visible {
   outline: 2px solid var(--frost);
@@ -774,7 +769,7 @@ textarea.box:focus-visible {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 188px), 1fr));
   gap: 28px 20px;
   margin: 0;
   padding: 0;
@@ -953,65 +948,151 @@ textarea.box:focus-visible {
   border-color: var(--frost);
 }
 
-.filters {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  font-size: var(--small-size);
-}
-
-.filters > button {
-  justify-self: start;
-  margin-top: 16px;
-}
-
-/* The same label over the same field as on the forms, as wide as the filters under it. */
-.sort {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 8px;
-  font-weight: 500;
-}
-
-.group {
-  border-top: 1px solid var(--rule);
-}
-
-.group summary {
+/* The filters, in a row over the people; on a phone the row slides. */
+.filterRow,
+.picks {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filterRow .tool {
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+}
+
+/* A toggle that's on looks as a menu with something picked does. */
+.tool[data-on],
+.filterRow .tool[aria-pressed='true'] {
+  background: none;
+  border-color: var(--sun);
+  color: var(--sun);
+}
+
+.tool:has(+ :popover-open) {
+  background: var(--navy);
+}
+
+.picked {
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool:has(+ :popover-open) .chevron {
+  transform: rotate(180deg);
+}
+
+/* Set as a dropdown's list is (Select.module.css). */
+.filterMenu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-media);
+  background: var(--navy);
+  box-shadow: 0 14px 32px rgb(var(--harbor-rgb) / 0.55);
+  color: var(--ink);
+}
+
+.filterMenu .tick {
+  display: flex;
+  min-height: 40px;
+}
+
+/* What's picked, each with a cross to take it off. */
+.picks {
   align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  font-weight: 500;
+  margin: 0;
+  padding: 0;
   list-style: none;
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--frost-rgb) / 0.1);
+  font-size: var(--small-size);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.group summary::-webkit-details-marker {
-  display: none;
+.pick svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--ink-soft);
 }
 
-.group summary::after {
-  content: '';
-  width: 7px;
-  height: 7px;
-  margin-inline: auto 4px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-2px) rotate(45deg);
+.pick:hover svg {
+  color: var(--ink);
 }
 
-.group[open] summary::after {
-  transform: translateY(2px) rotate(225deg);
+.pick:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
 }
 
-.group[open] {
-  padding-bottom: 10px;
+.picks .quiet {
+  min-height: 36px;
+  padding-inline: 8px;
 }
 
-.group .tick {
+/* How many there are, and the order they're in. */
+.results {
   display: flex;
-  min-height: 34px;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.results p {
+  margin: 0;
+}
+
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+/* The words keep to one line; the menu gives way first. */
+.results p,
+.sort > :first-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+.sort {
+  min-width: 0;
+}
+
+.sort > :last-child {
+  flex: 0 1 176px;
+  width: 176px;
 }
 
 .nobody {
@@ -1421,27 +1502,6 @@ textarea.box:focus-visible {
   background: none;
 }
 
-@media (min-width: 1100px) {
-  .directory[data-filters] {
-    grid-template-columns: minmax(0, 1fr) 232px;
-  }
-
-  .directory[data-filters] .tools {
-    grid-column: 1 / -1;
-  }
-}
-
-/* Under that the filters open between the search and the people. */
-@media (max-width: 1099px) {
-  .filters {
-    order: 1;
-  }
-
-  .people {
-    order: 2;
-  }
-}
-
 /* Less room: the sidebar keeps its place and shows its icons, each with its name on hover. */
 @media (min-width: 601px) and (max-width: 1000px) {
   .shell {
@@ -1562,5 +1622,14 @@ textarea.box:focus-visible {
 
   .search {
     flex-basis: 100%;
+  }
+
+  /* It runs to the window's edges, so what slides under them looks like more. */
+  .filterRow {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--edge-in));
+    padding: 2px var(--edge-in);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 }

@@ -44,12 +44,6 @@ export const SearchIcon = (props: IconProps) => (
   </Line>
 )
 
-export const FilterIcon = (props: IconProps) => (
-  <Line {...props}>
-    <path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" />
-  </Line>
-)
-
 export const SparkIcon = (props: IconProps) => (
   <Line {...props}>
     <path d="M10 4c.8 4.2 2.3 5.7 6.5 6.5-4.2.8-5.7 2.3-6.5 6.5-.8-4.2-2.3-5.7-6.5-6.5C7.7 9.7 9.2 8.2 10 4zM18.5 15v5M16 17.5h5" />
