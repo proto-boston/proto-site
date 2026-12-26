@@ -1,12 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useLoaderData } from 'react-router'
-import type { HomeData, HomeEvent, HomeHackathon, IncomingRequest } from '../../shared/home'
-import { yearName } from '../../shared/match'
+import type { HomeData, HomeEvent, HomeHackathon } from '../../shared/home'
 import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
 import { RSVP } from '../content/events'
-import { ASK, DASHBOARD, NIGHT, PROFILE_PATH } from '../content/studentHome'
+import { DASHBOARD, NIGHT, PROFILE_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
 import { dateParts, daysUntil, formatDay, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
@@ -14,7 +13,8 @@ import { eventPath } from '../lib/paths'
 import { siteName } from '../lib/siteName'
 import { rememberedGoing } from '../lib/useRsvp'
 import { hackathonPath, listed, useAct, useFreshOnReturn } from './data'
-import { Avatar, Facts, Pace, Problem, TeamMark, Tick } from './parts'
+import { Inbox } from './Inbox'
+import { Facts, Pace, Problem, TeamMark, Tick } from './parts'
 import { Shell } from './Shell'
 import { placesHome } from './sidebar'
 import styles from './student.module.css'
@@ -35,35 +35,6 @@ function Section({ title, lede, children }: { title: string; lede?: string; chil
 }
 
 type Act = ReturnType<typeof useAct>
-
-function Ask({ request, act }: { request: IncomingRequest; act: Act }) {
-  const { from, hackathon } = request
-  const answer = (how: 'accept' | 'decline') => act.act(`${how}-${request.id}`, () => api(`/home/requests/${request.id}/${how}`, { method: 'POST' }))
-  return (
-    <li className={styles.person}>
-      <Avatar name={from.name} photo={from.photo} />
-      <div className={styles.personText}>
-        <h3 className={ui.name}>{from.name}</h3>
-        <p className={ui.small}>
-          <Facts items={[ASK.wants(hackathon.name), yearName(from.year), from.major]} />
-        </p>
-        {from.goal && <Pace goal={from.goal} label />}
-        {request.note && <p className={styles.said}>“{request.note}”</p>}
-      </div>
-      <div className={styles.buttons}>
-        <button type="button" className={ui.secondary} disabled={act.busy !== null} onClick={() => answer('accept')}>
-          {act.busy === `accept-${request.id}` ? ASK.accepting : ASK.accept}
-        </button>
-        <button type="button" className={styles.quiet} disabled={act.busy !== null} onClick={() => answer('decline')}>
-          {ASK.decline}
-        </button>
-        <Link className={ui.textLink} to={hackathonPath(hackathon, `?who=${from.id}`)}>
-          {ASK.see}
-        </Link>
-      </div>
-    </li>
-  )
-}
 
 /** When to have applied by, if that's known, or how soon it starts. */
 function deadline(item: HomeHackathon['hackathon']): string {
@@ -192,7 +163,10 @@ export function Dashboard() {
       lede={ledeFor(data)}
       places={placesHome(data)}
       actions={
-        !me.ready && (
+        // Without a profile you have no card, so nobody can have asked.
+        me.ready ? (
+          <Inbox requests={requests} />
+        ) : (
           <Link className={ui.primary} to={PROFILE_PATH}>
             {DASHBOARD.fillProfile}
           </Link>
@@ -200,16 +174,6 @@ export function Dashboard() {
       }
     >
       <Problem>{act.error}</Problem>
-
-      {requests.length > 0 && (
-        <Section title={DASHBOARD.asks}>
-          <ul className={ui.rows} role="list">
-            {requests.map((request) => (
-              <Ask key={request.id} request={request} act={act} />
-            ))}
-          </ul>
-        </Section>
-      )}
 
       {mine.length > 0 && (
         <Section title={DASHBOARD.yours}>

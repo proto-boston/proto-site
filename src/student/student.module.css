@@ -35,7 +35,6 @@
 
 /* ---- Rows ---- */
 
-.person,
 .hackathon {
   display: grid;
   gap: 12px clamp(16px, 2vw, 32px);
@@ -43,22 +42,16 @@
   font-size: var(--text-size);
 }
 
-.person {
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 15em);
-}
-
 .hackathon {
   grid-template-columns: 6.5em minmax(0, 1fr) minmax(0, 15em);
 }
 
-.person p,
 .hackathon p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 /* The page's name is the one large thing in this frame. */
-.person h3,
 .hackathon h3 {
   font-family: var(--font-ui);
   font-size: var(--lede-size);
@@ -1593,15 +1586,145 @@ textarea.box:focus-visible {
 }
 
 /* Over the street, what's pressed has a ground of its own. */
-.head .buttons:not(:empty) {
+.head > .buttons:not(:empty) {
   padding: 10px 16px;
   border-radius: var(--radius-media);
   background: rgb(var(--harbor-rgb) / 0.86);
 }
 
-.head .buttons:has(> :only-child:is(button, a)):not(:has(> [target])) {
+.head > .buttons:has(> :only-child:is(button, a)):not(:has(> [target])) {
   padding: 0;
   background: none;
+}
+
+/* The inbox, always at the head's right, on a phone too. */
+.head:has(.inbox) {
+  flex-wrap: nowrap;
+}
+
+.head > .buttons:has(.inbox) {
+  flex: none;
+  padding: 0;
+  background: none;
+}
+
+.mail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--ink);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.mail:hover,
+.mail:has(+ :popover-open) {
+  border-color: var(--frost);
+}
+
+.mail:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+/* Someone's waiting. It pings a few times when the page opens, then holds still. */
+.dot,
+.dot::after {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--alert);
+}
+
+.dot {
+  --alert: #ff4d4d;
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  box-shadow: 0 0 0 2px var(--harbor);
+}
+
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot::after {
+    animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) 0.6s 4;
+  }
+}
+
+@keyframes ping {
+  from {
+    opacity: 0.8;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+.invites {
+  padding: 18px 20px;
+}
+
+.invites h2 {
+  outline: none;
+}
+
+.invites p,
+.invites ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.invitesSaid:not(:empty),
+.invites .invitesNone {
+  padding-top: 8px;
+}
+
+.invitesNone {
+  color: var(--ink-soft);
+}
+
+.invite {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 0;
+}
+
+.invite + .invite {
+  border-top: 1px solid var(--rule);
+}
+
+.invites li:last-child {
+  padding-bottom: 0;
+}
+
+.invite .buttons {
+  gap: 4px 16px;
+  padding-top: 4px;
+}
+
+.invite h3 {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-size);
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 /* Less room: the sidebar keeps its place and shows its icons, each with its name on hover. */
@@ -1687,7 +1810,7 @@ textarea.box:focus-visible {
     min-height: 148px;
   }
 
-  .head .buttons:not(:empty) {
+  .head > .buttons:not(:empty) {
     padding: 0;
     background: none;
   }
@@ -1702,19 +1825,11 @@ textarea.box:focus-visible {
 }
 
 @media (max-width: 680px) {
-  .person {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
   .hackathon,
   .about,
   .option,
   .card > div {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .person > :nth-child(3) {
-    grid-column: 2;
   }
 
   .grid {

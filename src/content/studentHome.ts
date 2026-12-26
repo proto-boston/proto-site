@@ -76,7 +76,6 @@ export const DASHBOARD = {
     none: 'Nothing on the board right now. New hackathons go up as soon as they’re planned.',
   },
   fillProfile: 'Fill in your profile',
-  asks: 'Waiting on You',
   yours: 'Your Hackathons',
   nights: 'Nights to Come To',
   nightsLede: 'The Thursday before a hackathon is where teams meet and plan it.',
@@ -93,8 +92,14 @@ export const DASHBOARD = {
   noTeam: 'No team yet',
 } as const
 
-export const ASK = {
-  wants: (hackathon: string) => `For ${hackathon}`,
+/** Invites from others, behind the mail icon on the dashboard. */
+export const INBOX = {
+  title: 'Inbox',
+  open: (count: number) => (count === 0 ? 'Inbox, nothing new' : `Inbox, ${count} ${count === 1 ? 'invite' : 'invites'} waiting`),
+  none: 'No invites right now. When someone asks you to team up, it lands here.',
+  wants: (hackathon: string) => `Wants to team up for ${hackathon}`,
+  accepted: (name: string) => `You and ${name} are a team.`,
+  declined: (name: string) => `You passed on ${name}’s invite.`,
   accept: 'Team up',
   accepting: 'Teaming up…',
   decline: 'Not this time',

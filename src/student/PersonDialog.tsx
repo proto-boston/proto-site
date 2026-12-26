@@ -5,7 +5,7 @@ import { LIMITS, type Match } from '../../shared/match'
 import { IconButton } from '../components/IconButton'
 import { CloseIcon } from '../components/icons'
 import ui from '../components/ui.module.css'
-import { ASK, DIRECTORY, PERSON } from '../content/studentHome'
+import { DIRECTORY, INBOX, PERSON } from '../content/studentHome'
 import { api } from '../lib/api'
 import { hackathonPath, type useAct } from './data'
 import { reasonsFor } from './fit'
@@ -39,10 +39,10 @@ function Actions({ person, data, act }: { person: Person; data: HackathonHomeDat
         {standing.note && <p className={styles.said}>“{standing.note}”</p>}
         <div className={styles.buttons}>
           <button type="button" className={ui.primary} disabled={off} onClick={() => answer(standing.requestId, 'accept')}>
-            {act.busy === 'accept' ? ASK.accepting : ASK.accept}
+            {act.busy === 'accept' ? INBOX.accepting : INBOX.accept}
           </button>
           <button type="button" className={ui.secondary} disabled={off} onClick={() => answer(standing.requestId, 'decline')}>
-            {ASK.decline}
+            {INBOX.decline}
           </button>
         </div>
       </>

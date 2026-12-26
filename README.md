@@ -49,7 +49,7 @@ Before a release that touches the landing's print, check the GPU and CPU printer
 | `/resources/playbook` | The playbook index; each guide is at `/resources/playbook/<slug>` (old `/resources/<slug>` links redirect) |
 | `/events` | Upcoming events: the next one set large, then a month calendar (each day's events beside it, with RSVP, and the whole list under it), then the firesides |
 | `/board` | The board |
-| `/home` | The student home, behind sign-in: asks waiting for you, upcoming hackathons and events; see [Student home](#student-home) |
+| `/home` | The student home, behind sign-in: an inbox of invites to team up, upcoming hackathons and events; see [Student home](#student-home) |
 | `/home/profile` | Your profile, and *Delete my account* |
 | `/home/hackathons/:name` | One hackathon: your card, the prep night, teammates and your team |
 | `/roles` | The parts of Proto that need someone, as a sign-up sheet; each role's page (`/roles/<id>`) has its write-up and the application form |
