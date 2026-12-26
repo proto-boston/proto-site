@@ -485,7 +485,8 @@ textarea.box:focus-visible {
   display: block;
 }
 
-.tick > span:has(> .pace, > .spots) {
+.tick > span:has(> .pace, > .spots, > .tally) {
+  gap: 12px;
   display: flex;
   flex: 1;
   align-items: center;
@@ -1041,6 +1042,79 @@ textarea.box:focus-visible {
 .filterMenu .chip {
   min-height: 36px;
   padding: 0 12px;
+}
+
+/* A search at the top of a long list, there while the list runs under it. */
+.menuSearch {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -8px -14px 4px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--rule-strong);
+  background: var(--navy);
+}
+
+.menuSearch svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.menuSearch input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.menuSearch:focus-within {
+  border-bottom-color: var(--sun);
+}
+
+.menuLabel,
+.majorGroup,
+.majorNone {
+  margin: 0;
+  padding: 12px 0 4px;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.majorGroup,
+.majorNone {
+  padding-inline: 12px;
+}
+
+.majorInput {
+  padding-right: 28px;
+  text-overflow: ellipsis;
+}
+
+.majorChevron {
+  position: absolute;
+  top: 14px;
+  right: 0;
+  pointer-events: none;
+}
+
+.majorList {
+  inset: auto;
+  margin: 0;
+}
+
+.tally {
+  flex: none;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 /* What's picked, each with a cross to take it off. */

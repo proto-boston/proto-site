@@ -10,6 +10,7 @@ import { HOME_PATH, PROFILE, PROMPT_COPY } from '../content/studentHome'
 import { api } from '../lib/api'
 import { safeNext, useAct } from './data'
 import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
+import { MajorField } from './MajorField'
 import { Choices, Confirm, Count, LongAnswer, Problem } from './parts'
 import { PhotoField } from './PhotoField'
 import { ProfilePreview } from './ProfilePreview'
@@ -40,17 +41,18 @@ export function Profile() {
   const [brings, setBrings] = useState(me.brings)
   const [year, setYear] = useState(me.year as (typeof YEARS)[number] | '')
   const [icebreaker, setIcebreaker] = useState<Prompt | ''>(me.icebreaker)
+  const [major, setMajor] = useState(me.major)
   const [showPhoto, setShowPhoto] = useState(me.showPhoto)
   // What's been typed since the page opened, by field; the form itself keeps the fields.
   const [typed, setTyped] = useState<Record<string, string>>({})
   const skillId = useId()
   const { act, busy, error } = useAct()
 
-  const now = (field: 'name' | 'major' | 'pronouns' | 'bio' | 'answer' | 'discord' | 'linkedin' | 'github') => typed[field] ?? me[field]
+  const now = (field: 'name' | 'pronouns' | 'bio' | 'answer' | 'discord' | 'linkedin' | 'github') => typed[field] ?? me[field]
   const draft: Student = {
     ...me,
     name: now('name'),
-    major: now('major'),
+    major,
     pronouns: now('pronouns'),
     bio: now('bio'),
     answer: now('answer'),
@@ -67,7 +69,7 @@ export function Profile() {
   const changed = JSON.stringify(draft) !== JSON.stringify(saved)
 
   const save = async (values: Record<string, string>) => {
-    const { name, major, pronouns, bio, answer = '', discord, linkedin, github } = values
+    const { name, pronouns, bio, answer = '', discord, linkedin, github } = values
     const skills = LINES.map((index) => values[`skill-${index}`])
     const body = { name, year, major, pronouns, bio, icebreaker, answer, skills, discord, linkedin, github, brings, showPhoto } as StudentProfileInput
     await api('/home/profile', { method: 'PUT', body })
@@ -108,7 +110,7 @@ export function Profile() {
                 <Select className={styles.box} listClassName={styles.menu} name="year" options={YEARS.map((value) => ({ value, label: yearName(value) }))} placeholder={PROFILE.yearPlaceholder} value={year} onChange={setYear} required />
               </Field>
               <Field label={PROFILE.major} wide>
-                <input className={styles.box} name="major" defaultValue={me.major} maxLength={60} required />
+                <MajorField name="major" value={major} year={year} onChange={setMajor} />
               </Field>
             </Part>
             <Part title={PROFILE.words}>

@@ -4,6 +4,7 @@
 import { z } from 'zod'
 import type { Hackathon, ProtoEvent } from './api.ts'
 import { YEARS } from './constants.ts'
+import { MAJORS } from './majors.ts'
 import { GOALS, LIMITS, DOMAINS, MAX_BRINGS, MAX_SKILLS, paragraphs, PROMPTS, type Goal, type Prompt } from './match.ts'
 
 const line = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
@@ -29,7 +30,7 @@ const linkTo = (host: string, message: string) =>
 export const studentProfileInput = z.object({
   name: required(60),
   year: z.enum(YEARS, 'Pick one from the list.'),
-  major: required(60),
+  major: z.string().refine((major) => MAJORS.includes(major), 'Pick one from the list.'),
   pronouns: line(30),
   bio: prose(LIMITS.bio),
   icebreaker: z.enum(['', ...PROMPTS], 'Pick one from the list.'),

@@ -269,6 +269,19 @@ export const TEAM = {
   leaveNo: 'Stay',
 } as const
 
-export const NIGHT = { rsvp: 'RSVP', saving: 'Saving…', going: 'You’re going ✓' } as const
+export const NIGHT = { rsvp: 'RSVP', going: 'You’re going ✓' } as const
+
+/** Picking a major, on your profile and in the directory's filter. */
+export const MAJOR = {
+  list: 'Majors at BU',
+  placeholder: 'Search BU’s majors',
+  pick: 'Pick your major from the list.',
+  none: 'Nothing by that name at BU. Try another word, or pick one of these.',
+  groups: { Undergraduate: 'Undergraduate', Graduate: 'Graduate' },
+  search: 'Search majors',
+  here: 'In this directory',
+  rest: 'All BU majors',
+  noneHere: 'Nothing by that name at BU.',
+} as const
 
 export const ACT_ERROR = 'Couldn’t reach the server. Check your connection and try again.'

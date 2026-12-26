@@ -3,9 +3,10 @@
 
 import { DOMAINS, GOALS, NO_FILTERS, SORTS, type FilterKey, type Filters, type Sort } from '../../shared/match.ts'
 import { YEARS } from '../../shared/constants.ts'
+import { MAJORS } from '../../shared/majors.ts'
 
 const SPOTS = Array.from({ length: 9 }, (_, index) => String(index + 1))
-const KNOWN: Partial<Record<FilterKey, readonly string[]>> = { goal: GOALS, brings: DOMAINS, year: YEARS, room: SPOTS }
+const KNOWN: Partial<Record<FilterKey, readonly string[]>> = { goal: GOALS, brings: DOMAINS, year: YEARS, major: MAJORS, room: SPOTS }
 
 /** Anything the address names that isn't a real choice is left out, so a mistyped link never hides everyone. */
 export function readFilters(params: URLSearchParams): Filters {

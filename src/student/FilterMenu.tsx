@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { Tick } from './parts'
 import styles from './student.module.css'
+import { usePlace } from './usePlace'
 
-/** The menu's width (`wide` for pills), the space under its button, and the least it keeps from the window's edge. */
+/** The menu's width for a list to tick, and for pills. */
 const WIDTH = 264
-const WIDE = 460
-const GAP = 6
-const EDGE = 12
+export const PILLS = 460
 
 export interface FilterChoice {
   value: string
@@ -25,39 +24,13 @@ export function Ticks({ choices, picked, onPick }: { choices: readonly FilterCho
  * and leaves it open, so several go in one visit. A native popover, so a press elsewhere or Escape
  * closes it, opening one closes the last, and nothing around it can clip it.
  */
-export function FilterMenu({ label, count, wide, children }: { label: string; count: number; wide?: boolean; children: ReactNode }) {
+export function FilterMenu({ label, count, width = WIDTH, onToggle, children }: { label: string; count: number; width?: number; onToggle?: (open: boolean) => void; children: ReactNode }) {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
 
-  const place = useCallback(() => {
-    if (!button.current || !menu.current) return
-    const rect = button.current.getBoundingClientRect()
-    const { clientWidth, clientHeight } = document.documentElement
-    const below = clientHeight - rect.bottom - GAP - EDGE
-    const above = rect.top - GAP - EDGE
-    const width = Math.min(wide ? WIDE : WIDTH, clientWidth - 2 * EDGE)
-    // Under the button unless it would be cut short there and has more room over it.
-    const up = below < (wide ? 380 : 200) && above > below
-    Object.assign(menu.current.style, {
-      left: `${Math.max(EDGE, Math.min(rect.left, clientWidth - width - EDGE))}px`,
-      top: up ? 'auto' : `${rect.bottom + GAP}px`,
-      bottom: up ? `${clientHeight - rect.top + GAP}px` : 'auto',
-      width: `${width}px`,
-      maxHeight: `${Math.min(560, up ? above : below)}px`,
-    })
-  }, [wide])
-
-  // It stands over the page, so it follows its button when the page moves under it.
-  useEffect(() => {
-    const follow = () => menu.current?.matches(':popover-open') && place()
-    window.addEventListener('resize', follow)
-    window.addEventListener('scroll', follow, { capture: true, passive: true })
-    return () => {
-      window.removeEventListener('resize', follow)
-      window.removeEventListener('scroll', follow, { capture: true })
-    }
-  }, [place])
+  // Under the button unless it would be cut short there and has more room over it.
+  const place = usePlace(button, menu, { width, least: width > WIDTH ? 380 : 200, most: 560 })
 
   return (
     <>
@@ -75,8 +48,9 @@ export function FilterMenu({ label, count, wide, children }: { label: string; co
         role="group"
         aria-label={label}
         className={styles.filterMenu}
-        data-wide={wide || undefined}
+        data-wide={width === PILLS || undefined}
         onBeforeToggle={(event) => event.newState === 'open' && place()}
+        onToggle={(event) => onToggle?.(event.newState === 'open')}
       >
         {children}
       </div>

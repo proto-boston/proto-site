@@ -17,8 +17,9 @@ import { dateParts, formatDay, formatRange } from '../lib/dates'
 import { GoButton } from './Dashboard'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
-import { FilterMenu, Ticks, type FilterChoice } from './FilterMenu'
+import { FilterMenu, PILLS, Ticks, type FilterChoice } from './FilterMenu'
 import { SearchIcon, SparkIcon } from './icons'
+import { MajorFilter } from './MajorFilter'
 import { Badge, Choices, Confirm, Facts, Pace, PaceChoice, Problem, SpotsChoice, TeamMark, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
 import { WhoLines } from './ProfileSheet'
@@ -115,9 +116,9 @@ const GOAL_CHOICES = GOALS.map((value) => ({ value, label: <PaceChoice goal={val
  */
 function FilterRow({ people, teamMax, filters, set }: { people: readonly Person[]; teamMax: number; filters: Filters; set: (change: Partial<Filters>) => void }) {
   const spots = Array.from({ length: teamMax - 1 }, (_, index) => index + 1)
-  // Only the years and majors someone here has: a choice that finds nobody isn't one.
+  // Only the years someone here has: a choice that finds nobody isn't one.
   const years = YEARS.filter((year) => people.some((person) => person.year === year) || filters.year.includes(year))
-  const majors = [...new Set([...people.map((person) => person.major).filter(Boolean), ...filters.major])].toSorted((a, b) => a.localeCompare(b))
+  const majors = useMemo(() => people.map((person) => person.major), [people])
   const ticks = (key: ListKey, choices: FilterChoice[]) => (
     <FilterMenu label={DIRECTORY[key]} count={filters[key].length}>
       <Ticks choices={choices} picked={filters[key]} onPick={(picked) => set({ [key]: picked })} />
@@ -127,11 +128,11 @@ function FilterRow({ people, teamMax, filters, set }: { people: readonly Person[
     <div className={styles.filterRow} role="group" aria-label={DIRECTORY.filters}>
       {ticks('room', spots.map((count) => ({ value: String(count), label: <SpotsChoice count={count} /> })))}
       {ticks('goal', GOAL_CHOICES)}
-      <FilterMenu label={DIRECTORY.brings} count={filters.brings.length} wide>
+      <FilterMenu label={DIRECTORY.brings} count={filters.brings.length} width={PILLS}>
         <Choices name="brings" legend={DIRECTORY.brings} choices={plain(DOMAINS)} picked={filters.brings} onPick={(brings) => set({ brings })} />
       </FilterMenu>
       {ticks('year', years.map((value) => ({ value, label: yearName(value) })))}
-      {ticks('major', plain(majors))}
+      <MajorFilter majors={majors} picked={filters.major} onPick={(major) => set({ major })} />
     </div>
   )
 }
