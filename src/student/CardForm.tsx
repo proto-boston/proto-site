@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Navigate, useLoaderData, useNavigate } from 'react-router'
 import type { EntryInput, HackathonHomeData } from '../../shared/home'
-import { GOALS, MAX_TOPICS, PARTS, TOPICS } from '../../shared/match'
-import { Field, Form } from '../components/Form'
+import { GOALS, LIMITS, MAX_TOPICS, PARTS, TOPICS } from '../../shared/match'
+import { Form } from '../components/Form'
 import { CARD_FORM, GOAL_COPY } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { hackathonPath, profileThen, useAct } from './data'
-import { Choices, Confirm, Problem, Tick } from './parts'
+import { Choices, Confirm, LongAnswer, Problem, Tick } from './parts'
 import { Shell } from './Shell'
 import styles from './student.module.css'
 
@@ -48,13 +48,9 @@ export function CardForm() {
           single
           stacked
         />
-        <Field label={CARD_FORM.why} wide>
-          <textarea className={styles.box} name="why" rows={2} maxLength={160} defaultValue={entry?.why} />
-        </Field>
+        <LongAnswer label={CARD_FORM.why} name="why" max={LIMITS.why} value={entry?.why} />
         <Choices name="topics" legend={CARD_FORM.topics} choices={plain(TOPICS)} picked={topics} onPick={setTopics} max={MAX_TOPICS} />
-        <Field label={CARD_FORM.building} wide>
-          <textarea className={styles.box} name="building" rows={2} maxLength={240} defaultValue={entry?.building} />
-        </Field>
+        <LongAnswer label={CARD_FORM.building} name="building" max={LIMITS.building} value={entry?.building} />
         {/* On a team, the room is the team's. */}
         {!team && (
           <Choices
@@ -67,9 +63,7 @@ export function CardForm() {
           />
         )}
         <Choices name="needs" legend={CARD_FORM.needs} choices={plain(PARTS)} picked={needs} onPick={setNeeds} />
-        <Field label={CARD_FORM.wants} wide>
-          <textarea className={styles.box} name="wants" rows={2} maxLength={160} defaultValue={entry?.wants} />
-        </Field>
+        <LongAnswer label={CARD_FORM.wants} name="wants" max={LIMITS.wants} value={entry?.wants} />
         <Tick label={CARD_FORM.visible} on={visible} onChange={setVisible} />
       </Form>
       {entry && !team && (

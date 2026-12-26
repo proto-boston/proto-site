@@ -4,9 +4,10 @@
 import { z } from 'zod'
 import type { Hackathon, ProtoEvent } from './api.ts'
 import { YEARS } from './constants.ts'
-import { GOALS, MAX_BRINGS, MAX_SKILLS, MAX_TOPICS, PARTS, PROMPTS, TOPICS, type Goal, type Prompt } from './match.ts'
+import { GOALS, LIMITS, MAX_BRINGS, MAX_SKILLS, MAX_TOPICS, paragraphs, PARTS, PROMPTS, TOPICS, type Goal, type Prompt } from './match.ts'
 
 const line = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
+const prose = (max: number) => z.string().transform(paragraphs).pipe(line(max))
 const required = (max: number) => line(max).min(1, 'Required')
 const unique = <T extends string>(values: T[]) => [...new Set(values)]
 
@@ -30,11 +31,11 @@ export const studentProfileInput = z.object({
   year: z.enum(YEARS, 'Pick one from the list.'),
   major: required(60),
   pronouns: line(30),
-  bio: line(240),
+  bio: prose(LIMITS.bio),
   icebreaker: z.enum(['', ...PROMPTS], 'Pick one from the list.'),
-  answer: line(240),
+  answer: prose(LIMITS.answer),
   skills: z
-    .array(line(50))
+    .array(line(LIMITS.skill))
     .max(MAX_SKILLS, `Up to ${MAX_SKILLS}`)
     .transform((skills) => unique(skills.filter(Boolean))),
   brings: z.array(z.enum(PARTS)).min(1, 'Pick at least one').max(MAX_BRINGS, `Pick up to ${MAX_BRINGS}`).transform(unique),
@@ -49,16 +50,16 @@ export const entryInput = z.object({
   goal: z.enum(GOALS, 'Pick one'),
   topics: z.array(z.enum(TOPICS)).min(1, 'Pick at least one').max(MAX_TOPICS, `Pick up to ${MAX_TOPICS}`).transform(unique),
   needs: z.array(z.enum(PARTS)).transform(unique),
-  building: line(240),
-  why: line(160),
-  wants: line(160),
+  building: prose(LIMITS.building),
+  why: prose(LIMITS.why),
+  wants: prose(LIMITS.wants),
   looking: z.number().int().min(0).max(9),
   visible: z.boolean(),
 })
 export type EntryInput = z.input<typeof entryInput>
 
 export const appliedInput = z.object({ applied: z.boolean() })
-export const requestInput = z.object({ to: z.number().int().positive(), note: line(240) })
+export const requestInput = z.object({ to: z.number().int().positive(), note: prose(LIMITS.note) })
 export const planInput = z.object({
   name: line(60),
   idea: line(1200),

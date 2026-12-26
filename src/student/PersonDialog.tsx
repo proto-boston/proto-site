@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { HackathonHomeData, Person } from '../../shared/home'
-import type { Match } from '../../shared/match'
+import { LIMITS, type Match } from '../../shared/match'
 import { IconButton } from '../components/IconButton'
 import { CloseIcon } from '../components/icons'
 import ui from '../components/ui.module.css'
@@ -9,7 +9,7 @@ import { ASK, DIRECTORY, PERSON } from '../content/studentHome'
 import { api } from '../lib/api'
 import { hackathonPath, type useAct } from './data'
 import { reasonsFor } from './fit'
-import { Problem } from './parts'
+import { Count, Problem } from './parts'
 import { ProfileSheet } from './ProfileSheet'
 import styles from './student.module.css'
 
@@ -36,7 +36,7 @@ function Actions({ person, data, act }: { person: Person; data: HackathonHomeDat
     return (
       <>
         <p className={styles.yours}>{PERSON.received(person.name)}</p>
-        {standing.note && <p>“{standing.note}”</p>}
+        {standing.note && <p className={styles.said}>“{standing.note}”</p>}
         <div className={styles.buttons}>
           <button type="button" className={ui.primary} disabled={off} onClick={() => answer(standing.requestId, 'accept')}>
             {act.busy === 'accept' ? ASK.accepting : ASK.accept}
@@ -77,10 +77,13 @@ function Actions({ person, data, act }: { person: Person; data: HackathonHomeDat
         void act.act('ask', () => api(`/home/hackathons/${hackathon.id}/requests`, { body: { to: person.id, note } }))
       }}
     >
-      <label className={ui.small} htmlFor="ask-note">
-        {PERSON.note}
-      </label>
-      <textarea id="ask-note" className={styles.box} rows={2} maxLength={240} value={note} onChange={(event) => setNote(event.target.value)} />
+      <div className={styles.counted}>
+        <label className={ui.small} htmlFor="ask-note">
+          {PERSON.note}
+        </label>
+        <textarea id="ask-note" className={styles.box} rows={2} maxLength={LIMITS.note} aria-describedby="ask-count" value={note} onChange={(event) => setNote(event.target.value)} />
+        <Count id="ask-count" length={note.length} max={LIMITS.note} />
+      </div>
       <button type="submit" className={ui.primary} disabled={off}>
         {act.busy === 'ask' ? PERSON.asking : PERSON.ask}
       </button>

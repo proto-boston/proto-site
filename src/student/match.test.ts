@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { studentProfileInput } from '../../shared/home.ts'
-import { applyFilters, filterToDrop, matchOf, nextStep, NO_FILTERS, prepNightFor, sortPeople, sponsorOf, type Listed, type Seeker } from '../../shared/match.ts'
+import { applyFilters, filterToDrop, LIMITS, matchOf, nextStep, NO_FILTERS, prepNightFor, sortPeople, sponsorOf, type Listed, type Seeker } from '../../shared/match.ts'
 
 const seeker = (over: Partial<Seeker> = {}): Seeker => ({ goal: 'win', topics: ['AI', 'Hardware'], brings: ['Backend'], needs: ['Design', 'Hardware'], ...over })
 
@@ -76,6 +76,13 @@ test('a profile drops skills left empty or said twice, and takes three at most',
   assert.deepEqual(studentProfileInput.parse({ ...profile, skills: ['', ' CAD ', 'CAD'] }).skills, ['CAD'])
   assert.equal(studentProfileInput.safeParse({ ...profile, skills: ['a', 'b', 'c', 'd'] }).success, false)
   assert.equal(studentProfileInput.safeParse({ ...profile, skills: [], icebreaker: 'else' }).success, false)
+})
+
+test('a bio keeps its line breaks, one blank line at most, and its limit', () => {
+  const profile = { name: 'Ana', year: 'First year', major: 'Physics', pronouns: '', icebreaker: '', answer: '', skills: [], brings: ['Design'], discord: '', linkedin: '', github: '', showPhoto: true }
+  assert.equal(studentProfileInput.parse({ ...profile, bio: ' One \r\n\r\n\r\n\r\nTwo\nThree\n' }).bio, 'One\n\nTwo\nThree')
+  assert.equal(studentProfileInput.safeParse({ ...profile, bio: 'a'.repeat(LIMITS.bio) }).success, true)
+  assert.equal(studentProfileInput.safeParse({ ...profile, bio: 'a'.repeat(LIMITS.bio + 1) }).success, false)
 })
 
 test('a sponsor line splits at its first colon', () => {

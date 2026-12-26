@@ -181,6 +181,45 @@ li:has(.rowLink):hover .rowLink {
   font-size: 36px;
 }
 
+/* How much of an answer's room is used: level with a long answer's label, after a short one's line. */
+.counted {
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.count {
+  flex: none;
+  min-width: 3.4em;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.counted > textarea {
+  margin-top: 8px;
+}
+
+.counted > .count {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.count[data-near] {
+  color: var(--amber);
+}
+
+/* What someone wrote keeps the line breaks they gave it. */
+.bio,
+.quote p,
+.said,
+.card dd {
+  white-space: pre-wrap;
+}
+
 /* Who would help most, under how many. */
 .needs {
   display: block;
@@ -278,7 +317,7 @@ li:has(.rowLink):hover .rowLink {
   max-width: 720px;
 }
 
-:is(.form, .part) > div > label {
+:is(.form, .part, .counted) > div > label {
   margin-bottom: 4px;
   color: var(--ink);
   font-weight: 500;

@@ -1,5 +1,5 @@
 import type { Student } from '../../shared/home'
-import { yearName } from '../../shared/match'
+import { paragraphs, yearName } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { PERSON, PROFILE } from '../content/studentHome'
 import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
@@ -11,7 +11,9 @@ import styles from './student.module.css'
     of. What's still empty is named in a dimmer ink, so there's a card there from the start. */
 export function ProfilePreview({ me }: { me: Student }) {
   const name = me.name.trim() || PROFILE.name
-  const skills = me.skills.filter((skill) => skill.trim())
+  // As they'll be kept: tidied, and no skill twice.
+  const words = { icebreaker: me.icebreaker, bio: paragraphs(me.bio), answer: paragraphs(me.answer) }
+  const skills = [...new Set(me.skills.map((skill) => skill.trim()).filter(Boolean))]
   return (
     <aside className={styles.preview} aria-label={PROFILE.preview}>
       <h2 className={ui.name}>{PROFILE.preview}</h2>
@@ -34,7 +36,7 @@ export function ProfilePreview({ me }: { me: Student }) {
             )}
           </div>
         </div>
-        {me.bio.trim() || (me.icebreaker && me.answer.trim()) ? <Words person={me} /> : <p className={styles.blank}>{PROFILE.bio}</p>}
+        {words.bio || (words.icebreaker && words.answer) ? <Words person={words} /> : <p className={styles.blank}>{PROFILE.bio}</p>}
         <div className={styles.previewPart}>
           <h3>{PERSON.skills}</h3>
           {skills.length > 0 || me.brings.length > 0 ? <SkillList items={skills.length ? skills : me.brings} /> : <p className={styles.blank}>{PROFILE.skills}</p>}
