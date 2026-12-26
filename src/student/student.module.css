@@ -557,7 +557,7 @@ textarea.box:focus-visible {
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
   gap: 16px;
-  align-items: center;
+  align-items: start;
 }
 
 .previewWho > div:last-child,
@@ -1104,7 +1104,7 @@ textarea.box:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* Pronouns, then year and major, each on a line of its own. */
+/* Pronouns, year and major, each on a line of its own. */
 .whoLines {
   display: grid;
   gap: 2px;

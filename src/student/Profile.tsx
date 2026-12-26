@@ -96,16 +96,16 @@ export function Profile() {
           >
             <Part title={PROFILE.basics}>
               <PhotoField me={me} shown={showPhoto} onShow={setShowPhoto} />
-              <Field label={PROFILE.name}>
+              <Field label={PROFILE.name} wide>
                 <input className={styles.box} name="name" autoComplete="name" defaultValue={me.name} maxLength={60} required />
               </Field>
-              <Field label={PROFILE.pronouns}>
+              <Field label={PROFILE.pronouns} wide>
                 <input className={styles.box} name="pronouns" defaultValue={me.pronouns} maxLength={30} autoCapitalize="none" />
               </Field>
-              <Field label={PROFILE.year}>
+              <Field label={PROFILE.year} wide>
                 <Select className={styles.box} listClassName={styles.menu} name="year" options={YEARS.map((value) => ({ value, label: yearName(value) }))} placeholder={PROFILE.yearPlaceholder} value={year} onChange={setYear} required />
               </Field>
-              <Field label={PROFILE.major}>
+              <Field label={PROFILE.major} wide>
                 <input className={styles.box} name="major" defaultValue={me.major} maxLength={60} required />
               </Field>
             </Part>
