@@ -1,10 +1,10 @@
 import type { Student } from '../../shared/home'
-import { paragraphs, yearName } from '../../shared/match'
+import { paragraphs } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { PERSON, PROFILE } from '../content/studentHome'
 import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
 import { Facts, Tile } from './parts'
-import { SkillList, Words } from './ProfileSheet'
+import { About, SkillList, Words } from './ProfileSheet'
 import styles from './student.module.css'
 
 /** Your card as it stands while you fill it in, from the same pieces the directory's profile is made
@@ -22,9 +22,7 @@ export function ProfilePreview({ me }: { me: Student }) {
           <Tile name={name} photo={me.showPhoto ? me.avatarUrl : null} />
           <div>
             <p className={ui.name}>{name}</p>
-            <p className={ui.small}>
-              <Facts items={[me.pronouns, yearName(me.year) || PROFILE.year, me.major || PROFILE.major]} />
-            </p>
+            <About pronouns={me.pronouns.trim()} year={me.year || PROFILE.year} major={me.major.trim() || PROFILE.major} />
             {/* Marks, not links: an address half typed goes nowhere yet. */}
             {(me.discord || me.linkedin || me.github) && (
               <p className={styles.handle}>

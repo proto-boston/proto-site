@@ -24,6 +24,16 @@ const Tags = ({ items }: { items: readonly string[] }) => (
   </ul>
 )
 
+/** Under a name: pronouns on their own line, then year and major. */
+export const About = ({ pronouns, year, major }: { pronouns: string; year: string; major: string }) => (
+  <div className={`${ui.small} ${styles.whoLines}`}>
+    {pronouns && <p>{pronouns}</p>}
+    <p>
+      <Facts items={[yearName(year), major]} />
+    </p>
+  </div>
+)
+
 /** Their bio, and the line they finished. */
 export const Words = ({ person }: { person: Pick<Person, 'bio' | 'icebreaker' | 'answer'> }) => (
   <>
@@ -74,9 +84,7 @@ export function ProfileSheet({ person, titleId, email, reasons = [], side, foot 
           <Badge person={person} long />
         </div>
         <div className={styles.dialogReach}>
-          <p className={ui.small}>
-            <Facts items={[person.pronouns, yearName(person.year), person.major]} />
-          </p>
+          <About pronouns={person.pronouns} year={person.year} major={person.major} />
           {(person.linkedin || person.github) && (
             <span className={styles.iconLinks}>
               {person.linkedin && (
