@@ -1,6 +1,6 @@
 // Small pieces the student home's pages share.
 
-import { useId, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { FieldIssue } from '../components/Form'
 import ui from '../components/ui.module.css'
 import { DIRECTORY, GOAL_COPY, TEAM } from '../content/studentHome'
@@ -113,7 +113,6 @@ export interface Choice {
 export function Choices({
   name,
   legend,
-  hint,
   choices,
   picked,
   onPick,
@@ -123,7 +122,6 @@ export function Choices({
 }: {
   name: string
   legend: string
-  hint?: string
   choices: readonly Choice[]
   picked: readonly string[]
   onPick: (picked: string[]) => void
@@ -132,7 +130,6 @@ export function Choices({
   /** Each choice on its own line with its `text`. */
   stacked?: boolean
 }) {
-  const hintId = useId()
   const toggle = (value: string) => {
     if (single) onPick([value])
     else onPick(picked.includes(value) ? picked.filter((item) => item !== value) : [...picked, value])
@@ -140,7 +137,7 @@ export function Choices({
   return (
     <FieldIssue name={name}>
       {(issue, issueId) => (
-        <fieldset className={styles.choices} aria-describedby={[issue && issueId, hint && hintId].filter(Boolean).join(' ') || undefined}>
+        <fieldset className={styles.choices} aria-describedby={issue ? issueId : undefined}>
           <legend className={styles.legend}>{legend}</legend>
           <div className={stacked ? styles.stack : styles.chips}>
             {choices.map(({ value, label, text }) => {
@@ -167,11 +164,6 @@ export function Choices({
               {issue}
             </p>
           )}
-          {hint && (
-            <p id={hintId} className={ui.small}>
-              {hint}
-            </p>
-          )}
         </fieldset>
       )}
     </FieldIssue>
@@ -179,14 +171,11 @@ export function Choices({
 }
 
 /** One thing that's on or off. */
-export function Tick({ label, hint, on, onChange, disabled }: { label: string; hint?: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+export function Tick({ label, on, onChange, disabled }: { label: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   return (
     <label className={styles.tick}>
       <input type="checkbox" checked={on} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-      <span>
-        {label}
-        {hint && <span className={ui.small}>{hint}</span>}
-      </span>
+      <span>{label}</span>
     </label>
   )
 }

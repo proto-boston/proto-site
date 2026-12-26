@@ -43,7 +43,7 @@ export function Shell({
   children,
 }: {
   title: string
-  lede: string
+  lede?: string
   actions?: ReactNode
   /** The hackathon the page is about; its own pages are listed under its name. */
   hackathon?: Hackathon
@@ -108,9 +108,7 @@ export function Shell({
             <h1 className={ui.sectionTitle}>
               {title}
             </h1>
-            <p className={ui.sectionLede}>
-              {lede}
-            </p>
+            {lede && <p className={ui.sectionLede}>{lede}</p>}
           </div>
           {actions && <div className={styles.buttons}>{actions}</div>}
         </header>

@@ -37,7 +37,7 @@ export function CardForm() {
   }
 
   return (
-    <Shell title={CARD_FORM.title(hackathon.name)} lede={CARD_FORM.lede} hackathon={hackathon}>
+    <Shell title={CARD_FORM.title(hackathon.name)} hackathon={hackathon}>
       <Form className={styles.form} submitLabel={CARD_FORM.save} pendingLabel={CARD_FORM.saving} onSubmit={save}>
         <Choices
           name="goal"
@@ -51,7 +51,7 @@ export function CardForm() {
         <Field label={CARD_FORM.why} wide>
           <textarea className={styles.box} name="why" rows={2} maxLength={160} defaultValue={entry?.why} />
         </Field>
-        <Choices name="topics" legend={CARD_FORM.topics} hint={CARD_FORM.topicsHint} choices={plain(TOPICS)} picked={topics} onPick={setTopics} max={MAX_TOPICS} />
+        <Choices name="topics" legend={CARD_FORM.topics} choices={plain(TOPICS)} picked={topics} onPick={setTopics} max={MAX_TOPICS} />
         <Field label={CARD_FORM.building} wide>
           <textarea className={styles.box} name="building" rows={2} maxLength={240} defaultValue={entry?.building} />
         </Field>
@@ -66,11 +66,11 @@ export function CardForm() {
             single
           />
         )}
-        <Choices name="needs" legend={CARD_FORM.needs} hint={CARD_FORM.needsHint} choices={plain(PARTS)} picked={needs} onPick={setNeeds} />
+        <Choices name="needs" legend={CARD_FORM.needs} choices={plain(PARTS)} picked={needs} onPick={setNeeds} />
         <Field label={CARD_FORM.wants} wide>
           <textarea className={styles.box} name="wants" rows={2} maxLength={160} defaultValue={entry?.wants} />
         </Field>
-        <Tick label={CARD_FORM.visible} hint={CARD_FORM.visibleHint} on={visible} onChange={setVisible} />
+        <Tick label={CARD_FORM.visible} on={visible} onChange={setVisible} />
       </Form>
       {entry && !team && (
         <div className={styles.foot}>

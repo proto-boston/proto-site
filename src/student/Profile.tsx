@@ -35,7 +35,7 @@ export function Profile() {
   }
 
   return (
-    <Shell title={PROFILE.title} lede={PROFILE.lede}>
+    <Shell title={PROFILE.title}>
       <Form className={styles.form} submitLabel={PROFILE.save} pendingLabel={PROFILE.saving} onSubmit={save}>
         <Field label={PROFILE.name}>
           <input className={styles.box} name="name" autoComplete="name" defaultValue={me.name} maxLength={60} required />
@@ -53,7 +53,7 @@ export function Profile() {
         <Field label={PROFILE.prompt} wide>
           <Select className={styles.box} name="prompt" options={PROMPTS.map((value) => ({ value, label: PROMPT_COPY[value] }))} value={prompt} onChange={setPrompt} />
         </Field>
-        <Field label={PROFILE.bio} hint={PROFILE.bioHint} wide>
+        <Field label={PROFILE.bio} wide>
           <textarea className={styles.box} name="bio" rows={2} maxLength={240} defaultValue={me.bio} />
         </Field>
         <fieldset className={styles.choices}>
@@ -65,21 +65,16 @@ export function Profile() {
               </li>
             ))}
           </ol>
-          <p className={ui.small}>{PROFILE.skillsHint}</p>
         </fieldset>
         <Choices
           name="brings"
           legend={PROFILE.brings}
-          hint={PROFILE.bringsHint}
           choices={PARTS.map((part) => ({ value: part, label: part }))}
           picked={brings}
           onPick={setBrings}
           max={MAX_BRINGS}
         />
-        <div className={styles.formHead}>
-          <h2 className={ui.name}>{PROFILE.contacts}</h2>
-          <p className={ui.small}>{PROFILE.contactsText}</p>
-        </div>
+        <h2 className={`${ui.name} ${styles.formHead}`}>{PROFILE.contacts}</h2>
         <Field label={PROFILE.discord}>
           <input className={styles.box} name="discord" defaultValue={me.discord} maxLength={40} autoCapitalize="none" spellCheck={false} />
         </Field>
@@ -89,7 +84,7 @@ export function Profile() {
         <Field label={PROFILE.github}>
           <input className={styles.box} name="github" defaultValue={me.github} maxLength={200} inputMode="url" autoCapitalize="none" spellCheck={false} />
         </Field>
-        {me.avatarUrl && <Tick label={PROFILE.photo} hint={PROFILE.photoHint} on={showPhoto} onChange={setShowPhoto} />}
+        {me.avatarUrl && <Tick label={PROFILE.photo} on={showPhoto} onChange={setShowPhoto} />}
       </Form>
       <div className={styles.foot}>
         <Problem>{error}</Problem>
