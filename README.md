@@ -170,6 +170,8 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 **Cards.** A profile (year, major, what you bring, and, if you like, your pronouns, a bio, a line you pick and finish, up to three skills in your own words, Discord, LinkedIn and GitHub) goes with you to every hackathon. Each hackathon gets a card: your goal (learn, compete or win), topics, who you're looking for, what you want to build, how many teammates, and whether you've applied. A hidden card stays out of the directory, apart from teammates and anyone with an open ask between you.
 
+**Photos.** A card shows the photo someone uploaded, else their Google one, else initials. Uploads are cut to a square in the browser, kept in D1 (`student_photos`) and served only to signed-in students, unlike the portal's pictures ([`worker/lib/studentPhotos.ts`](worker/lib/studentPhotos.ts)).
+
 **Layout.** Signed in, the pages have a sidebar and no top bar ([`src/student/Shell.tsx`](src/student/Shell.tsx)); [DESIGN.md](DESIGN.md#the-student-home) says how they look. Signed out, everything under `/home` sends you to `/home/sign-in` and back.
 
 **Asks and teams.** A team only comes from one person asking and the other saying yes (asking someone who already asked you counts as yes). One team per person per hackathon, up to 12 asks waiting, and a no stands for that hackathon. Only teammates see each other's email. The API can also keep a team's plan (name, idea, prizes, each person's part, to-dos) and each member's confirmation of it, but no page uses that yet. The rules are [`worker/lib/teams.ts`](worker/lib/teams.ts).

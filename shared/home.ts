@@ -77,8 +77,10 @@ export interface Student {
   id: number
   email: string
   name: string
-  /** Their Google picture, whether or not they show it. */
+  /** The photo they uploaded, else their Google one, whether or not they show it. */
   avatarUrl: string | null
+  /** It's one they uploaded. */
+  uploadedPhoto: boolean
   showPhoto: boolean
   year: string
   major: string

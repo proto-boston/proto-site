@@ -10,6 +10,7 @@ import { HOME_PATH, PROFILE, PROMPT_COPY } from '../content/studentHome'
 import { api } from '../lib/api'
 import { safeNext, useAct } from './data'
 import { Choices, Confirm, Problem, Tick } from './parts'
+import { PhotoField } from './PhotoField'
 import { rememberSignedIn } from './signedIn'
 import { Shell } from './Shell'
 import styles from './student.module.css'
@@ -36,7 +37,9 @@ export function Profile() {
 
   return (
     <Shell title={PROFILE.title}>
+      <PhotoField me={me} shown={showPhoto} onUploaded={() => setShowPhoto(true)} />
       <Form className={styles.form} submitLabel={PROFILE.save} pendingLabel={PROFILE.saving} onSubmit={save}>
+        {me.avatarUrl && <Tick label={PROFILE.photoShow} on={showPhoto} onChange={setShowPhoto} />}
         <Field label={PROFILE.name}>
           <input className={styles.box} name="name" autoComplete="name" defaultValue={me.name} maxLength={60} required />
         </Field>
@@ -89,7 +92,6 @@ export function Profile() {
         <Field label={PROFILE.github}>
           <input className={styles.box} name="github" defaultValue={me.github} maxLength={200} inputMode="url" autoCapitalize="none" spellCheck={false} />
         </Field>
-        {me.avatarUrl && <Tick label={PROFILE.photo} on={showPhoto} onChange={setShowPhoto} />}
       </Form>
       <div className={styles.foot}>
         <Problem>{error}</Problem>

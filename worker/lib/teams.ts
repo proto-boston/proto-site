@@ -6,6 +6,7 @@
 
 import type { Person, Standing, Team } from '../../shared/home.ts'
 import type { Goal, Prompt } from '../../shared/match.ts'
+import { PHOTO_SQL } from './studentPhotos.ts'
 import { ApiError } from './http.ts'
 
 /** The most asks one person can have waiting at one hackathon, so nobody asks the whole room. */
@@ -314,7 +315,7 @@ export async function teamFor(db: D1Database, hackathonId: number, studentId: nu
   const [members, tasks] = await Promise.all([
     db
       .prepare(
-        `SELECT s.id, s.name, s.email, s.avatar_url, s.show_photo, s.discord, s.brings, m.part, m.confirmed
+        `SELECT s.id, s.name, s.email, ${PHOTO_SQL}, s.show_photo, s.discord, s.brings, m.part, m.confirmed
          FROM team_members m JOIN students s ON s.id = m.student_id WHERE m.team_id = ? ORDER BY m.joined_at, s.id`,
       )
       .bind(team.id)
@@ -382,7 +383,7 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
   const [people, asks, mine] = await Promise.all([
     db
       .prepare(
-        `SELECT s.id, s.name, s.avatar_url, s.show_photo, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github,
+        `SELECT s.id, s.name, ${PHOTO_SQL}, s.show_photo, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github,
            e.goal, e.topics, e.needs, e.building, e.why, e.wants, e.looking, e.visible, t.id AS team_id, t.size_goal,
            (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size
          FROM hackathon_entries e JOIN students s ON s.id = e.student_id

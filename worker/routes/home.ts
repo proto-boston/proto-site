@@ -22,8 +22,9 @@ import { slugOf } from '../../shared/slug'
 import { sendRsvpConfirmation } from '../lib/confirmations'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
 import { bostonToday } from '../lib/dates'
-import { ApiError, idParam, readBody } from '../lib/http'
+import { ApiError, bodyFields, idParam, readBody } from '../lib/http'
 import { destroyStudentSession } from '../lib/student'
+import { PHOTO_MAX_BYTES, PHOTO_SQL, readPhoto, removePhoto, savePhoto } from '../lib/studentPhotos'
 import { sendTeamMail } from '../lib/teamMail'
 import { accept, answer, ask, directory, leave, leaveAll, listOf, removeTeammate, requireTeam, savePlan, teamFor } from '../lib/teams'
 import type { AppEnv } from '../types'
@@ -129,7 +130,7 @@ app.get('/api/home', async (c) => {
       .bind(me.id)
       .all<{ hackathon_id: number; name: string; size_goal: number; member: string; confirmed: number }>(),
     DB.prepare(
-      `SELECT r.id, r.note, r.hackathon_id, h.name AS hackathon, s.id AS from_id, s.name, s.avatar_url, s.show_photo, s.year, s.major, e.goal
+      `SELECT r.id, r.note, r.hackathon_id, h.name AS hackathon, s.id AS from_id, s.name, ${PHOTO_SQL}, s.show_photo, s.year, s.major, e.goal
        FROM team_requests r JOIN hackathons h ON h.id = r.hackathon_id JOIN students s ON s.id = r.from_id
        LEFT JOIN hackathon_entries e ON e.hackathon_id = r.hackathon_id AND e.student_id = r.from_id
        WHERE r.to_id = ? AND r.status = 'pending' AND h.published = 1 AND h.ends >= ? ORDER BY r.created_at, r.id`,
@@ -195,6 +196,38 @@ app.put('/api/home/profile', async (c) => {
     )
     .run()
   return c.body(null, 204)
+})
+
+// Their photo, a multipart form with the picture as `file`. The page has already cut it down.
+app.put('/api/home/photo', async (c) => {
+  await limitStudent(c)
+  const tooBig = 'That photo is too big. Try another one.'
+  if (Number(c.req.header('Content-Length') ?? 0) > PHOTO_MAX_BYTES + 16 * 1024) {
+    await c.req.raw.body?.cancel().catch(() => {})
+    throw new ApiError(413, tooBig)
+  }
+  const file = (await bodyFields(c))?.file
+  if (!(file instanceof File) || file.size === 0) throw new ApiError(400, 'Choose a photo to upload.')
+  if (file.size > PHOTO_MAX_BYTES) throw new ApiError(413, tooBig)
+  if (!(await savePhoto(c.env.DB, c.var.student.id, new Uint8Array(await file.arrayBuffer())))) throw new ApiError(415, 'That isn’t a JPEG, PNG or WebP picture.')
+  return c.body(null, 204)
+})
+
+app.delete('/api/home/photo', async (c) => {
+  await removePhoto(c.env.DB, c.var.student.id)
+  return c.body(null, 204)
+})
+
+// Signed-in students only, like everything here, so it's kept in their own browser and nowhere between.
+app.get('/api/home/photos/:key', async (c) => {
+  const photo = await readPhoto(c.env.DB, c.req.param('key'))
+  if (!photo) throw new ApiError(404, 'Not found.')
+  return c.body(photo.bytes, 200, {
+    'Content-Type': photo.type,
+    'Cache-Control': 'private, max-age=86400',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+  })
 })
 
 // Everything they put here goes with them: profile, cards, asks, team places and sessions.
