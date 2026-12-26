@@ -16,12 +16,12 @@ export const SHELL = {
   label: 'Your home',
   home: 'Home',
   directory: 'Directory',
-  card: 'Your card',
-  plan: 'Planning night',
-  yours: 'Your hackathons',
+  card: 'Your Card',
+  plan: 'Planning Night',
+  yours: 'Your Hackathons',
   you: 'You',
-  profile: 'Your profile',
-  signOut: 'Sign out',
+  profile: 'Your Profile',
+  signOut: 'Sign Out',
   site: 'Back to proto.boston',
 } as const
 
@@ -29,16 +29,16 @@ export const SHELL = {
 export const FIND_TEAM_LINK = 'Find people to go with'
 
 export const SIGNED_OUT = {
-  title: 'Find your team',
+  title: 'Find Your Team',
   lede: 'See which hackathons are coming up, and find people who want the same weekend you do.',
   cta: 'Sign in with Google',
   who: 'Use your BU Google account.',
   privacy: 'Other students who sign in will see the card you make.',
   privacyLink: 'How we handle it',
   points: [
-    { title: 'What’s coming up', text: 'Every hackathon on our list, the Thursday night we plan it, and who’s sponsoring.' },
-    { title: 'Who’s going', text: 'Say if you’re there to learn, to place or to win, and what you want to build. We put the people who fit you first.' },
-    { title: 'Your team', text: 'Ask someone. If they say yes, you’re a team, and you can see how to reach each other.' },
+    { title: 'What’s Coming Up', text: 'Every hackathon on our list, the Thursday night we plan it, and who’s sponsoring.' },
+    { title: 'Who’s Going', text: 'Say if you’re there to learn, to place or to win, and what you want to build. We put the people who fit you first.' },
+    { title: 'Your Team', text: 'Ask someone. If they say yes, you’re a team, and you can see how to reach each other.' },
   ],
   errors: {
     denied: 'That account can’t sign in here. Use your BU Google account, or write to hello@proto.boston if you’re part of Proto without one.',
@@ -76,13 +76,13 @@ export const DASHBOARD = {
     none: 'Nothing on the board right now. New hackathons go up as soon as they’re planned.',
   },
   fillProfile: 'Fill in your profile',
-  asks: 'Waiting on you',
-  yours: 'Your hackathons',
-  nights: 'Nights to come to',
+  asks: 'Waiting on You',
+  yours: 'Your Hackathons',
+  nights: 'Nights to Come To',
   nightsLede: 'The Thursday before a hackathon is where teams meet and plan it.',
   noNights: 'No nights on the calendar yet.',
   allNights: 'All events',
-  ahead: 'Coming up',
+  ahead: 'Coming Up',
   showAll: (count: number) => `Show all ${count}`,
   looking: (count: number) => (count === 0 ? 'Be the first to put up a card' : `${people(count)} looking for a team`),
   find: 'Find a team',
@@ -102,7 +102,7 @@ export const ASK = {
 } as const
 
 export const PROFILE = {
-  title: 'Your profile',
+  title: 'Your Profile',
   name: 'Name',
   year: 'Year',
   yearPlaceholder: 'Pick your year',
@@ -115,7 +115,7 @@ export const PROFILE = {
   skills: 'What are you best at?',
   skill: (number: number) => `Skill ${number}`,
   brings: 'What you bring (up to 3)',
-  contacts: 'How to reach you (optional)',
+  contacts: 'How to Reach You (Optional)',
   discord: 'Discord username',
   linkedin: 'LinkedIn link',
   github: 'GitHub link',
@@ -146,7 +146,7 @@ export const CARD = {
 
 export const HACKATHON = {
   site: 'Hackathon’s own site',
-  notFound: { title: 'Not on our list', text: 'This hackathon has ended, or it isn’t on our list yet.', back: 'Back to your home' },
+  notFound: { title: 'Not on Our List', text: 'This hackathon has ended, or it isn’t on our list yet.', back: 'Back to your home' },
 } as const
 
 /** What's worth knowing about one hackathon, at the top of its directory. */
@@ -154,14 +154,14 @@ export const FACTS = {
   dates: 'Dates',
   place: 'Where',
   apply: 'Apply by',
-  prep: 'Plan it with us',
+  prep: 'Plan It with Us',
   noPrep: 'Not on the calendar yet. It’s usually the Thursday before.',
-  sponsors: 'Sponsors and prizes',
+  sponsors: 'Sponsors and Prizes',
   noSponsors: 'Not announced yet. We go through them at the planning night.',
 } as const
 
 export const CARD_FORM = {
-  title: (name: string) => `Your card for ${name}`,
+  title: (name: string) => `Your Card for ${name}`,
   goal: 'Your pace for the weekend',
   why: 'Why are you going? (optional)',
   wants: 'What are you looking for in teammates? (optional)',
@@ -191,7 +191,7 @@ export const DIRECTORY = {
   filtersOn: (count: number) => `Filters, ${count} on`,
   clear: 'Clear all filters',
   goal: 'Going',
-  topic: 'Wants to build',
+  topic: 'Wants to Build',
   brings: 'Brings',
   year: 'Year',
   major: 'Major',
@@ -203,7 +203,7 @@ export const DIRECTORY = {
   hidden: 'Your card is hidden, so nobody new can find you.',
   empty: 'Nobody has a card up yet. Put up yours and the next person will find you.',
   emptyMine: 'You’re the first. We’ll have more people as the hackathon gets closer.',
-  noneTitle: 'Nobody fits all of that',
+  noneTitle: 'Nobody Fits All of That',
   /** The one filter to drop, by what it filters. */
   drop: { q: 'your search', goal: 'why they’re going', topic: 'what they want to build', brings: 'what they bring', year: 'their year', major: 'what they study', room: 'still looking' },
   dropLine: (what: string, count: number) => `Without the filter on ${what}, there ${count === 1 ? 'is 1 person' : `are ${count} people`}.`,

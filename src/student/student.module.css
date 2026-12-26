@@ -1064,7 +1064,7 @@ textarea.box:focus-visible {
 /* ---- The frame: a sidebar, then the page ---- */
 
 /* A tool is read up close, so its type is a small fixed scale, not the site's, which grows with the
-   window: 30 for the page, 20 for a part of it, 16 to read, 14 for what's said about something. */
+   window: 38 for the page (30 on a phone), 30 for a person, 20 for a part of it, 16 to read, 14 for what's said about something. */
 .shell {
   --heading-size: 30px;
   --name-size: 20px;
@@ -1194,6 +1194,11 @@ textarea.box:focus-visible {
 .head > div:first-child {
   display: grid;
   gap: 12px;
+}
+
+/* The page's name, a clear step over anything in the page. */
+.head h1 {
+  font-size: clamp(30px, 4vw, 38px);
 }
 
 /* Over the street, what's pressed has a ground of its own. */
