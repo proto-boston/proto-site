@@ -103,6 +103,10 @@ export const ASK = {
 
 export const PROFILE = {
   title: 'Your Profile',
+  preview: 'How Others See You',
+  basics: 'The Basics',
+  words: 'Introduce Yourself',
+  strengths: 'Your Skills',
   name: 'Name',
   year: 'Year',
   yearPlaceholder: 'Pick your year',
@@ -127,6 +131,7 @@ export const PROFILE = {
   photoShow: 'Show my photo on my card',
   save: 'Save profile',
   saving: 'Saving…',
+  unsaved: 'Not saved yet',
   remove: 'Delete my account',
   removeText: 'This takes down your profile, your cards, your asks and your place on any team, right away. It can’t be undone.',
   removeYes: 'Delete it all',
