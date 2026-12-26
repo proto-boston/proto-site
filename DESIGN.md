@@ -123,7 +123,7 @@ Plain, specific and spoken. Real days, places and names in place of adjectives. 
 
 The pages under `/home`, once someone's signed in, are a tool people come back to, so they have a frame of their own, laid out after Hack the North's hacker directory. They use the site's palette, type and buttons, and differ from the rest of the site in these ways:
 
-- **A sidebar, no top bar or footer** (`src/student/Shell.tsx`). It carries the logo, the hackathon's pages, your profile and sign out. On a phone it lies along the top. The sign-in page, `/home/sign-in`, is one of the site's own pages and keeps the bar.
+- **A sidebar, no top bar or footer** (`src/student/Shell.tsx`). It carries the logo, the hackathon's pages, your profile and sign out. At medium widths it shows icons only, and on a phone it lies along the top. The sign-in page, `/home/sign-in`, is one of the site's own pages and keeps the bar.
 - **People are a grid of square cards**, the one place lists of names aren't rows. A picture, or initials on the dark end of the goal's hue; a badge in its corner; then name, flames, year, major and topics.
 - **Badges:** sky with a number is how many people they're after, grey is none, amber is waiting for an answer, sun is yours (a teammate, or someone who asked you).
 - **Flames** say how hard someone's going, one to three, in the goal's hue: sky to learn, iris to place, rose to win.
