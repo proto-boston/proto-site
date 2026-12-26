@@ -1,4 +1,5 @@
 import type { Student } from '../../shared/home'
+import { yearName } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { PERSON, PROFILE } from '../content/studentHome'
 import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
@@ -20,7 +21,7 @@ export function ProfilePreview({ me }: { me: Student }) {
           <div>
             <p className={ui.name}>{name}</p>
             <p className={ui.small}>
-              <Facts items={[me.pronouns, me.year || PROFILE.year, me.major || PROFILE.major]} />
+              <Facts items={[me.pronouns, yearName(me.year) || PROFILE.year, me.major || PROFILE.major]} />
             </p>
             {/* Marks, not links: an address half typed goes nowhere yet. */}
             {(me.discord || me.linkedin || me.github) && (

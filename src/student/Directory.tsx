@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useLoaderData, useLocation, useNavigationType, useRouteError, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HackathonHomeData, Person, Team } from '../../shared/home'
-import { applyFilters, filterToDrop, GOALS, isActive, matchOf, NO_FILTERS, PARTS, SORTS, sortPeople, sponsorOf, TOPICS, type FilterKey, type Filters, type Match, type Sort } from '../../shared/match'
+import { applyFilters, filterToDrop, GOALS, isActive, matchOf, NO_FILTERS, PARTS, SORTS, sortPeople, sponsorOf, TOPICS, yearName, type FilterKey, type Filters, type Match, type Sort } from '../../shared/match'
 import { PageIntro } from '../components/PageIntro'
 import { LoadError } from '../components/RouteStates'
 import { SampleTag } from '../components/SampleTag'
@@ -125,7 +125,7 @@ function FilterPanel({ people, filters, set }: { people: readonly Person[]; filt
       <Group label={DIRECTORY.goal} open choices={GOALS.map((value) => ({ value, label: GOAL_COPY[value].label }))} picked={filters.goal} onPick={(goal) => set({ goal })} />
       <Group label={DIRECTORY.topic} open choices={plain(TOPICS)} picked={filters.topic} onPick={(topic) => set({ topic })} />
       <Group label={DIRECTORY.brings} choices={plain(PARTS)} picked={filters.brings} onPick={(brings) => set({ brings })} />
-      <Group label={DIRECTORY.year} choices={plain(years)} picked={filters.year} onPick={(year) => set({ year })} />
+      <Group label={DIRECTORY.year} choices={years.map((value) => ({ value, label: yearName(value) }))} picked={filters.year} onPick={(year) => set({ year })} />
       <Group label={DIRECTORY.major} choices={plain(majors)} picked={filters.major} onPick={(major) => set({ major })} />
     </>
   )
@@ -150,7 +150,7 @@ function PersonCard({ person, href, suggesting }: { person: Fitted; href: string
         <Pace goal={person.goal} />
       </div>
       <p>
-        <Facts items={[person.year, person.major]} />
+        <Facts items={[yearName(person.year), person.major]} />
       </p>
       <p>
         <Facts items={person.topics} />

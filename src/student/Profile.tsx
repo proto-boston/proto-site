@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useLoaderData, useNavigate, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HomeData, Student, StudentProfileInput } from '../../shared/home'
-import { MAX_BRINGS, MAX_SKILLS, PARTS, PROMPTS, type Prompt } from '../../shared/match'
+import { MAX_BRINGS, MAX_SKILLS, PARTS, PROMPTS, yearName, type Prompt } from '../../shared/match'
 import { Field, Form } from '../components/Form'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
@@ -102,7 +102,7 @@ export function Profile() {
                 <input className={styles.box} name="pronouns" defaultValue={me.pronouns} maxLength={30} autoCapitalize="none" />
               </Field>
               <Field label={PROFILE.year}>
-                <Select className={styles.box} listClassName={styles.menu} name="year" options={YEARS} placeholder={PROFILE.yearPlaceholder} value={year} onChange={setYear} required />
+                <Select className={styles.box} listClassName={styles.menu} name="year" options={YEARS.map((value) => ({ value, label: yearName(value) }))} placeholder={PROFILE.yearPlaceholder} value={year} onChange={setYear} required />
               </Field>
               <Field label={PROFILE.major}>
                 <input className={styles.box} name="major" defaultValue={me.major} maxLength={60} required />

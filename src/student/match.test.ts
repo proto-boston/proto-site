@@ -34,6 +34,9 @@ test('filters narrow together, and picks inside one widen it', () => {
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, topic: ['Games', 'Hardware'] })), ['Ben', 'Cy'])
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, goal: ['win'], room: true })), ['Ben'])
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'econ games' })), ['Ben'])
+  // A year is found by either name for it.
+  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'sophomore' })), ['Cy'])
+  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'second year' })), ['Cy'])
 })
 
 test('with nobody left, it names the filter that brings the most people back', () => {
