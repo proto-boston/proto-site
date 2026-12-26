@@ -1,0 +1,274 @@
+// Copy for the student home, everything under /home: signing in, the dashboard, a hackathon's
+// directory. The people, cards and teams are students' own (worker/routes/home.ts).
+
+import type { Goal, Prompt, Sort } from '../../shared/match.ts'
+import type { Hue } from './types.ts'
+
+export const HOME_PATH = '/home'
+export const PROFILE_PATH = '/home/profile'
+export const SIGN_IN_PATH = '/home/sign-in'
+
+/** The way in, from the top bar and the menu. */
+export const HOME_LINK = { signedOut: 'Sign in', signedIn: 'Your home' } as const
+
+/** The places down the side of every signed-in page. */
+export const SHELL = {
+  label: 'Your home',
+  home: 'Home',
+  directory: 'Directory',
+  card: 'Your Card',
+  plan: 'Planning Night',
+  yours: 'Your Hackathons',
+  you: 'You',
+  profile: 'Your Profile',
+  signOut: 'Sign Out',
+  site: 'Back to proto.boston',
+} as const
+
+/** On the public hackathons page, under its intro. */
+export const FIND_TEAM_LINK = 'Find people to go with'
+
+export const SIGNED_OUT = {
+  title: 'Find Your Team',
+  lede: 'See which hackathons are coming up, and find people who want the same weekend you do.',
+  cta: 'Sign in with Google',
+  who: 'Use your BU Google account.',
+  privacy: 'Other students who sign in will see the card you make.',
+  privacyLink: 'How we handle it',
+  points: [
+    { title: 'What’s Coming Up', text: 'Every hackathon on our list, the Thursday night we plan it, and who’s sponsoring.' },
+    { title: 'Who’s Going', text: 'Say if you’re there to learn, to experiment or to win, and what you’re good at. We put the people who fit you first.' },
+    { title: 'Your Team', text: 'Ask someone. If they say yes, you’re a team, and you can see how to reach each other.' },
+  ],
+  errors: {
+    denied: 'That account can’t sign in here. Use your BU Google account, or write to hello@proto.boston if you’re part of Proto without one.',
+    google: 'Google didn’t finish signing you in. Try again.',
+    'not-configured': 'Sign-in isn’t set up on this copy of the site.',
+  } as Record<string, string>,
+} as const
+
+export interface GoalCopy {
+  /** On its own, as a choice. */
+  label: string
+  /** In a person's row: "Here to learn". */
+  short: string
+  text: string
+  /** Learning is the small end of the palette and winning the big one (DESIGN.md). */
+  hue: Hue
+}
+
+export const GOAL_COPY: Record<Goal, GoalCopy> = {
+  learn: { label: 'To learn', short: 'Here to learn', text: 'Try something new, finish something small, sleep some.', hue: 'sky' },
+  compete: { label: 'To experiment', short: 'Here to experiment', text: 'Take an odd idea and see how far it gets by Sunday.', hue: 'iris' },
+  win: { label: 'All in to win', short: 'All in to win', text: 'Plan it beforehand, work through the night, go for the top prize.', hue: 'rose' },
+}
+
+const people = (count: number) => (count === 1 ? '1 person' : `${count} people`)
+
+export const DASHBOARD = {
+  title: (name: string) => `Hi, ${name}`,
+  /** The one line under it: whatever matters most right now. */
+  lede: {
+    profile: 'Start with a few lines about you. It takes a minute, and it’s what people see when they look for a teammate.',
+    requests: (count: number) => (count === 1 ? 'Someone wants to team up with you.' : `${count} people want to team up with you.`),
+    next: (name: string, when: string) => `${name} starts ${when}.`,
+    pick: 'Pick a hackathon below, say what you want out of it, and see who else is going.',
+    none: 'Nothing on the board right now. New hackathons go up as soon as they’re planned.',
+  },
+  fillProfile: 'Fill in your profile',
+  asks: 'Waiting on You',
+  yours: 'Your Hackathons',
+  nights: 'Nights to Come To',
+  nightsLede: 'The Thursday before a hackathon is where teams meet and plan it.',
+  noNights: 'No nights on the calendar yet.',
+  allNights: 'All events',
+  ahead: 'Coming Up',
+  showAll: (count: number) => `Show all ${count}`,
+  looking: (count: number) => (count === 0 ? 'Be the first to put up a card' : `${people(count)} looking for a team`),
+  find: 'Find a team',
+  /** On a night that's the one to plan a hackathon at. */
+  prepFor: (names: string[]) => `Plan ${names.join(' and ')} here`,
+  applied: 'I’ve applied',
+  withTeam: (names: string) => `With ${names}`,
+  noTeam: 'No team yet',
+} as const
+
+export const ASK = {
+  wants: (hackathon: string) => `For ${hackathon}`,
+  accept: 'Team up',
+  accepting: 'Teaming up…',
+  decline: 'Not this time',
+  see: 'See their card',
+} as const
+
+/** What a screen reader says for a field's count. */
+export const COUNT = (length: number, max: number) => `${length} of ${max} characters used`
+
+export const PROFILE = {
+  title: 'Your Profile',
+  preview: 'How Others See You',
+  basics: 'Background',
+  words: 'Introduce Yourself',
+  strengths: 'Skills and Experience',
+  name: 'Name',
+  year: 'Year',
+  yearPlaceholder: 'Pick your year',
+  major: 'Major',
+  pronouns: 'Pronouns (optional)',
+  bio: 'Bio',
+  icebreaker: 'Break the ice (optional)',
+  icebreakerPlaceholder: 'Pick a line to finish',
+  answer: 'Your answer',
+  skills: 'What are your strongest skills? (optional)',
+  skill: (number: number) => `Skill ${number}`,
+  brings: 'Domain experience (up to 3)',
+  contacts: 'How to Reach You',
+  discord: 'Discord Username',
+  linkedin: 'LinkedIn Link',
+  github: 'GitHub Link',
+  photo: 'Photo',
+  photoUpload: 'Upload a photo',
+  photoChange: 'Change photo',
+  photoSending: 'Uploading…',
+  photoRemove: 'Remove',
+  photoShow: 'Show my photo on my card',
+  save: 'Save profile',
+  saving: 'Saving…',
+  unsaved: 'Not saved yet',
+  remove: 'Delete my account',
+  removeText: 'This takes down your profile, your cards, your asks and your place on any team, right away. It can’t be undone.',
+  removeYes: 'Delete it all',
+  removeNo: 'Keep it',
+} as const
+
+/** The line someone finishes. */
+export const PROMPT_COPY: Record<Prompt, string> = {
+  night: 'At 3 AM at a hackathon, I’m…',
+  proud: 'The thing I’m proudest of making is…',
+  team: 'On a team, you can count on me to…',
+  whiteboard: 'Hand me a whiteboard marker and I’ll…',
+}
+
+/** Your own card, as others see it. */
+export const CARD = {
+  lede: 'This is how you look in the directory.',
+  hidden: 'Your card is hidden. Edit it to show it in the directory.',
+  edit: 'Edit card',
+  editProfile: 'Edit your profile',
+} as const
+
+export const HACKATHON = {
+  site: 'Hackathon’s own site',
+  notFound: { title: 'Not on Our List', text: 'This hackathon has ended, or it isn’t on our list yet.', back: 'Back to your home' },
+} as const
+
+/** What's worth knowing about one hackathon, at the top of its directory. */
+export const FACTS = {
+  dates: 'Dates',
+  place: 'Where',
+  apply: 'Apply by',
+  prep: 'Plan It with Us',
+  noPrep: 'Not on the calendar yet. It’s usually the Thursday before.',
+  sponsors: 'Sponsors and Prizes',
+  noSponsors: 'Not announced yet. We go through them at the planning night.',
+} as const
+
+export const CARD_FORM = {
+  title: (name: string) => `Your Card for ${name}`,
+  goal: 'Your pace for the weekend',
+  why: 'Why are you going? (optional)',
+  wants: 'What are you looking for in teammates? (optional)',
+  building: 'An idea (optional)',
+  looking: 'How many people are you looking for?',
+  lookingNone: 'None',
+  needs: 'Who would help most? (optional)',
+  visible: 'Show my card to students who sign in',
+  save: 'Save card',
+  saving: 'Saving…',
+  leave: 'I’m not going after all',
+  leaveText: 'This takes down your card for this hackathon and any asks still open.',
+  leaveYes: 'Take it down',
+  leaveNo: 'Keep it',
+} as const
+
+export const DIRECTORY = {
+  label: 'Who’s going',
+  badge: { looking: 'Looking for', teammate: 'Teammate', sent: 'Pending', received: 'Asked you' },
+  suggest: 'Auto-Suggest',
+  suggestHint: 'Puts the people who fit your card first',
+  count: (shown: number, all: number) => (shown === all ? people(all) : `${shown} of ${people(all)}`),
+  search: 'Search people',
+  searchPlaceholder: 'Name, skill or teammate',
+  filters: 'Filters',
+  picked: 'Filters that are on',
+  takeOff: (filter: string) => `Take off ${filter}`,
+  clear: 'Clear All Filters',
+  goal: 'Weekend Pace',
+  brings: 'Domain Experience',
+  year: 'Year',
+  major: 'Major',
+  room: 'Spots Left',
+  spots: (count: number) => (count === 1 ? '1 spot' : `${count} spots`),
+  /** What a pick is called once it's on. */
+  tag: { room: 'Spots left', brings: 'Experience', goal: 'Pace', year: 'Year', major: 'Major' },
+  sort: 'Order By',
+  sorts: { match: 'Best fit', year: 'Year', major: 'Major', name: 'Name' } satisfies Record<Sort, string>,
+  noCard: 'Put up your card to ask people, and to see who fits you best.',
+  makeCard: 'Make your card',
+  hidden: 'Your card is hidden, so nobody new can find you.',
+  empty: 'Nobody has a card up yet. Put up yours and the next person will find you.',
+  emptyMine: 'You’re the first. We’ll have more people as the hackathon gets closer.',
+  noneTitle: 'Nobody Fits All of That',
+  /** The one filter to drop, by what it filters. */
+  drop: { q: 'your search', goal: 'their pace', brings: 'their experience', year: 'their year', major: 'what they study', room: 'spots left' },
+  dropLine: (what: string, count: number) => `Without the filter on ${what}, there ${count === 1 ? 'is 1 person' : `are ${count} people`}.`,
+  dropAction: 'Take it off',
+} as const
+
+/** Why someone fits you, in words. The score behind the order is never shown. */
+export const FIT = {
+  goal: { learn: 'You’re both going to learn', compete: 'You’re both going to experiment', win: 'You’re both all in' } satisfies Record<Goal, string>,
+  theyBring: (parts: string) => `They bring ${parts}, which you’re after`,
+  youBring: (parts: string) => `They’re after ${parts}, which you bring`,
+  shared: (interests: string) => `You’re both into ${interests}`,
+} as const
+
+export const PERSON = {
+  close: 'Close',
+  fit: 'Why you’d fit',
+  skills: 'Skills',
+  brings: 'Experience',
+  why: 'Why I’m here',
+  idea: 'My idea',
+  looking: 'Looking for',
+  others: 'Other teammates',
+  discord: 'Discord',
+  note: 'Say why (optional)',
+  ask: 'Ask to team up',
+  asking: 'Asking…',
+  sent: 'You asked. If they say yes, you’re a team.',
+  withdraw: 'Take it back',
+  received: (name: string) => `${name} asked to team up with you.`,
+  teammate: 'You’re on a team together.',
+  declined: 'They said not this time. They can still ask you.',
+  full: 'They’re not looking for anyone else right now.',
+  bothTeamed: 'You’re both on teams already.',
+  yourFull: 'Your team is full. You can’t ask anyone else.',
+  needCard: 'Put up your card first, so they can see who’s asking.',
+} as const
+
+export const TEAM = {
+  title: 'Your team',
+  /** Before a row of people, one for each place on the team. */
+  mark: 'Team:',
+  markText: (size: number, goal: number) => (goal > size ? `${size} of ${goal} people` : `${people(size)}, full`),
+  leave: 'Leave the team',
+  leaveText: 'The others get an email. Your card stays up, so people can still ask you.',
+  leaveLast: 'There are only two of you, so this ends the team.',
+  leaveYes: 'Leave',
+  leaveNo: 'Stay',
+} as const
+
+export const NIGHT = { rsvp: 'RSVP', saving: 'Saving…', going: 'You’re going ✓' } as const
+
+export const ACT_ERROR = 'Couldn’t reach the server. Check your connection and try again.'

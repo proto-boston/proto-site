@@ -29,6 +29,8 @@ interface SelectProps<T extends string> {
   id?: string
   /** Replaces the trigger's input look, e.g. for a page with its own field style. */
   className?: string
+  /** Goes on the list, which stands in <body> and so inherits nothing from around the trigger. */
+  listClassName?: string
   'aria-invalid'?: boolean
   'aria-describedby'?: string
   'aria-label'?: string
@@ -69,6 +71,7 @@ export function Select<T extends string>({
   onChange,
   id,
   className = inputClass,
+  listClassName,
   ...aria
 }: SelectProps<T>) {
   const items = options.map((option) => (typeof option === 'string' ? { value: option, label: option } : option))
@@ -316,7 +319,7 @@ export function Select<T extends string>({
           ref={listRef}
           id={listId}
           role="listbox"
-          className={styles.list}
+          className={listClassName ? `${styles.list} ${listClassName}` : styles.list}
           style={listStyle}
           data-up={place?.up || undefined}
           hidden={!open}

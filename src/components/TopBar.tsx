@@ -5,6 +5,8 @@ import { BRAND, NAV_ITEMS } from '../content/site'
 import { MenuSheet } from './MenuSheet'
 import { NavMenu } from './NavMenu'
 import { LIQUID } from '../lib/liquidPill'
+import { HOME_LINK, HOME_PATH } from '../content/studentHome'
+import { useSignedInHint } from '../student/signedIn'
 import { useLiquidPill } from './useLiquidPill'
 import ui from './ui.module.css'
 import styles from './TopBar.module.css'
@@ -24,6 +26,7 @@ import styles from './TopBar.module.css'
 export function TopBar() {
   const navRef = useRef<HTMLElement>(null)
   useLiquidPill(navRef)
+  const signedIn = useSignedInHint()
   return (
     <header className={styles.top}>
       <Link className={styles.logo} to="/" data-fog-clear>
@@ -53,6 +56,10 @@ export function TopBar() {
       </nav>
 
       <div className={styles.actions}>
+        {/* The student home; on a phone it's in the menu instead. */}
+        <Link className={styles.home} to={HOME_PATH} data-fog-clear>
+          {signedIn ? HOME_LINK.signedIn : HOME_LINK.signedOut}
+        </Link>
         <Link className={`${ui.primary} ${styles.join}`} to={JOIN_CTA.cta.href}>
           {JOIN_CTA.cta.label}
         </Link>
