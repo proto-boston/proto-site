@@ -104,8 +104,10 @@ function TeamStrip({ team, me, act, openHref }: { team: Team; me: number; act: A
 
 /** One group of filters, folded or open, with how many of it are on. */
 function Group({ label, choices, picked, onPick, open }: { label: string; choices: readonly { value: string; label: string }[]; picked: string[]; onPick: (picked: string[]) => void; open?: boolean }) {
+  // Open from the start if something's picked; after that only a press on its name opens or shuts it.
+  const [shown, setShown] = useState(open || picked.length > 0)
   return (
-    <details className={styles.group} open={open || picked.length > 0 || undefined}>
+    <details className={styles.group} open={shown} onToggle={(event) => setShown(event.currentTarget.open)}>
       <summary>
         {label}
         {picked.length > 0 && <span className={styles.yours}>{picked.length}</span>}
