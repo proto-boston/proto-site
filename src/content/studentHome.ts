@@ -6,9 +6,24 @@ import type { Hue } from './types.ts'
 
 export const HOME_PATH = '/home'
 export const PROFILE_PATH = '/home/profile'
+export const SIGN_IN_PATH = '/home/sign-in'
 
 /** The way in, from the top bar and the menu. */
 export const HOME_LINK = { signedOut: 'Sign in', signedIn: 'Your home' } as const
+
+/** The places down the side of every signed-in page. */
+export const SHELL = {
+  label: 'Your home',
+  home: 'Home',
+  directory: 'Directory',
+  card: 'Your card',
+  plan: 'Planning night',
+  yours: 'Your hackathons',
+  you: 'You',
+  profile: 'Your profile',
+  signOut: 'Sign out',
+  site: 'Back to proto.boston',
+} as const
 
 /** On the public hackathons page, under its intro. */
 export const FIND_TEAM_LINK = 'Find people to go with'
@@ -61,8 +76,6 @@ export const DASHBOARD = {
     none: 'Nothing on the board right now. New hackathons go up as soon as they’re planned.',
   },
   fillProfile: 'Fill in your profile',
-  profile: 'Your profile',
-  signOut: 'Sign out',
   asks: 'Waiting on you',
   yours: 'Your hackathons',
   nights: 'Nights to come to',
@@ -75,7 +88,6 @@ export const DASHBOARD = {
   find: 'Find a team',
   /** On a night that's the one to plan a hackathon at. */
   prepFor: (names: string[]) => `Plan ${names.join(' and ')} here`,
-  teamOf: (count: number, goal: number) => `Team of ${count}${goal > count ? `, room for ${goal - count}` : ''}`,
   applied: 'I’ve applied',
   withTeam: (names: string) => `With ${names}`,
   noTeam: 'No team yet',
@@ -118,7 +130,6 @@ export const PROFILE = {
 } as const
 
 export const HACKATHON = {
-  crumb: 'Your home',
   site: 'Hackathon’s own site',
   notFound: { title: 'Not on our list', text: 'This hackathon has ended, or it isn’t on our list yet.', back: 'Back to your home' },
 } as const
@@ -129,8 +140,6 @@ export const FACTS = {
   place: 'Where',
   apply: 'Apply by',
   prep: 'Plan it with us',
-  /** At the top of the page, down to both. */
-  prepOn: (day: string) => `Planning night ${day}, and sponsors`,
   noPrep: 'Not on the calendar yet. It’s usually the Thursday before.',
   sponsors: 'Sponsors and prizes',
   noSponsors: 'Not announced yet. We go through them at the planning night.',
@@ -139,7 +148,6 @@ export const FACTS = {
 export const CARD_FORM = {
   title: (name: string) => `Your card for ${name}`,
   lede: 'This is what people see when they’re looking for a teammate. Change it whenever you like.',
-  crumb: 'Teammates',
   goal: 'Why are you going?',
   topics: 'What do you want to build?',
   topicsHint: 'Pick up to 5.',
@@ -162,14 +170,15 @@ export const CARD_FORM = {
 
 export const DIRECTORY = {
   label: 'Who’s going',
-  states: { sent: 'You asked', received: 'Asked you' },
+  badge: { looking: 'Looking for', teammate: 'Teammate', sent: 'Pending', received: 'Asked you' },
+  suggest: 'Auto-suggest',
+  suggestHint: 'Puts the people who fit your card first',
   count: (shown: number, all: number) => (shown === all ? people(all) : `${shown} of ${people(all)}`),
-  search: 'Search',
-  searchPlaceholder: 'A name, a major, a thing',
+  search: 'Search people',
+  searchPlaceholder: 'Search by name, major or interest',
   filters: 'Filters',
   filtersOn: (count: number) => `Filters, ${count} on`,
-  hide: 'Hide filters',
-  clear: 'Clear all',
+  clear: 'Clear all filters',
   goal: 'Going',
   topic: 'Wants to build',
   brings: 'Brings',
@@ -180,7 +189,6 @@ export const DIRECTORY = {
   sorts: { match: 'Best fit', year: 'Year', major: 'What they study', name: 'Name' } satisfies Record<Sort, string>,
   noCard: 'Put up your card to ask people, and to see who fits you best.',
   makeCard: 'Make your card',
-  yourCard: 'Your card',
   hidden: 'Your card is hidden, so nobody new can find you.',
   empty: 'Nobody has a card up yet. Put up yours and the next person will find you.',
   emptyMine: 'You’re the first. We’ll have more people as the hackathon gets closer.',
@@ -189,8 +197,6 @@ export const DIRECTORY = {
   drop: { q: 'your search', goal: 'why they’re going', topic: 'what they want to build', brings: 'what they bring', year: 'their year', major: 'what they study', room: 'still looking' },
   dropLine: (what: string, count: number) => `Without the filter on ${what}, there ${count === 1 ? 'is 1 person' : `are ${count} people`}.`,
   dropAction: 'Take it off',
-  room_: (count: number) => (count === 0 ? 'Not looking' : `Looking for ${count}`),
-  teamRoom: (size: number, room: number) => (room === 0 ? 'On a full team' : `On a team of ${size}, looking for ${room}`),
 } as const
 
 /** Why someone fits you, in words. The score behind the order is never shown. */
@@ -204,16 +210,15 @@ export const FIT = {
 export const PERSON = {
   close: 'Close',
   fit: 'Why you’d fit',
-  goal: 'Going',
+  goal: 'Why they’re going',
   wants: 'Wants to build',
   idea: 'Their idea',
   brings: 'Brings',
   needs: 'Looking for',
-  room: (room: number, team: number) => (room === 0 ? 'Nobody else right now' : team > 1 ? `${room} more, for a team of ${team}` : people(room)),
-  contact: 'Reach them',
+  about: 'About me',
+  others: 'On a team with',
   discord: 'Discord',
-  note: 'Say why',
-  noteHint: 'Optional. They’ll see it with your card.',
+  note: 'Say why (optional)',
   notePlaceholder: 'I liked your lamp idea. I can do the backend.',
   ask: 'Ask to team up',
   asking: 'Asking…',
@@ -230,7 +235,9 @@ export const PERSON = {
 
 export const TEAM = {
   title: 'Your team',
-  room: (count: number) => (count === 0 ? 'Your team is full.' : count === 1 ? 'Room for 1 more.' : `Room for ${count} more.`),
+  /** Before a row of people, one for each place on the team. */
+  mark: 'Team:',
+  markText: (size: number, goal: number) => (goal > size ? `${size} of ${goal} people` : `${people(size)}, full`),
   leave: 'Leave the team',
   leaveText: 'The others get an email. Your card stays up, so people can still ask you.',
   leaveLast: 'There are only two of you, so this ends the team.',

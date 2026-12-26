@@ -1,18 +1,17 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useLoaderData, useSearchParams } from 'react-router'
+import { Link, useLoaderData } from 'react-router'
 import type { HomeData, HomeEvent, HomeHackathon, IncomingRequest } from '../../shared/home'
-import { PageIntro } from '../components/PageIntro'
 import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
 import { RSVP } from '../content/events'
-import { ASK, DASHBOARD, NIGHT, PROFILE_PATH, SIGNED_OUT } from '../content/studentHome'
+import { ASK, DASHBOARD, NIGHT, PROFILE_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
 import { dateParts, daysUntil, formatDay, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
-import { hackathonPath, listed, safeNext, signInHref, useAct, useFreshOnReturn } from './data'
-import { Avatar, Facts, GoalMark, Problem, Tick } from './parts'
-import { rememberSignedIn } from './signedIn'
+import { hackathonPath, listed, useAct, useFreshOnReturn } from './data'
+import { Avatar, Facts, Pace, Problem, TeamMark, Tick } from './parts'
+import { Shell } from './Shell'
 import styles from './student.module.css'
 
 /** How many of the hackathons ahead show before "Show all". */
@@ -22,40 +21,11 @@ function Section({ title, lede, children }: { title: string; lede?: string; chil
   return (
     <section className={styles.section}>
       <div className={styles.margin}>
-        <h2 className={ui.sectionTitle} data-fog-clear>{title}</h2>
+        <h2 className={ui.name}>{title}</h2>
         {lede && <p className={ui.small}>{lede}</p>}
       </div>
       <div>{children}</div>
     </section>
-  )
-}
-
-function SignedOut() {
-  const [params] = useSearchParams()
-  const error = params.get('error')
-  return (
-    <div className={ui.page}>
-      <PageIntro intro={{ path: '~/proto/home', title: SIGNED_OUT.title, lede: SIGNED_OUT.lede }} spread>
-        {error && <Problem>{SIGNED_OUT.errors[error] ?? SIGNED_OUT.errors.google}</Problem>}
-        <a className={ui.primary} href={signInHref(safeNext(params.get('next')))} data-fog-clear="box">
-          {SIGNED_OUT.cta}
-        </a>
-        <p className={ui.small} data-fog-clear>
-          {SIGNED_OUT.who} {SIGNED_OUT.privacy}{' '}
-          <Link className={ui.textLink} to="/privacy">
-            {SIGNED_OUT.privacyLink}
-          </Link>
-        </p>
-      </PageIntro>
-      <ul className={ui.rows} role="list">
-        {SIGNED_OUT.points.map((point) => (
-          <li key={point.title} className={styles.point}>
-            <h2 className={ui.name}>{point.title}</h2>
-            <p>{point.text}</p>
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }
 
@@ -67,12 +37,12 @@ function Ask({ request, act }: { request: IncomingRequest; act: Act }) {
   return (
     <li className={styles.person}>
       <Avatar name={from.name} photo={from.photo} />
-      <div className={styles.personText} data-fog-clear>
+      <div className={styles.personText}>
         <h3 className={ui.name}>{from.name}</h3>
         <p className={ui.small}>
           <Facts items={[ASK.wants(hackathon.name), from.year, from.major]} />
         </p>
-        {from.goal && <GoalMark goal={from.goal} />}
+        {from.goal && <Pace goal={from.goal} label />}
         {request.note && <p>“{request.note}”</p>}
       </div>
       <div className={styles.buttons}>
@@ -103,8 +73,8 @@ function HackathonRow({ item, act }: { item: HomeHackathon; act: Act }) {
   // The names come in the order they joined; the reader knows who they are.
   return (
     <li className={styles.hackathon}>
-      <p className={styles.when} data-fog-clear>{formatRange(hackathon.starts, hackathon.ends)}</p>
-      <div className={styles.personText} data-fog-clear>
+      <p className={styles.when}>{formatRange(hackathon.starts, hackathon.ends)}</p>
+      <div className={styles.personText}>
         <h3 className={ui.name}>
           <Link className={styles.rowLink} to={hackathonPath(hackathon)}>
             {hackathon.name}
@@ -114,12 +84,12 @@ function HackathonRow({ item, act }: { item: HomeHackathon; act: Act }) {
         <p className={ui.small}>
           <Facts items={[hackathon.location, deadline(hackathon), hackathon.travelCovered && CARD.travelCovered]} />
         </p>
-        {entry && <GoalMark goal={entry.goal} />}
+        {entry && <Pace goal={entry.goal} label />}
       </div>
-      <div className={styles.side} data-fog-clear>
+      <div className={styles.side}>
         {team ? (
           <>
-            <p className={styles.yours}>{DASHBOARD.teamOf(team.members.length, team.sizeGoal)}</p>
+            <TeamMark size={team.members.length} goal={team.sizeGoal} />
             <p className={ui.small}>{listed(team.members)}</p>
           </>
         ) : (
@@ -178,12 +148,12 @@ function Night({ event, plans, act }: { event: HomeEvent; plans: string[]; act: 
   const { month, day, weekdayLong } = dateParts(event.date)
   return (
     <li className={styles.hackathon}>
-      <p className={styles.when} data-fog-clear>
+      <p className={styles.when}>
         {weekdayLong}
         <br />
         {month} {day}
       </p>
-      <div className={styles.personText} data-fog-clear>
+      <div className={styles.personText}>
         <h3 className={ui.name}>
           {event.title}
           {event.placeholder && <SampleTag />}
@@ -193,7 +163,7 @@ function Night({ event, plans, act }: { event: HomeEvent; plans: string[]; act: 
         </p>
         {plans.length > 0 && <p className={styles.goal}>{DASHBOARD.prepFor(plans)}</p>}
       </div>
-      <div className={styles.side} data-fog-clear>
+      <div className={styles.side}>
         <GoButton event={event} act={act} />
       </div>
     </li>
@@ -208,7 +178,9 @@ function ledeFor({ me, requests, hackathons }: HomeData): string {
   return hackathons.length ? DASHBOARD.lede.pick : DASHBOARD.lede.none
 }
 
-function SignedIn({ data }: { data: HomeData }) {
+/** /home: what's on for you. */
+export function Dashboard() {
+  const data = useLoaderData<HomeData>()
   const { me, requests, hackathons, events } = data
   const act = useAct()
   const [all, setAll] = useState(false)
@@ -217,31 +189,19 @@ function SignedIn({ data }: { data: HomeData }) {
   const mine = hackathons.filter((item) => item.entry)
   const others = hackathons.filter((item) => !item.entry)
   const plansAt = (event: HomeEvent) => hackathons.filter((item) => item.prep?.id === event.id).map((item) => item.hackathon.name)
-  const signOut = () =>
-    act.act('sign-out', async () => {
-      await api('/auth/student-logout', { method: 'POST' })
-      rememberSignedIn(false)
-    })
-
   return (
-    <div className={ui.page} data-hue="iris">
-      <PageIntro intro={{ path: '~/proto/home', title: DASHBOARD.title(me.name.split(/\s+/)[0]), lede: ledeFor(data) }} spread>
-        <div className={styles.buttons}>
-          {me.ready ? (
-            <Link className={ui.textLink} to={PROFILE_PATH} data-fog-clear>
-              {DASHBOARD.profile}
-            </Link>
-          ) : (
-            <Link className={ui.primary} to={PROFILE_PATH} data-fog-clear="box">
-              {DASHBOARD.fillProfile}
-            </Link>
-          )}
-          <button type="button" className={styles.quiet} onClick={signOut} data-fog-clear>
-            {DASHBOARD.signOut}
-          </button>
-        </div>
-      </PageIntro>
-
+    <Shell
+      title={DASHBOARD.title(me.name.split(/\s+/)[0])}
+      lede={ledeFor(data)}
+      mine={mine.map((item) => item.hackathon)}
+      actions={
+        !me.ready && (
+          <Link className={ui.primary} to={PROFILE_PATH}>
+            {DASHBOARD.fillProfile}
+          </Link>
+        )
+      }
+    >
       <Problem>{act.error}</Problem>
 
       {requests.length > 0 && (
@@ -293,12 +253,6 @@ function SignedIn({ data }: { data: HomeData }) {
           {DASHBOARD.allNights}
         </Link>
       </Section>
-    </div>
+    </Shell>
   )
-}
-
-/** /home: what's on for you, or the way in when you're signed out. */
-export function Dashboard() {
-  const data = useLoaderData<HomeData | null>()
-  return data ? <SignedIn data={data} /> : <SignedOut />
 }

@@ -2,7 +2,7 @@
 
 import type { Person } from '../../shared/home'
 import type { Match } from '../../shared/match'
-import { DIRECTORY, FIT } from '../content/studentHome'
+import { FIT } from '../content/studentHome'
 import { listed } from './data'
 
 /** Why someone fits you, most telling first. */
@@ -15,5 +15,3 @@ export function reasonsFor(person: Person, match: Match | null): string[] {
     match.youBring.length > 0 && FIT.youBring(listed(match.youBring)),
   ].filter((reason) => reason !== false)
 }
-
-export const roomLine = ({ teamSize, room }: Person) => (teamSize > 1 ? DIRECTORY.teamRoom(teamSize, room) : DIRECTORY.room_(room))

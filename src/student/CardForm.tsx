@@ -4,12 +4,11 @@ import type { EntryInput, HackathonHomeData } from '../../shared/home'
 import { GOALS, MAX_TOPICS, PARTS, TOPICS } from '../../shared/match'
 import { Field, Form } from '../components/Form'
 import { inputClass } from '../components/formFields'
-import { PageIntro } from '../components/PageIntro'
-import ui from '../components/ui.module.css'
 import { CARD_FORM, GOAL_COPY } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { hackathonPath, profileThen, useAct } from './data'
 import { Choices, Confirm, Problem, Tick } from './parts'
+import { Shell } from './Shell'
 import styles from './student.module.css'
 
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
@@ -39,8 +38,7 @@ export function CardForm() {
   }
 
   return (
-    <div className={`${ui.page} ${ui.column}`}>
-      <PageIntro intro={{ path: '~/proto/home/card', title: CARD_FORM.title(hackathon.name), lede: CARD_FORM.lede }} crumb={{ label: hackathon.name, href: here }} />
+    <Shell title={CARD_FORM.title(hackathon.name)} lede={CARD_FORM.lede} hackathon={hackathon}>
       <Form submitLabel={CARD_FORM.save} pendingLabel={CARD_FORM.saving} onSubmit={save}>
         <Choices
           name="goal"
@@ -87,6 +85,6 @@ export function CardForm() {
           />
         </div>
       )}
-    </div>
+    </Shell>
   )
 }

@@ -3,8 +3,10 @@
 import { useId, useState, type ReactNode } from 'react'
 import { FieldIssue } from '../components/Form'
 import ui from '../components/ui.module.css'
-import { GOAL_COPY } from '../content/studentHome'
-import type { Goal } from '../../shared/match'
+import { DIRECTORY, GOAL_COPY, TEAM } from '../content/studentHome'
+import type { Person } from '../../shared/home'
+import { GOALS, type Goal } from '../../shared/match'
+import { CheckIcon, ClockIcon, FlameIcon, PersonIcon } from './icons'
 import styles from './student.module.css'
 
 const initials = (name: string) => {
@@ -13,21 +15,77 @@ const initials = (name: string) => {
 }
 
 /** Someone's Google photo if they show it, or their initials. The name is always beside it. */
-export function Avatar({ name, photo, large }: { name: string; photo: string | null; large?: boolean }) {
+export function Avatar({ name, photo }: { name: string; photo: string | null }) {
   const [gone, setGone] = useState<string | null>(null)
   return (
-    <span className={styles.avatar} data-large={large || undefined} aria-hidden="true">
+    <span className={styles.avatar} aria-hidden="true">
       {photo && gone !== photo ? <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setGone(photo)} /> : initials(name)}
     </span>
   )
 }
 
-/** How hard someone's going, in the palette's own scale: learning is its small end, winning its big one. */
-export function GoalMark({ goal }: { goal: Goal }) {
+/** How hard someone's going, as one to three flames. The colour is the palette's own scale: learning
+    is its small end, winning its big one. */
+export function Pace({ goal, label }: { goal: Goal; label?: boolean }) {
+  const { hue, short } = GOAL_COPY[goal]
+  const lit = GOALS.indexOf(goal) + 1
   return (
-    <span className={styles.goal} data-hue={GOAL_COPY[goal].hue}>
-      {GOAL_COPY[goal].short}
+    <span className={styles.pace} data-hue={hue} title={short}>
+      {GOALS.map((item, index) => (
+        <FlameIcon key={item} out={index >= lit} />
+      ))}
+      <span className={label ? undefined : ui.srOnly}>{short}</span>
     </span>
+  )
+}
+
+/** A team as people: one for each member, a hollow one for each place still open. */
+export function TeamMark({ size, goal }: { size: number; goal: number }) {
+  return (
+    <span className={styles.teamMark}>
+      {TEAM.mark}
+      <span aria-hidden="true">
+        {Array.from({ length: Math.max(size, goal) }, (_, index) => (
+          <PersonIcon key={index} hollow={index >= size} />
+        ))}
+      </span>
+      <span className={ui.srOnly}>{TEAM.markText(size, goal)}</span>
+    </span>
+  )
+}
+
+/**
+ * Where someone stands, in the corner of their picture: how many people they're after, or that
+ * you've asked them, they've asked you, or you're on a team. `long` says it in words too.
+ */
+export function Badge({ person, long }: { person: Person; long?: boolean }) {
+  const { state } = person.standing
+  const kind = state === 'teammate' || state === 'sent' || state === 'received' ? state : person.room > 0 ? 'open' : 'closed'
+  const words = kind === 'open' || kind === 'closed' ? DIRECTORY.badge.looking : DIRECTORY.badge[kind]
+  const icon = { teammate: <CheckIcon />, sent: <ClockIcon />, received: <PersonIcon />, open: <PersonIcon />, closed: <PersonIcon /> }[kind]
+  const counted = kind === 'open' || kind === 'closed'
+  return (
+    <span className={styles.badge} data-kind={kind}>
+      <span className={long || kind === 'received' ? undefined : ui.srOnly}>{words}</span>
+      {counted && person.room}
+      {icon}
+      {!counted && kind !== 'received' && !long && <PersonIcon />}
+    </span>
+  )
+}
+
+/** Someone's picture, square and whole width, or their initials on the colour of their goal. */
+export function Tile({ name, photo, goal, children }: { name: string; photo: string | null; goal: Goal; children?: ReactNode }) {
+  const [gone, setGone] = useState<string | null>(null)
+  return (
+    <div className={styles.tile} data-hue={GOAL_COPY[goal].hue}>
+      {photo && gone !== photo ? (
+        <img src={photo.replace(/=s\d+-c$/, '=s400-c')} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setGone(photo)} />
+      ) : (
+        <span aria-hidden="true">{initials(name)}</span>
+      )}
+      {children}
+    </div>
   )
 }
 
