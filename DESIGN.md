@@ -124,7 +124,7 @@ Plain, specific and spoken. Real days, places and names in place of adjectives. 
 The pages under `/home`, once someone's signed in, are a tool people come back to, so they have a frame of their own, laid out after Hack the North's hacker directory. They use the site's palette, type and buttons, and differ from the rest of the site in these ways:
 
 - **Type is a small fixed scale**, set on the frame: 30px for the page's title, 20px for a part of it, 16px to read, 14px for notes. It doesn't grow with the window.
-- **Fields are boxes** (`.box`): 44px high, a border and the panel's navy, the label above in 14px. Not the site's large answers on a line. No helper text under them: a limit or "optional" goes in the label.
+- **Fields are the site's, smaller** (`.box`): an answer on a line, 44px high and 16px, the label above in 14px. A long answer gets a box. No helper text under them: a limit or "optional" goes in the label.
 - **A sidebar, no top bar or footer** (`src/student/Shell.tsx`). It carries the logo, the hackathon's pages, your profile and sign out. At medium widths it shows icons only, and on a phone it lies along the top. The sign-in page, `/home/sign-in`, is one of the site's own pages and keeps the bar.
 - **People are a grid of square cards**, the one place lists of names aren't rows. A picture, or initials on the dark end of the goal's hue; a badge in its corner; then name, flames, year, major and topics.
 - **Badges:** sky with a number is how many people they're after, grey is none, amber is waiting for an answer, sun is yours (a teammate, or someone who asked you).
