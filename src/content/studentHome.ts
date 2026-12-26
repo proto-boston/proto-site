@@ -197,7 +197,7 @@ export const DIRECTORY = {
   major: 'Major',
   room: 'Still looking for people',
   sort: 'Order by',
-  sorts: { match: 'Best fit', year: 'Year', major: 'What they study', name: 'Name' } satisfies Record<Sort, string>,
+  sorts: { match: 'Best fit', year: 'Year', major: 'Major', name: 'Name' } satisfies Record<Sort, string>,
   noCard: 'Put up your card to ask people, and to see who fits you best.',
   makeCard: 'Make your card',
   hidden: 'Your card is hidden, so nobody new can find you.',

@@ -74,7 +74,7 @@
   box-shadow: 0 14px 32px rgb(var(--harbor-rgb) / 0.55);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: var(--lede-size);
+  font-size: var(--menu-size, var(--lede-size));
   transform-origin: top center;
 }
 

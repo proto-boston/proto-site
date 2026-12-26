@@ -277,6 +277,11 @@ li:has(.rowLink):hover .rowLink {
   scroll-margin-block: 80px;
 }
 
+/* A dropdown's list, at its field's size. */
+.menu {
+  --menu-size: 16px;
+}
+
 /* A long answer gets a box, so there's a place to write it. */
 textarea.box {
   display: block;
@@ -759,28 +764,12 @@ textarea.box:focus-visible {
   margin-top: 16px;
 }
 
+/* The same label over the same field as on the forms, as wide as the filters under it. */
 .sort {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.sortSelect {
-  min-width: 10em;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: var(--small-size);
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
   font-weight: 500;
-  text-align: start;
-  cursor: pointer;
-}
-
-.sortSelect:focus-visible {
-  outline: 2px solid var(--frost);
-  outline-offset: 2px;
 }
 
 .group {

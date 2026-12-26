@@ -308,7 +308,8 @@ export function Directory() {
               <Select
                 name="sort"
                 aria-labelledby="sort-label"
-                className={styles.sortSelect}
+                className={styles.box}
+                listClassName={styles.menu}
                 options={SORTS.filter((item) => item !== 'match' || entry).map((value) => ({ value, label: DIRECTORY.sorts[value] }))}
                 value={sort}
                 onChange={setSort}
