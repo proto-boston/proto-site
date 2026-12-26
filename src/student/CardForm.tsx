@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLoaderData, useNavigate } from 'react-router'
 import type { EntryInput, HackathonHomeData } from '../../shared/home'
-import { GOALS, LIMITS, PARTS } from '../../shared/match'
+import { DOMAINS, GOALS, LIMITS } from '../../shared/match'
 import { Form } from '../components/Form'
 import { CARD_FORM, GOAL_COPY } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
@@ -59,7 +59,7 @@ export function CardForm() {
             single
           />
         )}
-        <Choices name="needs" legend={CARD_FORM.needs} choices={plain(PARTS)} picked={needs} onPick={setNeeds} />
+        <Choices name="needs" legend={CARD_FORM.needs} choices={plain(DOMAINS)} picked={needs} onPick={setNeeds} />
         <LongAnswer label={CARD_FORM.wants} name="wants" max={LIMITS.wants} value={entry?.wants} />
         <Tick label={CARD_FORM.visible} on={visible} onChange={setVisible} />
       </Form>

@@ -36,12 +36,12 @@ export function ProfilePreview({ me }: { me: Student }) {
         </div>
         {words.bio || (words.icebreaker && words.answer) ? <Words person={words} /> : <p className={styles.blank}>{PROFILE.bio}</p>}
         <div className={styles.previewPart}>
-          <h3>{PERSON.skills}</h3>
+          <h3>{PERSON.brings}</h3>
           {me.brings.length > 0 ? <Tags items={me.brings} /> : <p className={styles.blank}>{PROFILE.brings}</p>}
         </div>
         {skills.length > 0 && (
           <div className={styles.previewPart}>
-            <h3>{PERSON.best}</h3>
+            <h3>{PERSON.skills}</h3>
             <SkillList items={skills} />
           </div>
         )}
