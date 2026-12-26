@@ -21,7 +21,7 @@ test('a match says why: shared topics, what they bring you, what you bring them'
   assert.equal(matchOf(seeker(), seeker({ brings: ['Design', 'Hardware'], needs: ['Backend'] })).score, 100)
 })
 
-const listed = (name: string, over: Partial<Listed> = {}): Listed => ({ name, year: 'First year', major: 'Physics', bio: '', building: '', skills: [], goal: 'learn', topics: ['AI'], brings: ['Design'], room: 2, ...over })
+const listed = (name: string, over: Partial<Listed> = {}): Listed => ({ name, year: 'First year', major: 'Physics', bio: '', building: '', skills: [], goal: 'learn', topics: ['AI'], brings: ['Design'], needs: [], teammates: [], room: 2, ...over })
 const people = [
   listed('Ana'),
   listed('Ben', { goal: 'win', topics: ['Games'], year: 'Third year', major: 'Economics' }),
@@ -34,6 +34,9 @@ test('filters narrow together, and picks inside one widen it', () => {
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, topic: ['Games', 'Hardware'] })), ['Ben', 'Cy'])
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, goal: ['win'], room: true })), ['Ben'])
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'econ games' })), ['Ben'])
+  assert.deepEqual(names(applyFilters([listed('Ana', { needs: ['Hardware'] }), listed('Ben', { teammates: ['Dee Park'] })], { ...NO_FILTERS, needs: ['Hardware'] })), ['Ana'])
+  // Someone is found by who's already on their team, too.
+  assert.deepEqual(names(applyFilters([listed('Ana'), listed('Ben', { teammates: ['Dee Park'] })], { ...NO_FILTERS, q: 'dee' })), ['Ben'])
   // A year is found by either name for it.
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'sophomore' })), ['Cy'])
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'second year' })), ['Cy'])

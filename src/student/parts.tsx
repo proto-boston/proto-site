@@ -24,16 +24,25 @@ export function Avatar({ name, photo }: { name: string; photo: string | null }) 
   )
 }
 
+const Flames = ({ goal }: { goal: Goal }) => GOALS.map((item, index) => <FlameIcon key={item} out={index > GOALS.indexOf(goal)} />)
+
+/** A pace to pick in the filters: its name, with its flames at the edge. */
+export const PaceChoice = ({ goal }: { goal: Goal }) => (
+  <>
+    {GOAL_COPY[goal].label}
+    <span className={styles.pace} data-hue={GOAL_COPY[goal].hue} aria-hidden="true">
+      <Flames goal={goal} />
+    </span>
+  </>
+)
+
 /** How hard someone's going, as one to three flames. The colour is the palette's own scale: learning
     is its small end, winning its big one. */
 export function Pace({ goal, label }: { goal: Goal; label?: boolean }) {
   const { hue, short } = GOAL_COPY[goal]
-  const lit = GOALS.indexOf(goal) + 1
   return (
     <span className={styles.pace} data-hue={hue} title={short}>
-      {GOALS.map((item, index) => (
-        <FlameIcon key={item} out={index >= lit} />
-      ))}
+      <Flames goal={goal} />
       <span className={label ? undefined : ui.srOnly}>{short}</span>
     </span>
   )
@@ -197,7 +206,7 @@ export function LongAnswer({ label, name, max, value = '' }: { label: string; na
 }
 
 /** One thing that's on or off. */
-export function Tick({ label, on, onChange, disabled }: { label: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+export function Tick({ label, on, onChange, disabled }: { label: ReactNode; on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   return (
     <label className={styles.tick}>
       <input type="checkbox" checked={on} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />

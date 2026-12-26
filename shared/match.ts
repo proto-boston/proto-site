@@ -90,6 +90,10 @@ export interface Listed {
   goal: Goal
   topics: readonly string[]
   brings: readonly string[]
+  /** Who they'd like on their team, by part. */
+  needs: readonly string[]
+  /** The names of the people already on it. */
+  teammates: readonly string[]
   /** How many more people they, or their team, have room for. */
   room: number
 }
@@ -99,23 +103,25 @@ export interface Filters {
   goal: string[]
   topic: string[]
   brings: string[]
+  needs: string[]
   year: string[]
   major: string[]
   /** Only people who still have room on their team. */
   room: boolean
 }
 
-export const NO_FILTERS: Filters = { q: '', goal: [], topic: [], brings: [], year: [], major: [], room: false }
+export const NO_FILTERS: Filters = { q: '', goal: [], topic: [], brings: [], needs: [], year: [], major: [], room: false }
 export type FilterKey = keyof Filters
 
 const TESTS: Record<FilterKey, (person: Listed, filters: Filters) => boolean> = {
   q: (person, { q }) => {
-    const text = [person.name, person.major, person.year, yearName(person.year), person.bio, person.building, ...person.skills, ...person.topics, ...person.brings].join(' ').toLowerCase()
+    const text = [person.name, person.major, person.year, yearName(person.year), person.bio, person.building, ...person.skills, ...person.topics, ...person.brings, ...person.teammates].join(' ').toLowerCase()
     return q.toLowerCase().split(/\s+/).every((word) => text.includes(word))
   },
   goal: (person, { goal }) => goal.length === 0 || goal.includes(person.goal),
   topic: (person, { topic }) => topic.length === 0 || topic.some((item) => person.topics.includes(item)),
   brings: (person, { brings }) => brings.length === 0 || brings.some((item) => person.brings.includes(item)),
+  needs: (person, { needs }) => needs.length === 0 || needs.some((item) => person.needs.includes(item)),
   year: (person, { year }) => year.length === 0 || year.includes(person.year),
   major: (person, { major }) => major.length === 0 || major.includes(person.major),
   room: (person, { room }) => !room || person.room > 0,
