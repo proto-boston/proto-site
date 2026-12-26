@@ -2,14 +2,14 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useLoaderData, useNavigate, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HomeData, Student, StudentProfileInput } from '../../shared/home'
-import { MAX_BRINGS, MAX_SKILLS, PARTS, PROMPTS, yearName, type Prompt } from '../../shared/match'
+import { LIMITS, MAX_BRINGS, MAX_SKILLS, PARTS, PROMPTS, yearName, type Prompt } from '../../shared/match'
 import { Field, Form } from '../components/Form'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { HOME_PATH, PROFILE, PROMPT_COPY } from '../content/studentHome'
 import { api } from '../lib/api'
 import { safeNext, useAct } from './data'
-import { Choices, Confirm, Problem } from './parts'
+import { Choices, Confirm, Count, LongAnswer, Problem } from './parts'
 import { PhotoField } from './PhotoField'
 import { ProfilePreview } from './ProfilePreview'
 import { rememberSignedIn } from './signedIn'
@@ -41,6 +41,7 @@ export function Profile() {
   const [showPhoto, setShowPhoto] = useState(me.showPhoto)
   // What's been typed since the page opened, by field; the form itself keeps the fields.
   const [typed, setTyped] = useState<Record<string, string>>({})
+  const skillId = useId()
   const { act, busy, error } = useAct()
 
   const now = (field: 'name' | 'major' | 'pronouns' | 'bio' | 'answer' | 'discord' | 'linkedin' | 'github') => typed[field] ?? me[field]
@@ -109,18 +110,12 @@ export function Profile() {
               </Field>
             </Part>
             <Part title={PROFILE.words}>
-              <Field label={PROFILE.bio} wide>
-                <textarea className={styles.box} name="bio" rows={2} maxLength={240} defaultValue={me.bio} />
-              </Field>
+              <LongAnswer label={PROFILE.bio} name="bio" max={LIMITS.bio} value={me.bio} />
               <Field label={PROFILE.icebreaker} wide>
                 <Select className={styles.box} listClassName={styles.menu} name="icebreaker" options={PROMPTS.map((value) => ({ value, label: PROMPT_COPY[value] }))} placeholder={PROFILE.icebreakerPlaceholder} value={icebreaker} onChange={setIcebreaker} />
               </Field>
               {/* Nothing to answer until there's a line to finish. */}
-              {icebreaker && (
-                <Field label={PROFILE.answer} wide>
-                  <textarea className={styles.box} name="answer" rows={2} maxLength={240} defaultValue={now('answer')} />
-                </Field>
-              )}
+              {icebreaker && <LongAnswer label={PROFILE.answer} name="answer" max={LIMITS.answer} value={now('answer')} />}
             </Part>
             <Part title={PROFILE.strengths}>
               <fieldset className={styles.choices}>
@@ -128,7 +123,8 @@ export function Profile() {
                 <ol className={styles.skills}>
                   {SKILLS.map((index) => (
                     <li key={index}>
-                      <input className={styles.box} name={`skill-${index}`} aria-label={PROFILE.skill(index + 1)} defaultValue={me.skills[index]} maxLength={50} />
+                      <input className={styles.box} name={`skill-${index}`} aria-label={PROFILE.skill(index + 1)} aria-describedby={`${skillId}-${index}`} defaultValue={me.skills[index]} maxLength={LIMITS.skill} />
+                      <Count id={`${skillId}-${index}`} length={draft.skills[index].length} max={LIMITS.skill} />
                     </li>
                   ))}
                 </ol>

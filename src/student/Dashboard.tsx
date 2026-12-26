@@ -44,7 +44,7 @@ function Ask({ request, act }: { request: IncomingRequest; act: Act }) {
           <Facts items={[ASK.wants(hackathon.name), yearName(from.year), from.major]} />
         </p>
         {from.goal && <Pace goal={from.goal} label />}
-        {request.note && <p>“{request.note}”</p>}
+        {request.note && <p className={styles.said}>“{request.note}”</p>}
       </div>
       <div className={styles.buttons}>
         <button type="button" className={ui.secondary} disabled={act.busy !== null} onClick={() => answer('accept')}>

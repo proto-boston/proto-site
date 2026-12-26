@@ -145,6 +145,17 @@ export function filterToDrop(people: readonly Listed[], filters: Filters): { key
   return best
 }
 
+/** The most characters each answer takes. The forms count towards them and the server holds to them. */
+export const LIMITS = { bio: 240, answer: 240, skill: 50, why: 160, wants: 160, building: 240, note: 240 } as const
+
+/** A long answer as it's kept and shown: its line breaks stay, with at most one blank line in a row. */
+export const paragraphs = (text: string) =>
+  text
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\S\n]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
 /** The years as students say them. What's saved stays the site's own list (YEARS), which the join form,
     the grants and the portal share. */
 const YEAR_NAMES: Partial<Record<string, string>> = {

@@ -1,9 +1,9 @@
 // Small pieces the student home's pages share.
 
-import { useState, type ReactNode } from 'react'
-import { FieldIssue } from '../components/Form'
+import { useId, useState, type ReactNode } from 'react'
+import { Field, FieldIssue } from '../components/Form'
 import ui from '../components/ui.module.css'
-import { DIRECTORY, GOAL_COPY, TEAM } from '../content/studentHome'
+import { COUNT, DIRECTORY, GOAL_COPY, TEAM } from '../content/studentHome'
 import type { Person } from '../../shared/home'
 import { GOALS, type Goal } from '../../shared/match'
 import { CheckIcon, ClockIcon, FlameIcon, PersonIcon } from './icons'
@@ -167,6 +167,32 @@ export function Choices({
         </fieldset>
       )}
     </FieldIssue>
+  )
+}
+
+/** How much of an answer's room is used, beside it. Amber once there's little left. */
+export function Count({ id, length, max }: { id: string; length: number; max: number }) {
+  return (
+    <span id={id} className={styles.count} data-near={length >= max * 0.9 || undefined}>
+      <span aria-hidden="true">
+        {length}/{max}
+      </span>
+      <span className={ui.srOnly}>{COUNT(length, max)}</span>
+    </span>
+  )
+}
+
+/** A field for a few lines, with its count level with its label. */
+export function LongAnswer({ label, name, max, value = '' }: { label: string; name: string; max: number; value?: string }) {
+  const id = useId()
+  const [length, setLength] = useState(value.length)
+  return (
+    <div className={styles.counted}>
+      <Field label={label} wide>
+        <textarea className={styles.box} name={name} rows={2} maxLength={max} defaultValue={value} aria-describedby={id} onInput={(event) => setLength(event.currentTarget.value.length)} />
+      </Field>
+      <Count id={id} length={length} max={max} />
+    </div>
   )
 }
 

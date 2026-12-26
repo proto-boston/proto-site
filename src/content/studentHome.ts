@@ -101,6 +101,9 @@ export const ASK = {
   see: 'See their card',
 } as const
 
+/** What a screen reader says for a field's count. */
+export const COUNT = (length: number, max: number) => `${length} of ${max} characters used`
+
 export const PROFILE = {
   title: 'Your Profile',
   preview: 'How Others See You',
