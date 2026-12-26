@@ -157,6 +157,28 @@ li:has(.rowLink):hover .rowLink {
   object-fit: cover;
 }
 
+.photo {
+  display: grid;
+  gap: 8px;
+}
+
+.photo p {
+  margin: 0;
+}
+
+.photoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+}
+
+.photoRow .avatar {
+  width: 96px;
+  height: 96px;
+  font-size: 32px;
+}
+
 /* Who would help most, under how many. */
 .needs {
   display: block;

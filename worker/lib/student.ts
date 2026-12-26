@@ -7,6 +7,7 @@ import type { AppEnv } from '../types'
 import { randomToken, sha256 } from './crypto'
 import { ApiError } from './http'
 import { isAllowed, isLocalDev, sqliteTime } from './session'
+import { PHOTO_SQL } from './studentPhotos'
 import { listOf } from './teams'
 
 // The student home's session. It works like the portal's (lib/session.ts): a random token in an
@@ -65,6 +66,7 @@ interface StudentRow {
   id: number
   email: string
   avatar_url: string | null
+  uploaded: number
   show_photo: number
   name: string
   year: string
@@ -85,7 +87,7 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, COOKIE)
   const row = token
     ? await c.env.DB.prepare(
-        `SELECT s.id, s.email, s.avatar_url, s.show_photo, s.name, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github
+        `SELECT s.id, s.email, ${PHOTO_SQL}, EXISTS (SELECT 1 FROM student_photos p WHERE p.student_id = s.id) AS uploaded, s.show_photo, s.name, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github
          FROM student_sessions x JOIN students s ON s.id = x.student_id
          WHERE x.token_hash = ? AND x.expires_at > datetime('now')`,
       )
@@ -100,6 +102,7 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
     email: row.email,
     name: row.name,
     avatarUrl: row.avatar_url,
+    uploadedPhoto: row.uploaded === 1,
     showPhoto: row.show_photo === 1,
     year: row.year,
     major: row.major,
