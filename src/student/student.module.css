@@ -1164,9 +1164,8 @@ textarea.box:focus-visible {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 28px;
-  width: 100%;
-  max-width: 1560px;
-  padding: 0 var(--edge-in) 80px;
+  /* What's on the page stops widening at 1560px; the street behind its head runs to the edge. */
+  padding: 0 max(var(--edge-in), calc(100% - 1560px + var(--edge-in))) 80px var(--edge-in);
 }
 
 .skyline {
