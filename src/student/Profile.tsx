@@ -9,6 +9,7 @@ import ui from '../components/ui.module.css'
 import { HOME_PATH, PROFILE, PROMPT_COPY } from '../content/studentHome'
 import { api } from '../lib/api'
 import { safeNext, useAct } from './data'
+import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
 import { Choices, Confirm, Count, LongAnswer, Problem } from './parts'
 import { PhotoField } from './PhotoField'
 import { ProfilePreview } from './ProfilePreview'
@@ -139,15 +140,24 @@ export function Profile() {
               />
             </Part>
             <Part title={PROFILE.contacts}>
-              <Field label={PROFILE.discord}>
-                <input className={styles.box} name="discord" defaultValue={me.discord} maxLength={40} autoCapitalize="none" spellCheck={false} />
-              </Field>
-              <Field label={PROFILE.github}>
-                <input className={styles.box} name="github" defaultValue={me.github} maxLength={200} inputMode="url" autoCapitalize="none" spellCheck={false} />
-              </Field>
-              <Field label={PROFILE.linkedin} wide>
-                <input className={styles.box} name="linkedin" defaultValue={me.linkedin} maxLength={200} inputMode="url" autoCapitalize="none" spellCheck={false} />
-              </Field>
+              <div className={styles.reach}>
+                <DiscordIcon />
+                <Field label={PROFILE.discord}>
+                  <input className={styles.box} name="discord" defaultValue={me.discord} maxLength={40} autoCapitalize="none" spellCheck={false} />
+                </Field>
+              </div>
+              <div className={styles.reach}>
+                <GitHubIcon />
+                <Field label={PROFILE.github}>
+                  <input className={styles.box} name="github" defaultValue={me.github} maxLength={200} inputMode="url" autoCapitalize="none" spellCheck={false} />
+                </Field>
+              </div>
+              <div className={styles.reach}>
+                <LinkedInIcon />
+                <Field label={PROFILE.linkedin}>
+                  <input className={styles.box} name="linkedin" defaultValue={me.linkedin} maxLength={200} inputMode="url" autoCapitalize="none" spellCheck={false} />
+                </Field>
+              </div>
             </Part>
           </Form>
         </div>
