@@ -20,7 +20,7 @@ INSERT INTO students (email, google_sub, name, year, major, bio, brings, pronoun
 -- MakeMIT is the one with a full directory; two of them are going to Bitcamp as well.
 WITH x (hackathon, email, goal, topics, needs, building, looking, applied, why, wants) AS (VALUES
   ('MakeMIT', 'maya@bu.edu', 'win', '["Hardware","AI","Health"]', '["AI Architecture","Design"]', 'A cane that feels the curb before you do.', 3, 1, 'I want to finish something with a real circuit in it, and win with it.', 'Someone who’ll still be awake at 4 AM and tells me when an idea is bad.'),
-  ('MakeMIT', 'theo@bu.edu', 'compete', '["Hardware","Climate"]', '["Hardware","Backend"]', '', 3, 0, 'Good people, one good demo, and a track prize if we earn it.', ''),
+  ('MakeMIT', 'theo@bu.edu', 'compete', '["Hardware","Climate"]', '["Hardware","Backend"]', '', 3, 0, 'Good people, an odd idea, and one demo that works.', ''),
   ('MakeMIT', 'priya@bu.edu', 'learn', '["AI","Health","Education"]', '[]', '', 3, 0, 'To see what a hackathon is like and finish one small thing.', 'People who don’t mind questions.'),
   ('MakeMIT', 'sam@bu.edu', 'win', '["Software","AI","Hardware"]', '["Hardware","Design"]', '', 2, 1, 'Two finals, no win yet. This is the one.', 'People who start early and cut features late.'),
   ('MakeMIT', 'lucia@bu.edu', 'compete', '["Health","Education","Music and art"]', '["Hardware","Backend"]', 'Something you can hold that isn’t a phone.', 2, 1, 'I’ve only designed for screens. I want to try something you can hold.', 'A hardware person with opinions about buttons.'),

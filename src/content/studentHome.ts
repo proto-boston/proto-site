@@ -37,7 +37,7 @@ export const SIGNED_OUT = {
   privacyLink: 'How we handle it',
   points: [
     { title: 'What’s Coming Up', text: 'Every hackathon on our list, the Thursday night we plan it, and who’s sponsoring.' },
-    { title: 'Who’s Going', text: 'Say if you’re there to learn, to place or to win, and what you want to build. We put the people who fit you first.' },
+    { title: 'Who’s Going', text: 'Say if you’re there to learn, to experiment or to win, and what you want to build. We put the people who fit you first.' },
     { title: 'Your Team', text: 'Ask someone. If they say yes, you’re a team, and you can see how to reach each other.' },
   ],
   errors: {
@@ -59,7 +59,7 @@ export interface GoalCopy {
 
 export const GOAL_COPY: Record<Goal, GoalCopy> = {
   learn: { label: 'To learn', short: 'Here to learn', text: 'Try something new, finish something small, sleep some.', hue: 'sky' },
-  compete: { label: 'To place', short: 'Here to place', text: 'Build something good and take a real shot at a track prize.', hue: 'iris' },
+  compete: { label: 'To experiment', short: 'Here to experiment', text: 'Take an odd idea and see how far it gets by Sunday.', hue: 'iris' },
   win: { label: 'All in to win', short: 'All in to win', text: 'Plan it beforehand, work through the night, go for the top prize.', hue: 'rose' },
 }
 
@@ -226,7 +226,7 @@ export const DIRECTORY = {
 
 /** Why someone fits you, in words. The score behind the order is never shown. */
 export const FIT = {
-  goal: { learn: 'You’re both going to learn', compete: 'You’re both going to place', win: 'You’re both all in' } satisfies Record<Goal, string>,
+  goal: { learn: 'You’re both going to learn', compete: 'You’re both going to experiment', win: 'You’re both all in' } satisfies Record<Goal, string>,
   topics: (topics: string) => `You both want to build ${topics}`,
   theyBring: (parts: string) => `They bring ${parts}, which you’re after`,
   youBring: (parts: string) => `They’re after ${parts}, which you bring`,
