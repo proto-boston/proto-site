@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { studentProfileInput } from '../../shared/home.ts'
 import { applyFilters, filterToDrop, matchOf, nextStep, NO_FILTERS, prepNightFor, sortPeople, sponsorOf, type Listed, type Seeker } from '../../shared/match.ts'
 
 const seeker = (over: Partial<Seeker> = {}): Seeker => ({ goal: 'win', topics: ['AI', 'Hardware'], brings: ['Backend'], needs: ['Design', 'Hardware'], ...over })
@@ -20,7 +21,7 @@ test('a match says why: shared topics, what they bring you, what you bring them'
   assert.equal(matchOf(seeker(), seeker({ brings: ['Design', 'Hardware'], needs: ['Backend'] })).score, 100)
 })
 
-const listed = (name: string, over: Partial<Listed> = {}): Listed => ({ name, year: 'First year', major: 'Physics', bio: '', building: '', goal: 'learn', topics: ['AI'], brings: ['Design'], room: 2, ...over })
+const listed = (name: string, over: Partial<Listed> = {}): Listed => ({ name, year: 'First year', major: 'Physics', bio: '', building: '', skills: [], goal: 'learn', topics: ['AI'], brings: ['Design'], room: 2, ...over })
 const people = [
   listed('Ana'),
   listed('Ben', { goal: 'win', topics: ['Games'], year: 'Third year', major: 'Economics' }),
@@ -60,6 +61,18 @@ test('the prep night is the one that names the hackathon, else the last night in
   assert.equal(prepNightFor(make, events)?.date, '2027-02-18')
   assert.equal(prepNightFor(make, [...events, night('Prep night', 'MakeMIT prep night', '2027-02-09')])?.date, '2027-02-09')
   assert.equal(prepNightFor({ name: 'Bitcamp', starts: '2027-04-09' }, events), null)
+})
+
+test('search reads the skills people typed', () => {
+  const people = [listed('Ana', { skills: ['Soldering'] }), listed('Ben')]
+  assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'solder' })), ['Ana'])
+})
+
+test('a profile drops skills left empty or said twice, and takes three at most', () => {
+  const profile = { name: 'Ana', year: 'First year', major: 'Physics', pronouns: '', prompt: 'night', bio: '', brings: ['Design'], discord: '', linkedin: '', github: '', showPhoto: true }
+  assert.deepEqual(studentProfileInput.parse({ ...profile, skills: ['', ' CAD ', 'CAD'] }).skills, ['CAD'])
+  assert.equal(studentProfileInput.safeParse({ ...profile, skills: ['a', 'b', 'c', 'd'] }).success, false)
+  assert.equal(studentProfileInput.safeParse({ ...profile, skills: [], prompt: 'else' }).success, false)
 })
 
 test('a sponsor line splits at its first colon', () => {

@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { STUDENT_DOMAINS } from '../../shared/constants'
 import type { Student } from '../../shared/home'
+import type { Prompt } from '../../shared/match'
 import type { AppEnv } from '../types'
 import { randomToken, sha256 } from './crypto'
 import { ApiError } from './http'
@@ -68,7 +69,10 @@ interface StudentRow {
   name: string
   year: string
   major: string
+  pronouns: string
+  prompt: Prompt
   bio: string
+  skills: string
   brings: string
   discord: string
   linkedin: string
@@ -80,7 +84,7 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, COOKIE)
   const row = token
     ? await c.env.DB.prepare(
-        `SELECT s.id, s.email, s.avatar_url, s.show_photo, s.name, s.year, s.major, s.bio, s.brings, s.discord, s.linkedin, s.github
+        `SELECT s.id, s.email, s.avatar_url, s.show_photo, s.name, s.year, s.major, s.pronouns, s.prompt, s.bio, s.skills, s.brings, s.discord, s.linkedin, s.github
          FROM student_sessions x JOIN students s ON s.id = x.student_id
          WHERE x.token_hash = ? AND x.expires_at > datetime('now')`,
       )
@@ -98,7 +102,10 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
     showPhoto: row.show_photo === 1,
     year: row.year,
     major: row.major,
+    pronouns: row.pronouns,
+    prompt: row.prompt,
     bio: row.bio,
+    skills: listOf(row.skills),
     brings,
     discord: row.discord,
     linkedin: row.linkedin,

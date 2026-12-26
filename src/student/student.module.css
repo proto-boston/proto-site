@@ -242,10 +242,74 @@ li:has(.rowLink):hover .rowLink {
 }
 
 .legend {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   padding: 0;
-  color: var(--ink-soft);
   font-size: var(--small-size);
+  font-weight: 500;
+}
+
+/* A form here is ordinary fields in a column, not the site's large answers on a line. */
+.shell .form {
+  gap: 20px 24px;
+  max-width: 720px;
+}
+
+.form > div > label {
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.box {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  caret-color: var(--sun);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+  scroll-margin-block: 80px;
+}
+
+textarea.box {
+  display: block;
+  height: auto;
+  min-height: 96px;
+  padding-block: 10px;
+  field-sizing: content;
+  resize: vertical;
+}
+
+.box::placeholder {
+  color: var(--ink-dim);
+  opacity: 1;
+}
+
+.box:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  transition: background-color 99999s;
+}
+
+.box:hover {
+  border-color: var(--frost);
+}
+
+.box:is(:focus-visible, [aria-expanded='true']) {
+  outline: none;
+  border-color: var(--sun);
+  box-shadow: 0 0 0 1px var(--sun);
+}
+
+.box:is(:user-invalid, [aria-invalid='true']) {
+  border-color: var(--coral);
+}
+
+.dialog .box {
+  background: var(--harbor);
 }
 
 .chips {
@@ -301,8 +365,15 @@ li:has(.rowLink):hover .rowLink {
   grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
   gap: 4px 24px;
   align-items: baseline;
-  padding: 16px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--rule);
+}
+
+.option > span:first-of-type {
+  font-family: var(--font-ui);
+  font-size: var(--text-size);
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 .option:hover > span:nth-of-type(2) {
@@ -342,8 +413,12 @@ li:has(.rowLink):hover .rowLink {
 .formHead {
   grid-column: 1 / -1;
   display: grid;
-  gap: 12px;
-  margin-top: 24px;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.formHead p {
+  margin: 0;
 }
 
 /* ---- One hackathon ---- */
@@ -545,7 +620,7 @@ li:has(.rowLink):hover .rowLink {
   background: color-mix(in srgb, var(--hue) 20%, var(--harbor));
   color: var(--ink);
   font-family: var(--font-print);
-  font-size: var(--heading-size);
+  font-size: 40px;
 }
 
 .tile img {
@@ -838,7 +913,88 @@ li:has(.rowLink):hover .rowLink {
   padding: 16px 18px;
   border-radius: var(--radius-sm);
   background: rgb(var(--iris-rgb) / 0.14);
-  font-size: var(--lede-size);
+  overflow-wrap: anywhere;
+}
+
+.quote > :first-child {
+  color: var(--iris);
+  font-weight: 500;
+}
+
+/* What they're into, outlined in the same colour as their answer. */
+.sheet .tags li {
+  border-color: rgb(var(--iris-rgb) / 0.7);
+}
+
+.sideName {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Who they are, with their links held to the right however far that runs. */
+.dialogReach {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.iconLinks {
+  display: flex;
+  flex: none;
+  margin: -10px;
+}
+
+.iconLink {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  font-size: 20px;
+}
+
+.iconLink:hover {
+  color: var(--ink);
+}
+
+.iconLink:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: -4px;
+}
+
+.handle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--small-size);
+  overflow-wrap: anywhere;
+}
+
+.handle svg {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 18px;
+}
+
+/* Your own card, on its page. */
+/* The same size as in the directory's dialog. */
+.own .sheet {
+  max-width: 1080px;
+  font-size: var(--text-size);
+  padding: 0;
+}
+
+/* Words, then flames at the edge. */
+.dialogHead .pace > span {
+  order: -1;
+  margin-inline: 0 8px;
+}
+
+.skills input {
+  flex: 1;
+  min-width: 0;
 }
 
 .card {
@@ -911,7 +1067,14 @@ li:has(.rowLink):hover .rowLink {
 
 /* ---- The frame: a sidebar, then the page ---- */
 
+/* A tool is read up close, so its type is a small fixed scale, not the site's, which grows with the
+   window: 30 for the page, 20 for a part of it, 16 to read, 14 for what's said about something. */
 .shell {
+  --heading-size: 30px;
+  --name-size: 20px;
+  --lede-size: 16px;
+  --text-size: 16px;
+  --small-size: 14px;
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
   min-height: 100dvh;
@@ -1016,7 +1179,7 @@ li:has(.rowLink):hover .rowLink {
   top: 0;
   left: 0;
   width: 100%;
-  height: 224px;
+  height: 168px;
   image-rendering: pixelated;
   opacity: 0.6;
   -webkit-mask-image: linear-gradient(to right, transparent 12%, #000 62%);
@@ -1030,7 +1193,7 @@ li:has(.rowLink):hover .rowLink {
   align-items: center;
   justify-content: space-between;
   gap: 16px 32px;
-  min-height: 224px;
+  min-height: 168px;
 }
 
 .head > div:first-child {
@@ -1146,12 +1309,12 @@ li:has(.rowLink):hover .rowLink {
 
   /* The words cross the whole width here, so the street goes quieter under them. */
   .skyline {
-    height: 176px;
+    height: 148px;
     opacity: 0.3;
   }
 
   .head {
-    min-height: 176px;
+    min-height: 148px;
   }
 
   .head .buttons:not(:empty) {

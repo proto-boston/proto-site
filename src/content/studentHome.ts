@@ -1,7 +1,7 @@
 // Copy for the student home, everything under /home: signing in, the dashboard, a hackathon's
 // directory. The people, cards and teams are students' own (worker/routes/home.ts).
 
-import type { Goal, Sort } from '../../shared/match.ts'
+import type { Goal, Prompt, Sort } from '../../shared/match.ts'
 import type { Hue } from './types.ts'
 
 export const HOME_PATH = '/home'
@@ -107,18 +107,22 @@ export const PROFILE = {
   name: 'Name',
   year: 'Year',
   yearPlaceholder: 'Pick your year',
-  major: 'What you study',
-  majorHint: 'As you’d say it: Economics, Computer Engineering, undecided.',
+  major: 'Major',
+  pronouns: 'Pronouns (optional)',
+  prompt: 'Break the ice',
+  bio: 'Bio',
+  bioHint: 'Up to 240 characters. This goes at the top of your card.',
+  about: 'About you',
+  skills: 'What are you best at?',
+  skillsHint: 'Up to 3, in your own words.',
+  skill: (number: number) => `Skill ${number}`,
   brings: 'What you bring',
-  bringsHint: 'Pick up to 3. New to it all? Pick what you want to do on the team.',
-  bio: 'About you',
-  bioHint: 'Something you’ve made or want to make, and how you like to work.',
-  bioPlaceholder: 'I make small games, and I’d like to try hardware.',
+  bringsHint: 'Pick up to 3. People filter by these.',
   contacts: 'How to reach you',
   contactsText: 'Optional. Students who sign in can see these on your card. Your email only shows to people on your team.',
   discord: 'Discord username',
-  linkedin: 'LinkedIn',
-  github: 'GitHub',
+  linkedin: 'LinkedIn link',
+  github: 'GitHub link',
   photo: 'Show my Google photo',
   photoHint: 'Otherwise your card has your initials.',
   save: 'Save profile',
@@ -127,6 +131,23 @@ export const PROFILE = {
   removeText: 'This takes down your profile, your cards, your asks and your place on any team, right away. It can’t be undone.',
   removeYes: 'Delete it all',
   removeNo: 'Keep it',
+} as const
+
+/** The line someone's bio finishes. */
+export const PROMPT_COPY: Record<Prompt, string> = {
+  about: 'About me',
+  night: 'At 3 AM at a hackathon, I’m…',
+  proud: 'The thing I’m proudest of making is…',
+  team: 'On a team, you can count on me to…',
+  whiteboard: 'Hand me a whiteboard marker and I’ll…',
+}
+
+/** Your own card, as others see it. */
+export const CARD = {
+  lede: 'This is how you look in the directory.',
+  hidden: 'Your card is hidden. Edit it to show it in the directory.',
+  edit: 'Edit card',
+  editProfile: 'Edit your profile',
 } as const
 
 export const HACKATHON = {
@@ -148,12 +169,12 @@ export const FACTS = {
 export const CARD_FORM = {
   title: (name: string) => `Your card for ${name}`,
   lede: 'This is what people see when they’re looking for a teammate. Change it whenever you like.',
-  goal: 'Why are you going?',
+  goal: 'Your pace for the weekend',
+  why: 'Why are you going? (optional)',
+  wants: 'What are you looking for in teammates?',
   topics: 'What do you want to build?',
   topicsHint: 'Pick up to 5.',
-  building: 'An idea, if you have one',
-  buildingHint: 'One or two lines. Leave it empty if you’re open.',
-  buildingPlaceholder: 'A lamp that knows when you should be asleep.',
+  building: 'An idea (optional)',
   looking: 'How many people are you looking for?',
   lookingNone: 'None',
   needs: 'Who would help most?',
@@ -183,7 +204,7 @@ export const DIRECTORY = {
   topic: 'Wants to build',
   brings: 'Brings',
   year: 'Year',
-  major: 'Studies',
+  major: 'Major',
   room: 'Still looking for people',
   sort: 'Order by',
   sorts: { match: 'Best fit', year: 'Year', major: 'What they study', name: 'Name' } satisfies Record<Sort, string>,
@@ -210,16 +231,15 @@ export const FIT = {
 export const PERSON = {
   close: 'Close',
   fit: 'Why you’d fit',
-  goal: 'Why they’re going',
-  wants: 'Wants to build',
-  idea: 'Their idea',
-  brings: 'Brings',
-  needs: 'Looking for',
-  about: 'About me',
-  others: 'On a team with',
+  skills: 'Skills',
+  brings: 'I bring',
+  interests: 'Interests',
+  why: 'Why I’m here',
+  idea: 'My idea',
+  looking: 'Looking for',
+  others: 'Other teammates',
   discord: 'Discord',
   note: 'Say why (optional)',
-  notePlaceholder: 'I liked your lamp idea. I can do the backend.',
   ask: 'Ask to team up',
   asking: 'Asking…',
   sent: 'You asked. If they say yes, you’re a team.',

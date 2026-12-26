@@ -75,6 +75,8 @@ interface EntryRow {
   topics: string
   needs: string
   building: string
+  why: string
+  wants: string
   looking: number
   visible: number
   applied: number
@@ -85,6 +87,8 @@ const toEntry = (row: EntryRow): Entry => ({
   topics: listOf(row.topics),
   needs: listOf(row.needs),
   building: row.building,
+  why: row.why,
+  wants: row.wants,
   looking: row.looking,
   visible: row.visible === 1,
   applied: row.applied === 1,
@@ -169,9 +173,24 @@ app.get('/api/home', async (c) => {
 app.put('/api/home/profile', async (c) => {
   const input = await readBody(c, studentProfileInput)
   await c.env.DB.prepare(
-    `UPDATE students SET name = ?, year = ?, major = ?, bio = ?, brings = ?, discord = ?, linkedin = ?, github = ?, show_photo = ?, updated_at = ${NOW} WHERE id = ?`,
+    `UPDATE students SET name = ?, year = ?, major = ?, pronouns = ?, prompt = ?, bio = ?, skills = ?, brings = ?, discord = ?, linkedin = ?, github = ?, show_photo = ?,
+       updated_at = ${NOW} WHERE id = ?`,
   )
-    .bind(input.name, input.year, input.major, input.bio, JSON.stringify(input.brings), input.discord, input.linkedin, input.github, input.showPhoto ? 1 : 0, c.var.student.id)
+    .bind(
+      input.name,
+      input.year,
+      input.major,
+      input.pronouns,
+      input.prompt,
+      input.bio,
+      JSON.stringify(input.skills),
+      JSON.stringify(input.brings),
+      input.discord,
+      input.linkedin,
+      input.github,
+      input.showPhoto ? 1 : 0,
+      c.var.student.id,
+    )
     .run()
   return c.body(null, 204)
 })
@@ -220,9 +239,9 @@ app.put('/api/home/hackathons/:id/entry', async (c) => {
   if (!c.var.student.ready) throw new ApiError(409, 'Fill in your profile first.')
   const input = await readBody(c, entryInput)
   await c.env.DB.prepare(
-    `INSERT INTO hackathon_entries (hackathon_id, student_id, goal, topics, needs, building, looking, visible) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO hackathon_entries (hackathon_id, student_id, goal, topics, needs, building, why, wants, looking, visible) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (hackathon_id, student_id) DO UPDATE SET goal = excluded.goal, topics = excluded.topics, needs = excluded.needs,
-       building = excluded.building, looking = excluded.looking, visible = excluded.visible, updated_at = ${NOW}`,
+       building = excluded.building, why = excluded.why, wants = excluded.wants, looking = excluded.looking, visible = excluded.visible, updated_at = ${NOW}`,
   )
     .bind(
       hackathon.id,
@@ -231,6 +250,8 @@ app.put('/api/home/hackathons/:id/entry', async (c) => {
       JSON.stringify(input.topics),
       JSON.stringify(input.needs),
       input.building,
+      input.why,
+      input.wants,
       Math.min(input.looking, hackathon.team_max - 1),
       input.visible ? 1 : 0,
     )
