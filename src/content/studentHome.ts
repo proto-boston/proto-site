@@ -205,12 +205,11 @@ export const DIRECTORY = {
   clear: 'Clear All Filters',
   goal: 'Weekend Pace',
   brings: 'Domain Experience',
-  needs: 'Looking For',
   year: 'Year',
   major: 'Major',
   room: 'Has Room',
   /** What a pick is called once it's on. */
-  tag: { brings: 'Experience', needs: 'Looking for', goal: 'Pace', year: 'Year', major: 'Major' },
+  tag: { brings: 'Experience', goal: 'Pace', year: 'Year', major: 'Major' },
   sort: 'Order By',
   sorts: { match: 'Best fit', year: 'Year', major: 'Major', name: 'Name' } satisfies Record<Sort, string>,
   noCard: 'Put up your card to ask people, and to see who fits you best.',
@@ -220,7 +219,7 @@ export const DIRECTORY = {
   emptyMine: 'You’re the first. We’ll have more people as the hackathon gets closer.',
   noneTitle: 'Nobody Fits All of That',
   /** The one filter to drop, by what it filters. */
-  drop: { q: 'your search', goal: 'their pace', brings: 'their experience', needs: 'who they’re looking for', year: 'their year', major: 'what they study', room: 'having room' },
+  drop: { q: 'your search', goal: 'their pace', brings: 'their experience', year: 'their year', major: 'what they study', room: 'having room' },
   dropLine: (what: string, count: number) => `Without the filter on ${what}, there ${count === 1 ? 'is 1 person' : `are ${count} people`}.`,
   dropAction: 'Take it off',
 } as const

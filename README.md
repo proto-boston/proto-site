@@ -176,7 +176,7 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 **Asks and teams.** A team only comes from one person asking and the other saying yes (asking someone who already asked you counts as yes). One team per person per hackathon, up to 12 asks waiting, and a no stands for that hackathon. Only teammates see each other's email. The API can also keep a team's plan (name, idea, prizes, each person's part, to-dos) and each member's confirmation of it, but no page uses that yet. The rules are [`worker/lib/teams.ts`](worker/lib/teams.ts).
 
-**Matching.** The directory is ordered by [`shared/match.ts`](shared/match.ts): the same goal counts most, then whether each of you brings what the other wants, then the subjects you share. People see the reasons, never the score. Filters are goal, experience, who they're looking for, year, major, has room and a text search (any pick within a filter, every filter together), with sorting by match, year, major or name.
+**Matching.** The directory is ordered by [`shared/match.ts`](shared/match.ts): the same goal counts most, then whether each of you brings what the other wants, then the subjects you share. People see the reasons, never the score. Filters are goal, experience, year, major, has room and a text search (any pick within a filter, every filter together), with sorting by match, year, major or name.
 
 **Prep night.** `prepNightFor` picks a *Prep night* event whose title names the hackathon, or else the last prep or build night in the 8 days before it starts. In the portal, a hackathon's **Sponsors and prizes** (one `Sponsor: offer` line each, which teams pick from) and **Most people on a team** fill in the rest.
 
