@@ -79,7 +79,7 @@ export const PRIVACY: LegalDoc = {
             [{ strong: 'Event RSVPs.' }, ' Your name and an email address (any address works, not just BU). If you RSVP from the student home, we use the ones on your account.'],
             [
               { strong: 'The student home.' },
-              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address, Google account ID and profile picture address. On your profile you add your name, year, major, what you bring to a team and, if you want, your pronouns, a short bio, your skills, and your Discord, LinkedIn and GitHub. You can switch your Google photo off. If you’d already joined Proto, we fill in the year you gave then.',
+              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address, Google account ID and profile picture address. On your profile you add your name, year, major, what you bring to a team and, if you want, your pronouns, a short bio, an icebreaker, your skills, and your Discord, LinkedIn and GitHub. You can switch your Google photo off. If you’d already joined Proto, we fill in the year you gave then.',
             ],
             [
               { strong: 'Hackathon cards and teams.' },
@@ -129,7 +129,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             [
               { strong: 'Other students.' },
-              ' Anyone signed in to the student home can see your name, photo (unless you switched it off), year, major, pronouns, bio, skills, what you bring, your card and, if you gave them, your Discord, LinkedIn and GitHub, in that hackathon’s directory. They can also see how big your team is. If you hide your card, only your teammates and people with an open ask between you still see it. A note you send with an ask is for the person you asked.',
+              ' Anyone signed in to the student home can see your name, photo (unless you switched it off), year, major, pronouns, bio, icebreaker, skills, what you bring, your card and, if you gave them, your Discord, LinkedIn and GitHub, in that hackathon’s directory. They can also see how big your team is. If you hide your card, only your teammates and people with an open ask between you still see it. A note you send with an ask is for the person you asked.',
             ],
             [{ strong: 'Your teammates.' }, ' Once you’re on a team together, they can see your email address. Nobody else in the directory can.'],
             [

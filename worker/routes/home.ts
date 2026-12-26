@@ -173,7 +173,7 @@ app.get('/api/home', async (c) => {
 app.put('/api/home/profile', async (c) => {
   const input = await readBody(c, studentProfileInput)
   await c.env.DB.prepare(
-    `UPDATE students SET name = ?, year = ?, major = ?, pronouns = ?, prompt = ?, bio = ?, skills = ?, brings = ?, discord = ?, linkedin = ?, github = ?, show_photo = ?,
+    `UPDATE students SET name = ?, year = ?, major = ?, pronouns = ?, bio = ?, icebreaker = ?, answer = ?, skills = ?, brings = ?, discord = ?, linkedin = ?, github = ?, show_photo = ?,
        updated_at = ${NOW} WHERE id = ?`,
   )
     .bind(
@@ -181,8 +181,10 @@ app.put('/api/home/profile', async (c) => {
       input.year,
       input.major,
       input.pronouns,
-      input.prompt,
       input.bio,
+      // A line nobody finished isn't kept.
+      input.answer ? input.icebreaker : '',
+      input.icebreaker ? input.answer : '',
       JSON.stringify(input.skills),
       JSON.stringify(input.brings),
       input.discord,

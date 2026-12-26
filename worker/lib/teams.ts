@@ -352,8 +352,9 @@ interface PersonRow {
   year: string
   major: string
   pronouns: string
-  prompt: Prompt
   bio: string
+  icebreaker: Prompt | ''
+  answer: string
   skills: string
   brings: string
   discord: string
@@ -381,7 +382,7 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
   const [people, asks, mine] = await Promise.all([
     db
       .prepare(
-        `SELECT s.id, s.name, s.avatar_url, s.show_photo, s.year, s.major, s.pronouns, s.prompt, s.bio, s.skills, s.brings, s.discord, s.linkedin, s.github,
+        `SELECT s.id, s.name, s.avatar_url, s.show_photo, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github,
            e.goal, e.topics, e.needs, e.building, e.why, e.wants, e.looking, e.visible, t.id AS team_id, t.size_goal,
            (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size
          FROM hackathon_entries e JOIN students s ON s.id = e.student_id
@@ -422,7 +423,8 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
         year: row.year,
         major: row.major,
         pronouns: row.pronouns,
-        prompt: row.prompt,
+        icebreaker: row.icebreaker,
+        answer: row.answer,
         bio: row.bio,
         skills: listOf(row.skills),
         brings: listOf(row.brings),

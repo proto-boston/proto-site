@@ -69,10 +69,10 @@ test('search reads the skills people typed', () => {
 })
 
 test('a profile drops skills left empty or said twice, and takes three at most', () => {
-  const profile = { name: 'Ana', year: 'First year', major: 'Physics', pronouns: '', prompt: 'night', bio: '', brings: ['Design'], discord: '', linkedin: '', github: '', showPhoto: true }
+  const profile = { name: 'Ana', year: 'First year', major: 'Physics', pronouns: '', bio: '', icebreaker: '', answer: '', brings: ['Design'], discord: '', linkedin: '', github: '', showPhoto: true }
   assert.deepEqual(studentProfileInput.parse({ ...profile, skills: ['', ' CAD ', 'CAD'] }).skills, ['CAD'])
   assert.equal(studentProfileInput.safeParse({ ...profile, skills: ['a', 'b', 'c', 'd'] }).success, false)
-  assert.equal(studentProfileInput.safeParse({ ...profile, skills: [], prompt: 'else' }).success, false)
+  assert.equal(studentProfileInput.safeParse({ ...profile, skills: [], icebreaker: 'else' }).success, false)
 })
 
 test('a sponsor line splits at its first colon', () => {

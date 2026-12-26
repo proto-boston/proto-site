@@ -28,8 +28,8 @@ export type Topic = (typeof TOPICS)[number]
 export const PARTS = ['Frontend', 'Backend', 'AI and data', 'Hardware', 'Design', 'Pitch and business'] as const
 export type Part = (typeof PARTS)[number]
 
-/** How someone starts their bio: a line to finish, or just "About me". The words are in the pages' copy. */
-export const PROMPTS = ['about', 'night', 'proud', 'team', 'whiteboard'] as const
+/** Lines to finish, one of which someone can pick to go under their bio. The words are in the pages' copy. */
+export const PROMPTS = ['night', 'proud', 'team', 'whiteboard'] as const
 export type Prompt = (typeof PROMPTS)[number]
 
 export const MAX_TOPICS = 5

@@ -30,8 +30,9 @@ export const studentProfileInput = z.object({
   year: z.enum(YEARS, 'Pick one from the list.'),
   major: required(60),
   pronouns: line(30),
-  prompt: z.enum(PROMPTS, 'Pick one from the list.'),
   bio: line(240),
+  icebreaker: z.enum(['', ...PROMPTS], 'Pick one from the list.'),
+  answer: line(240),
   skills: z
     .array(line(50))
     .max(MAX_SKILLS, `Up to ${MAX_SKILLS}`)
@@ -82,9 +83,10 @@ export interface Student {
   year: string
   major: string
   pronouns: string
-  /** What their bio answers. */
-  prompt: Prompt
   bio: string
+  /** The line they picked to finish, if they did, and how they finished it. */
+  icebreaker: Prompt | ''
+  answer: string
   /** Up to three, in their own words. */
   skills: string[]
   brings: string[]
@@ -127,8 +129,9 @@ export interface Person {
   year: string
   major: string
   pronouns: string
-  prompt: Prompt
   bio: string
+  icebreaker: Prompt | ''
+  answer: string
   skills: string[]
   brings: string[]
   discord: string
