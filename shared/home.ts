@@ -4,7 +4,7 @@
 import { z } from 'zod'
 import type { Hackathon, ProtoEvent } from './api.ts'
 import { YEARS } from './constants.ts'
-import { GOALS, MAX_BRINGS, MAX_TOPICS, PARTS, TOPICS, type Goal } from './match.ts'
+import { GOALS, MAX_BRINGS, MAX_SKILLS, MAX_TOPICS, PARTS, PROMPTS, TOPICS, type Goal, type Prompt } from './match.ts'
 
 const line = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
 const required = (max: number) => line(max).min(1, 'Required')
@@ -29,7 +29,13 @@ export const studentProfileInput = z.object({
   name: required(60),
   year: z.enum(YEARS, 'Pick one from the list.'),
   major: required(60),
+  pronouns: line(30),
+  prompt: z.enum(PROMPTS, 'Pick one from the list.'),
   bio: line(240),
+  skills: z
+    .array(line(50))
+    .max(MAX_SKILLS, `Up to ${MAX_SKILLS}`)
+    .transform((skills) => unique(skills.filter(Boolean))),
   brings: z.array(z.enum(PARTS)).min(1, 'Pick at least one').max(MAX_BRINGS, `Pick up to ${MAX_BRINGS}`).transform(unique),
   discord: line(40),
   linkedin: linkTo('linkedin.com', 'Not a LinkedIn link'),
@@ -43,6 +49,8 @@ export const entryInput = z.object({
   topics: z.array(z.enum(TOPICS)).min(1, 'Pick at least one').max(MAX_TOPICS, `Pick up to ${MAX_TOPICS}`).transform(unique),
   needs: z.array(z.enum(PARTS)).transform(unique),
   building: line(240),
+  why: line(160),
+  wants: line(160),
   looking: z.number().int().min(0).max(9),
   visible: z.boolean(),
 })
@@ -73,7 +81,12 @@ export interface Student {
   showPhoto: boolean
   year: string
   major: string
+  pronouns: string
+  /** What their bio answers. */
+  prompt: Prompt
   bio: string
+  /** Up to three, in their own words. */
+  skills: string[]
   brings: string[]
   discord: string
   linkedin: string
@@ -87,6 +100,9 @@ export interface Entry {
   topics: string[]
   needs: string[]
   building: string
+  /** Why they're going, and who they'd like to go with, in their own words. */
+  why: string
+  wants: string
   looking: number
   visible: boolean
   applied: boolean
@@ -110,7 +126,10 @@ export interface Person {
   photo: string | null
   year: string
   major: string
+  pronouns: string
+  prompt: Prompt
   bio: string
+  skills: string[]
   brings: string[]
   discord: string
   linkedin: string
@@ -119,6 +138,8 @@ export interface Person {
   topics: string[]
   needs: string[]
   building: string
+  why: string
+  wants: string
   /** People on their team, them included; 1 without one. */
   teamSize: number
   /** The others on it by name, leaving out anyone whose card is hidden. */

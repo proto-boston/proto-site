@@ -123,9 +123,12 @@ Plain, specific and spoken. Real days, places and names in place of adjectives. 
 
 The pages under `/home`, once someone's signed in, are a tool people come back to, so they have a frame of their own, laid out after Hack the North's hacker directory. They use the site's palette, type and buttons, and differ from the rest of the site in these ways:
 
+- **Type is a small fixed scale**, set on the frame: 30px for the page's title, 20px for a part of it, 16px to read, 14px for notes. It doesn't grow with the window.
+- **Fields are boxes** (`.box`): 44px high, a border and the panel's navy, the label above in 14px. Not the site's large answers on a line.
 - **A sidebar, no top bar or footer** (`src/student/Shell.tsx`). It carries the logo, the hackathon's pages, your profile and sign out. At medium widths it shows icons only, and on a phone it lies along the top. The sign-in page, `/home/sign-in`, is one of the site's own pages and keeps the bar.
 - **People are a grid of square cards**, the one place lists of names aren't rows. A picture, or initials on the dark end of the goal's hue; a badge in its corner; then name, flames, year, major and topics.
 - **Badges:** sky with a number is how many people they're after, grey is none, amber is waiting for an answer, sun is yours (a teammate, or someone who asked you).
 - **Flames** say how hard someone's going, one to three, in the goal's hue: sky to learn, iris to place, rose to win.
+- **A profile** (`src/student/ProfileSheet.tsx`) opens with the line someone picked and how they finished it, on a tint of iris. Then their skills, numbered, in their own words; interests, outlined in iris; why they're here and who they're looking for. Beside it: picture, name and badge, pronouns and links. Your own card is the same sheet, with *Edit* under it.
 - **"Team:" and a row of people** is a team's size: filled for each member, hollow for each open place. Never "room for 2".
 - **The street** (`src/student/skyline.ts`) is the picture behind a page's head only. It fades out to the left, under the title, and everything below stands on plain harbor.

@@ -48,7 +48,7 @@ export const studentRoute: RouteObject = {
     {
       path: 'hackathons/:slug/card',
       loader: ({ request, params }) => loadHackathon(request, params.slug),
-      lazy: { Component: async () => (await import('./CardForm')).CardForm },
+      lazy: { Component: async () => (await import('./YourCard')).YourCard },
       ...page,
     },
   ],

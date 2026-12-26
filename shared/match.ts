@@ -28,7 +28,12 @@ export type Topic = (typeof TOPICS)[number]
 export const PARTS = ['Frontend', 'Backend', 'AI and data', 'Hardware', 'Design', 'Pitch and business'] as const
 export type Part = (typeof PARTS)[number]
 
+/** How someone starts their bio: a line to finish, or just "About me". The words are in the pages' copy. */
+export const PROMPTS = ['about', 'night', 'proud', 'team', 'whiteboard'] as const
+export type Prompt = (typeof PROMPTS)[number]
+
 export const MAX_TOPICS = 5
+export const MAX_SKILLS = 3
 export const MAX_BRINGS = 3
 
 /** The parts of a student's card that matching reads. */
@@ -80,6 +85,8 @@ export interface Listed {
   major: string
   bio: string
   building: string
+  /** In their own words. */
+  skills: readonly string[]
   goal: Goal
   topics: readonly string[]
   brings: readonly string[]
@@ -103,7 +110,7 @@ export type FilterKey = keyof Filters
 
 const TESTS: Record<FilterKey, (person: Listed, filters: Filters) => boolean> = {
   q: (person, { q }) => {
-    const text = [person.name, person.major, person.year, person.bio, person.building, ...person.topics, ...person.brings].join(' ').toLowerCase()
+    const text = [person.name, person.major, person.year, person.bio, person.building, ...person.skills, ...person.topics, ...person.brings].join(' ').toLowerCase()
     return q.toLowerCase().split(/\s+/).every((word) => text.includes(word))
   },
   goal: (person, { goal }) => goal.length === 0 || goal.includes(person.goal),

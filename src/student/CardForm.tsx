@@ -3,7 +3,6 @@ import { Navigate, useLoaderData, useNavigate } from 'react-router'
 import type { EntryInput, HackathonHomeData } from '../../shared/home'
 import { GOALS, MAX_TOPICS, PARTS, TOPICS } from '../../shared/match'
 import { Field, Form } from '../components/Form'
-import { inputClass } from '../components/formFields'
 import { CARD_FORM, GOAL_COPY } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { hackathonPath, profileThen, useAct } from './data'
@@ -13,7 +12,7 @@ import styles from './student.module.css'
 
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
 
-/** /home/hackathons/:name/card: what you want out of one hackathon, and who you want to go with. */
+/** The form for your card: what you want out of one hackathon, and who you want to go with. */
 export function CardForm() {
   const { me, hackathon, entry, team } = useLoaderData<HackathonHomeData>()
   const navigate = useNavigate()
@@ -32,14 +31,14 @@ export function CardForm() {
     // The choices can't use the browser's own "required", so say what's missing before the server does.
     const issues = { ...(goal.length ? {} : { goal: 'Pick one' }), ...(topics.length ? {} : { topics: 'Pick at least one' }) }
     if (Object.keys(issues).length) throw new ApiError(400, { error: 'Something’s missing above.', issues })
-    const body = { goal: goal[0], topics, needs, building: values.building, looking: Number(looking), visible } as EntryInput
+    const body = { goal: goal[0], topics, needs, building: values.building, why: values.why, wants: values.wants, looking: Number(looking), visible } as EntryInput
     await api(`/home/hackathons/${hackathon.id}/entry`, { method: 'PUT', body })
-    await navigate(here)
+    await navigate(entry ? `${here}/card` : here)
   }
 
   return (
     <Shell title={CARD_FORM.title(hackathon.name)} lede={CARD_FORM.lede} hackathon={hackathon}>
-      <Form submitLabel={CARD_FORM.save} pendingLabel={CARD_FORM.saving} onSubmit={save}>
+      <Form className={styles.form} submitLabel={CARD_FORM.save} pendingLabel={CARD_FORM.saving} onSubmit={save}>
         <Choices
           name="goal"
           legend={CARD_FORM.goal}
@@ -49,9 +48,12 @@ export function CardForm() {
           single
           stacked
         />
+        <Field label={CARD_FORM.why} wide>
+          <textarea className={styles.box} name="why" rows={2} maxLength={160} defaultValue={entry?.why} />
+        </Field>
         <Choices name="topics" legend={CARD_FORM.topics} hint={CARD_FORM.topicsHint} choices={plain(TOPICS)} picked={topics} onPick={setTopics} max={MAX_TOPICS} />
-        <Field label={CARD_FORM.building} hint={CARD_FORM.buildingHint} wide>
-          <textarea className={inputClass} name="building" rows={2} maxLength={240} defaultValue={entry?.building} placeholder={CARD_FORM.buildingPlaceholder} />
+        <Field label={CARD_FORM.building} wide>
+          <textarea className={styles.box} name="building" rows={2} maxLength={240} defaultValue={entry?.building} />
         </Field>
         {/* On a team, the room is the team's. */}
         {!team && (
@@ -65,6 +67,9 @@ export function CardForm() {
           />
         )}
         <Choices name="needs" legend={CARD_FORM.needs} hint={CARD_FORM.needsHint} choices={plain(PARTS)} picked={needs} onPick={setNeeds} />
+        <Field label={CARD_FORM.wants} wide>
+          <textarea className={styles.box} name="wants" rows={2} maxLength={160} defaultValue={entry?.wants} />
+        </Field>
         <Tick label={CARD_FORM.visible} hint={CARD_FORM.visibleHint} on={visible} onChange={setVisible} />
       </Form>
       {entry && !team && (

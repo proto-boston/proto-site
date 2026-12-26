@@ -5,7 +5,7 @@
 // Imports carry their .ts extension so `npm test` can load this file straight from Node.
 
 import type { Person, Standing, Team } from '../../shared/home.ts'
-import type { Goal } from '../../shared/match.ts'
+import type { Goal, Prompt } from '../../shared/match.ts'
 import { ApiError } from './http.ts'
 
 /** The most asks one person can have waiting at one hackathon, so nobody asks the whole room. */
@@ -351,7 +351,10 @@ interface PersonRow {
   show_photo: number
   year: string
   major: string
+  pronouns: string
+  prompt: Prompt
   bio: string
+  skills: string
   brings: string
   discord: string
   linkedin: string
@@ -360,6 +363,8 @@ interface PersonRow {
   topics: string
   needs: string
   building: string
+  why: string
+  wants: string
   looking: number
   visible: number
   team_id: number | null
@@ -376,8 +381,8 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
   const [people, asks, mine] = await Promise.all([
     db
       .prepare(
-        `SELECT s.id, s.name, s.avatar_url, s.show_photo, s.year, s.major, s.bio, s.brings, s.discord, s.linkedin, s.github,
-           e.goal, e.topics, e.needs, e.building, e.looking, e.visible, t.id AS team_id, t.size_goal,
+        `SELECT s.id, s.name, s.avatar_url, s.show_photo, s.year, s.major, s.pronouns, s.prompt, s.bio, s.skills, s.brings, s.discord, s.linkedin, s.github,
+           e.goal, e.topics, e.needs, e.building, e.why, e.wants, e.looking, e.visible, t.id AS team_id, t.size_goal,
            (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size
          FROM hackathon_entries e JOIN students s ON s.id = e.student_id
          LEFT JOIN team_members m ON m.hackathon_id = e.hackathon_id AND m.student_id = e.student_id
@@ -416,7 +421,10 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
         photo: photoOf(row),
         year: row.year,
         major: row.major,
+        pronouns: row.pronouns,
+        prompt: row.prompt,
         bio: row.bio,
+        skills: listOf(row.skills),
         brings: listOf(row.brings),
         discord: row.discord,
         linkedin: row.linkedin,
@@ -425,6 +433,8 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
         topics: listOf(row.topics),
         needs: listOf(row.needs),
         building: row.building,
+        why: row.why,
+        wants: row.wants,
         teamSize: row.team_id === null ? 1 : row.size,
         teammates: row.team_id === null ? [] : people.results.filter((other) => other.team_id === row.team_id && other.id !== row.id && other.visible).map((other) => other.name),
         room: roomOf(row),

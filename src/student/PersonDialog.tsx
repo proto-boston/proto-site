@@ -1,34 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { HackathonHomeData, Person } from '../../shared/home'
 import type { Match } from '../../shared/match'
-import { inputClass } from '../components/formFields'
 import { IconButton } from '../components/IconButton'
 import { CloseIcon } from '../components/icons'
 import ui from '../components/ui.module.css'
-import { ASK, DIRECTORY, GOAL_COPY, PERSON } from '../content/studentHome'
+import { ASK, DIRECTORY, PERSON } from '../content/studentHome'
 import { api } from '../lib/api'
-import { hackathonPath, listed, type useAct } from './data'
+import { hackathonPath, type useAct } from './data'
 import { reasonsFor } from './fit'
-import { Badge, Facts, Pace, Problem, Tile } from './parts'
+import { Problem } from './parts'
+import { ProfileSheet } from './ProfileSheet'
 import styles from './student.module.css'
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  )
-}
-
-const Tags = ({ items }: { items: readonly string[] }) => (
-  <ul className={styles.tags}>
-    {items.map((item) => (
-      <li key={item}>{item}</li>
-    ))}
-  </ul>
-)
 
 /** What you can do about this person: ask, answer them, or see why you can't. */
 function Actions({ person, data, act }: { person: Person; data: HackathonHomeData; act: ReturnType<typeof useAct> }) {
@@ -97,7 +80,7 @@ function Actions({ person, data, act }: { person: Person; data: HackathonHomeDat
       <label className={ui.small} htmlFor="ask-note">
         {PERSON.note}
       </label>
-      <textarea id="ask-note" className={inputClass} rows={2} maxLength={240} value={note} placeholder={PERSON.notePlaceholder} onChange={(event) => setNote(event.target.value)} />
+      <textarea id="ask-note" className={styles.box} rows={2} maxLength={240} value={note} onChange={(event) => setNote(event.target.value)} />
       <button type="submit" className={ui.primary} disabled={off}>
         {act.busy === 'ask' ? PERSON.asking : PERSON.ask}
       </button>
@@ -106,8 +89,8 @@ function Actions({ person, data, act }: { person: Person; data: HackathonHomeDat
 }
 
 /**
- * Someone's profile over the directory, which stays as it was behind it: what they say on the left,
- * their picture and what you can do on the right. A modal <dialog>, so focus, Escape and the inert
+ * Someone's profile over the directory, which stays as it was behind it: what they say, and what
+ * you can do about it. A modal <dialog>, so focus, Escape and the inert
  * page come from the browser.
  */
 export function PersonDialog({ person, match, data, act, onClose }: { person: Person; match: Match | null; data: HackathonHomeData; act: ReturnType<typeof useAct>; onClose: () => void }) {
@@ -133,90 +116,18 @@ export function PersonDialog({ person, match, data, act, onClose }: { person: Pe
       <IconButton className={styles.close} label={PERSON.close} onClick={() => ref.current?.close()}>
         <CloseIcon />
       </IconButton>
-      <div className={styles.sheet}>
-        <header className={styles.dialogHead}>
-          <h2 id="person-name" className={ui.sectionTitle}>
-            {person.name}
-          </h2>
-          <Pace goal={person.goal} label />
-        </header>
-
-        <aside className={styles.dialogSide}>
-          <Tile name={person.name} photo={person.photo} goal={person.goal} />
-          <div className={styles.dialogWho}>
-            <p className={ui.small}>
-              <Facts items={[person.year, person.major]} />
-            </p>
-            <Badge person={person} long />
-          </div>
-          {(email || person.discord || person.linkedin || person.github) && (
-            <div className={styles.links}>
-              {email && (
-                <a className={ui.textLink} href={`mailto:${email}`}>
-                  {email}
-                </a>
-              )}
-              {person.discord && (
-                <span>
-                  {PERSON.discord}: {person.discord}
-                </span>
-              )}
-              {person.linkedin && (
-                <a className={ui.textLink} href={person.linkedin} target="_blank" rel="noopener noreferrer">
-                  LinkedIn <span aria-hidden="true">↗</span>
-                  <span className={ui.srOnly}> (opens in a new tab)</span>
-                </a>
-              )}
-              {person.github && (
-                <a className={ui.textLink} href={person.github} target="_blank" rel="noopener noreferrer">
-                  GitHub <span aria-hidden="true">↗</span>
-                  <span className={ui.srOnly}> (opens in a new tab)</span>
-                </a>
-              )}
-            </div>
-          )}
+      <ProfileSheet
+        person={person}
+        titleId="person-name"
+        email={email}
+        reasons={reasons}
+        side={
           <div className={styles.actions}>
             <Problem>{act.error}</Problem>
             <Actions person={person} data={data} act={act} />
           </div>
-        </aside>
-
-        <div className={styles.dialogMain}>
-          {person.bio && (
-            <div className={styles.quote}>
-              <p className={ui.small}>{PERSON.about}</p>
-              <p>“{person.bio}”</p>
-            </div>
-          )}
-          <dl className={styles.card}>
-            <Fact label={PERSON.brings}>
-              <ol className={styles.skills}>
-                {person.brings.map((part) => (
-                  <li key={part}>{part}</li>
-                ))}
-              </ol>
-            </Fact>
-            <Fact label={PERSON.wants}>
-              <Tags items={person.topics} />
-            </Fact>
-            <Fact label={PERSON.goal}>{GOAL_COPY[person.goal].text}</Fact>
-            {person.building && <Fact label={PERSON.idea}>{person.building}</Fact>}
-            {person.room > 0 && person.needs.length > 0 && <Fact label={PERSON.needs}>{listed(person.needs)}</Fact>}
-            {person.teammates.length > 0 && (
-              <Fact label={PERSON.others}>
-                <Tags items={person.teammates} />
-              </Fact>
-            )}
-            {reasons.length > 0 && (
-              <Fact label={PERSON.fit}>
-                {reasons.map((reason) => (
-                  <p key={reason}>{reason}.</p>
-                ))}
-              </Fact>
-            )}
-          </dl>
-        </div>
-      </div>
+        }
+      />
     </dialog>
   )
 }
