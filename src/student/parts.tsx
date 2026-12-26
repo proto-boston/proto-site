@@ -74,11 +74,11 @@ export function Badge({ person, long }: { person: Person; long?: boolean }) {
   )
 }
 
-/** Someone's picture, square and whole width, or their initials on the colour of their goal. */
-export function Tile({ name, photo, goal, children }: { name: string; photo: string | null; goal: Goal; children?: ReactNode }) {
+/** Someone's picture, square and whole width, or their initials on the colour of their goal (without one, the page's). */
+export function Tile({ name, photo, goal, children }: { name: string; photo: string | null; goal?: Goal; children?: ReactNode }) {
   const [gone, setGone] = useState<string | null>(null)
   return (
-    <div className={styles.tile} data-hue={GOAL_COPY[goal].hue}>
+    <div className={styles.tile} data-hue={goal && GOAL_COPY[goal].hue}>
       {photo && gone !== photo ? (
         <img src={photo.replace(/=s\d+-c$/, '=s400-c')} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setGone(photo)} />
       ) : (

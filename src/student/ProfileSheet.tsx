@@ -23,6 +23,27 @@ const Tags = ({ items }: { items: readonly string[] }) => (
   </ul>
 )
 
+/** Their bio, and the line they finished. */
+export const Words = ({ person }: { person: Pick<Person, 'bio' | 'icebreaker' | 'answer'> }) => (
+  <>
+    {person.bio && <p className={styles.bio}>{person.bio}</p>}
+    {person.icebreaker && person.answer && (
+      <div className={styles.quote}>
+        <p>{PROMPT_COPY[person.icebreaker]}</p>
+        <p>“{person.answer}”</p>
+      </div>
+    )}
+  </>
+)
+
+export const SkillList = ({ items }: { items: readonly string[] }) => (
+  <ol className={styles.skills}>
+    {items.map((skill, index) => (
+      <li key={index}>{skill}</li>
+    ))}
+  </ol>
+)
+
 const IconLink = ({ href, label, children }: { href: string; label: string; children: ReactNode }) => (
   <a className={styles.iconLink} href={href} title={label} target="_blank" rel="noopener noreferrer">
     {children}
@@ -86,20 +107,10 @@ export function ProfileSheet({ person, titleId, email, reasons = [], side, foot 
       </aside>
 
       <div className={styles.dialogMain}>
-        {person.bio && <p className={styles.bio}>{person.bio}</p>}
-        {person.icebreaker && person.answer && (
-          <div className={styles.quote}>
-            <p>{PROMPT_COPY[person.icebreaker]}</p>
-            <p>“{person.answer}”</p>
-          </div>
-        )}
+        <Words person={person} />
         <dl className={styles.card}>
           <Fact label={PERSON.skills}>
-            <ol className={styles.skills}>
-              {(person.skills.length ? person.skills : person.brings).map((skill) => (
-                <li key={skill}>{skill}</li>
-              ))}
-            </ol>
+            <SkillList items={person.skills.length ? person.skills : person.brings} />
           </Fact>
           {/* The parts the filters go by, when the skills above are in their own words. */}
           {person.skills.length > 0 && (

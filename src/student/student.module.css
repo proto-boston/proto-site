@@ -176,7 +176,9 @@ li:has(.rowLink):hover .rowLink {
 .photoRow .avatar {
   width: 96px;
   height: 96px;
-  font-size: 32px;
+  border: 1px solid var(--slab-edge);
+  background: color-mix(in srgb, var(--hue) 20%, var(--harbor));
+  font-size: 36px;
 }
 
 /* Who would help most, under how many. */
@@ -276,7 +278,7 @@ li:has(.rowLink):hover .rowLink {
   max-width: 720px;
 }
 
-.form > div > label {
+:is(.form, .part) > div > label {
   margin-bottom: 4px;
   color: var(--ink);
   font-weight: 500;
@@ -443,11 +445,125 @@ textarea.box:focus-visible {
   display: block;
 }
 
-.formHead {
+/* ---- Your profile: the form in parts, and the card it makes beside it ---- */
+
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px 48px;
+  align-items: start;
+}
+
+.profileForm {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.profile .form {
+  gap: 32px;
+}
+
+.part {
   grid-column: 1 / -1;
   display: grid;
-  gap: 6px;
-  margin-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+
+.part + .part {
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+}
+
+.part > h2,
+.part > .photo {
+  grid-column: 1 / -1;
+}
+
+/* Saving stays in reach however far down the form you are. */
+.profile .form > :last-child {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding-block: 14px;
+  border-top: 1px solid var(--rule);
+  background: var(--harbor);
+}
+
+.preview {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-width: 720px;
+}
+
+/* The one raised thing on the page. */
+.previewCard {
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--radius-media);
+  background: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+.previewCard p,
+.previewCard h3 {
+  margin: 0;
+}
+
+.previewWho {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.previewWho > div:last-child,
+.previewPart {
+  display: grid;
+  gap: 8px;
+}
+
+.previewWho .handle {
+  flex-wrap: wrap;
+}
+
+.previewPart h3 {
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: var(--small-size);
+  font-weight: 400;
+}
+
+.blank {
+  color: var(--ink-dim);
+}
+
+@media (min-width: 1200px) {
+  .profile {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 32%, 460px);
+  }
+
+  .profile .form {
+    max-width: none;
+  }
+
+  /* It stays beside whatever you're filling in. */
+  .preview {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .part {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---- One hackathon ---- */
