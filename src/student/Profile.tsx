@@ -5,14 +5,14 @@ import type { HomeData, StudentProfileInput } from '../../shared/home'
 import { MAX_BRINGS, PARTS } from '../../shared/match'
 import { Field, Form } from '../components/Form'
 import { inputClass } from '../components/formFields'
-import { PageIntro } from '../components/PageIntro'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
-import { HACKATHON, HOME_PATH, PROFILE } from '../content/studentHome'
+import { HOME_PATH, PROFILE } from '../content/studentHome'
 import { api } from '../lib/api'
 import { safeNext, useAct } from './data'
 import { Choices, Confirm, Problem, Tick } from './parts'
 import { rememberSignedIn } from './signedIn'
+import { Shell } from './Shell'
 import styles from './student.module.css'
 
 /** /home/profile: what goes on your card everywhere. */
@@ -32,8 +32,7 @@ export function Profile() {
   }
 
   return (
-    <div className={`${ui.page} ${ui.column}`}>
-      <PageIntro intro={{ path: '~/proto/home/profile', title: PROFILE.title, lede: PROFILE.lede }} crumb={{ label: HACKATHON.crumb, href: HOME_PATH }} />
+    <Shell title={PROFILE.title} lede={PROFILE.lede}>
       <Form submitLabel={PROFILE.save} pendingLabel={PROFILE.saving} onSubmit={save}>
         <Field label={PROFILE.name}>
           <input className={inputClass} name="name" autoComplete="name" defaultValue={me.name} maxLength={60} required />
@@ -88,6 +87,6 @@ export function Profile() {
           }
         />
       </div>
-    </div>
+    </Shell>
   )
 }

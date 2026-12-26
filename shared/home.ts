@@ -121,6 +121,8 @@ export interface Person {
   building: string
   /** People on their team, them included; 1 without one. */
   teamSize: number
+  /** The others on it by name, leaving out anyone whose card is hidden. */
+  teammates: string[]
   /** How many more they, or their team, have room for. */
   room: number
   standing: Standing

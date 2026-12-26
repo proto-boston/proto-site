@@ -1,7 +1,7 @@
 import { createBrowserRouter, redirect, RouterProvider } from 'react-router'
 import { adminRoutes } from './admin/routes'
 import { Layout } from './components/Layout'
-import { studentRoutes } from './student/routes'
+import { signInRoute, studentRoute } from './student/routes'
 import { LoadError, PageLoading } from './components/RouteStates'
 import { BUSINESS_PLAYBOOK_HREF } from './content/businessGuides'
 import { PLAYBOOK_HREF } from './content/guides/links'
@@ -159,12 +159,13 @@ const router = createBrowserRouter([
       },
       // The sign-up lives at the foot of About now; /join stays as the short address for it.
       { path: 'join', loader: () => redirect('/about#join'), HydrateFallback: PageLoading },
-      ...studentRoutes,
+      signInRoute,
       { path: 'privacy', Component: Privacy },
       { path: 'terms', Component: Terms },
       { path: '*', Component: NotFound },
     ],
   },
+  studentRoute,
   ...adminRoutes,
 ])
 

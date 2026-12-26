@@ -426,6 +426,7 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
         needs: listOf(row.needs),
         building: row.building,
         teamSize: row.team_id === null ? 1 : row.size,
+        teammates: row.team_id === null ? [] : people.results.filter((other) => other.team_id === row.team_id && other.id !== row.id && other.visible).map((other) => other.name),
         room: roomOf(row),
         standing,
       },

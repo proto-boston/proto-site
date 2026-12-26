@@ -25,7 +25,7 @@ export const GROUND = {
  */
 export const HOME_TALL = { query: '(max-aspect-ratio: 1/1)', span: [0.42, 0.92] as const } as const
 
-export type GroundName = 'home' | 'student' | 'about' | 'events' | 'hackathons' | 'record' | 'reading' | 'membership' | 'fund' | 'legal' | 'circle'
+export type GroundName = 'home' | 'about' | 'events' | 'hackathons' | 'record' | 'reading' | 'membership' | 'fund' | 'legal' | 'circle'
 
 export interface PageGround {
   name: GroundName
@@ -73,13 +73,6 @@ export const GROUNDS: Record<GroundName, PageGround> = {
     field: field({ shape: 'strata', drift: 1, light: 0.72 }),
     reach: 'top',
   },
-  // The student home: the hackathons' bands, turned down, since its rows start right under a short
-  // intro and are there to be read every day.
-  student: {
-    name: 'student',
-    field: field({ shape: 'strata', drift: 0.6, light: 0.45 }),
-    reach: 'top',
-  },
   // Wins and the track record: shafts of light in fine cells, a little dimmer.
   record: {
     name: 'record',
@@ -124,7 +117,7 @@ export const GROUNDS: Record<GroundName, PageGround> = {
     unlisted (the 404) gets the reading ground, so its links stand on harbor. */
 const ROUTES: readonly [prefix: string, ground: GroundName][] = [
   ['/about', 'about'],
-  ['/home', 'student'],
+  ['/home', 'hackathons'],
   ['/events', 'events'],
   ['/compete/wins', 'record'],
   ['/compete/travel-fund', 'fund'],

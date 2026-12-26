@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { redirect, useNavigate, useRevalidator } from 'react-router'
 import type { HackathonHomeData, HomeData } from '../../shared/home'
 import { slugOf } from '../../shared/slug'
-import { ACT_ERROR, HOME_PATH, PROFILE_PATH } from '../content/studentHome'
+import { ACT_ERROR, HOME_PATH, PROFILE_PATH, SIGN_IN_PATH } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { rememberSignedIn } from './signedIn'
 
@@ -14,34 +14,25 @@ export const hackathonPath = (hackathon: { name: string }, page = '') => `${HOME
 /** Google's sign-in, then back to `next`. A plain link, not a route: it leaves the site. */
 export const signInHref = (next: string) => `/api/auth/google?${new URLSearchParams({ next })}`
 
-/** The dashboard, or null for someone who isn't signed in. */
-export async function loadHome(signal: AbortSignal): Promise<HomeData | null> {
+/** Every page needs an account: signed out, it sends you to sign in and back. */
+async function signedIn<T>(request: Request, path: string): Promise<T> {
   try {
-    const data = await api<HomeData>('/home', { signal })
+    const data = await api<T>(path, { signal: request.signal })
     rememberSignedIn(true)
     return data
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) throw error
     rememberSignedIn(false)
-    return null
+    const { pathname, search, searchParams } = new URL(request.url)
+    // Google sends a sign-in that failed back to /home with why.
+    const why = searchParams.get('error')
+    throw redirect(`${SIGN_IN_PATH}?${new URLSearchParams(why ? { error: why } : { next: pathname + search })}`)
   }
 }
 
-/** A page that's nothing without an account: signed out, it sends you to sign in and back. */
-async function signedIn<T>(request: Request, load: () => Promise<T | null>): Promise<T> {
-  const data = await load().catch((error: unknown) => {
-    if (error instanceof ApiError && error.status === 401) return null
-    throw error
-  })
-  rememberSignedIn(data !== null)
-  if (data) return data
-  const { pathname, search } = new URL(request.url)
-  throw redirect(`${HOME_PATH}?${new URLSearchParams({ next: pathname + search })}`)
-}
-
-export const loadProfile = (request: Request) => signedIn(request, () => loadHome(request.signal))
+export const loadHome = (request: Request) => signedIn<HomeData>(request, '/home')
 export const loadHackathon = (request: Request, slug: string | undefined) =>
-  signedIn(request, () => api<HackathonHomeData>(`/home/hackathons/${encodeURIComponent(slug ?? '')}`, { signal: request.signal }))
+  signedIn<HackathonHomeData>(request, `/home/hackathons/${encodeURIComponent(slug ?? '')}`)
 
 /** Where to go after signing in or saving a profile: only ever a page under /home. */
 export const safeNext = (value: string | null) => (value && /^\/home(?:[/?][^\s\\]*)?$/.test(value) ? value : HOME_PATH)
