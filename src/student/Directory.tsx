@@ -106,18 +106,13 @@ function TeamStrip({ team, me, act, openHref }: { team: Team; me: number; act: A
 const GOAL_CHOICES = GOALS.map((value) => ({ value, label: <PaceChoice goal={value} /> }))
 
 /**
- * The filters in a row over the people. Experience, theirs and what they want, is the pills it's
- * picked from on a profile; the rest are lists to tick.
+ * The filters in a row over the people. Experience is the pills it's picked from on a profile; the
+ * rest are lists to tick.
  */
 function FilterRow({ people, filters, set }: { people: readonly Person[]; filters: Filters; set: (change: Partial<Filters>) => void }) {
   // Only the years and majors someone here has: a choice that finds nobody isn't one.
   const years = YEARS.filter((year) => people.some((person) => person.year === year) || filters.year.includes(year))
   const majors = [...new Set([...people.map((person) => person.major).filter(Boolean), ...filters.major])].toSorted((a, b) => a.localeCompare(b))
-  const pills = (key: 'brings' | 'needs') => (
-    <FilterMenu label={DIRECTORY[key]} count={filters[key].length} wide>
-      <Choices name={key} legend={DIRECTORY[key]} choices={plain(DOMAINS)} picked={filters[key]} onPick={(picked) => set({ [key]: picked })} />
-    </FilterMenu>
-  )
   const ticks = (key: ListKey, choices: FilterChoice[]) => (
     <FilterMenu label={DIRECTORY[key]} count={filters[key].length}>
       <Ticks choices={choices} picked={filters[key]} onPick={(picked) => set({ [key]: picked })} />
@@ -125,8 +120,9 @@ function FilterRow({ people, filters, set }: { people: readonly Person[]; filter
   )
   return (
     <div className={styles.filterRow} role="group" aria-label={DIRECTORY.filters}>
-      {pills('brings')}
-      {pills('needs')}
+      <FilterMenu label={DIRECTORY.brings} count={filters.brings.length} wide>
+        <Choices name="brings" legend={DIRECTORY.brings} choices={plain(DOMAINS)} picked={filters.brings} onPick={(brings) => set({ brings })} />
+      </FilterMenu>
       {ticks('goal', GOAL_CHOICES)}
       {ticks('year', years.map((value) => ({ value, label: yearName(value) })))}
       {ticks('major', plain(majors))}
@@ -137,10 +133,10 @@ function FilterRow({ people, filters, set }: { people: readonly Person[]; filter
   )
 }
 
-const LISTS: ListKey[] = ['brings', 'needs', 'goal', 'year', 'major']
+const LISTS: ListKey[] = ['brings', 'goal', 'year', 'major']
 const wordFor = (key: ListKey, value: string) => (key === 'goal' ? GOAL_COPY[value as Goal].label : key === 'year' ? yearName(value) : value)
 
-/** What's picked, each to take off by itself. The same word can be someone's experience and who they want, so each says which. */
+/** What's picked, each to take off by itself. The same words can be a major and experience, so each says which. */
 function Picked({ filters, set, onClear }: { filters: Filters; set: (change: Partial<Filters>) => void; onClear: () => void }) {
   const picks = LISTS.flatMap((key) => filters[key].map((value) => ({ key, value, text: `${DIRECTORY.tag[key]}: ${wordFor(key, value)}` })))
   if (picks.length === 0 && !filters.room) return null
