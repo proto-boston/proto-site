@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Person } from '../../shared/home'
+import { yearName } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { GOAL_COPY, PERSON, PROMPT_COPY } from '../content/studentHome'
 import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
@@ -74,7 +75,7 @@ export function ProfileSheet({ person, titleId, email, reasons = [], side, foot 
         </div>
         <div className={styles.dialogReach}>
           <p className={ui.small}>
-            <Facts items={[person.pronouns, person.year, person.major]} />
+            <Facts items={[person.pronouns, yearName(person.year), person.major]} />
           </p>
           {(person.linkedin || person.github) && (
             <span className={styles.iconLinks}>

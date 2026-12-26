@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import type { HomeData, HomeEvent, HomeHackathon, IncomingRequest } from '../../shared/home'
+import { yearName } from '../../shared/match'
 import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
@@ -40,7 +41,7 @@ function Ask({ request, act }: { request: IncomingRequest; act: Act }) {
       <div className={styles.personText}>
         <h3 className={ui.name}>{from.name}</h3>
         <p className={ui.small}>
-          <Facts items={[ASK.wants(hackathon.name), from.year, from.major]} />
+          <Facts items={[ASK.wants(hackathon.name), yearName(from.year), from.major]} />
         </p>
         {from.goal && <Pace goal={from.goal} label />}
         {request.note && <p>“{request.note}”</p>}

@@ -110,7 +110,7 @@ export type FilterKey = keyof Filters
 
 const TESTS: Record<FilterKey, (person: Listed, filters: Filters) => boolean> = {
   q: (person, { q }) => {
-    const text = [person.name, person.major, person.year, person.bio, person.building, ...person.skills, ...person.topics, ...person.brings].join(' ').toLowerCase()
+    const text = [person.name, person.major, person.year, yearName(person.year), person.bio, person.building, ...person.skills, ...person.topics, ...person.brings].join(' ').toLowerCase()
     return q.toLowerCase().split(/\s+/).every((word) => text.includes(word))
   },
   goal: (person, { goal }) => goal.length === 0 || goal.includes(person.goal),
@@ -144,6 +144,16 @@ export function filterToDrop(people: readonly Listed[], filters: Filters): { key
   }
   return best
 }
+
+/** The years as students say them. What's saved stays the site's own list (YEARS), which the join form,
+    the grants and the portal share. */
+const YEAR_NAMES: Partial<Record<string, string>> = {
+  'First year': 'Freshman',
+  'Second year': 'Sophomore',
+  'Third year': 'Junior',
+  'Fourth year': 'Senior',
+} satisfies Partial<Record<(typeof YEARS)[number], string>>
+export const yearName = (year: string) => YEAR_NAMES[year] ?? year
 
 export const SORTS = ['match', 'year', 'major', 'name'] as const
 export type Sort = (typeof SORTS)[number]
