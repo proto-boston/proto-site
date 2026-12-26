@@ -16,9 +16,9 @@ import { dateParts, formatDay, formatRange } from '../lib/dates'
 import { GoButton } from './Dashboard'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
-import { FilterMenu, type FilterChoice } from './FilterMenu'
+import { FilterMenu, Ticks, type FilterChoice } from './FilterMenu'
 import { SearchIcon, SparkIcon } from './icons'
-import { Badge, Confirm, Facts, Pace, PaceChoice, Problem, TeamMark, Tile } from './parts'
+import { Badge, Choices, Confirm, Facts, Pace, PaceChoice, Problem, TeamMark, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
 import { WhoLines } from './ProfileSheet'
 import { Shell } from './Shell'
@@ -103,49 +103,61 @@ function TeamStrip({ team, me, act, openHref }: { team: Team; me: number; act: A
   )
 }
 
-/** The filters in a row over the people, and under it what's picked, each to take off by itself. */
-function FilterBar({ people, filters, set, onClear }: { people: readonly Person[]; filters: Filters; set: (change: Partial<Filters>) => void; onClear: () => void }) {
+const GOAL_CHOICES = GOALS.map((value) => ({ value, label: <PaceChoice goal={value} /> }))
+
+/**
+ * The filters in a row over the people. What someone wants to build and what they bring are one
+ * menu, picked from the same pills they were answered with; the rest are lists to tick.
+ */
+function FilterRow({ people, filters, set }: { people: readonly Person[]; filters: Filters; set: (change: Partial<Filters>) => void }) {
   // Only the years and majors someone here has: a choice that finds nobody isn't one.
   const years = YEARS.filter((year) => people.some((person) => person.year === year) || filters.year.includes(year))
   const majors = [...new Set([...people.map((person) => person.major).filter(Boolean), ...filters.major])].toSorted((a, b) => a.localeCompare(b))
-  const menus: { key: ListKey; choices: FilterChoice[]; name?: (value: string) => string }[] = [
-    { key: 'goal', choices: GOALS.map((value) => ({ value, label: <PaceChoice goal={value} /> })), name: (value: string) => GOAL_COPY[value as Goal].label },
-    { key: 'topic', choices: plain(TOPICS) },
-    { key: 'needs', choices: plain(PARTS) },
-    { key: 'brings', choices: plain(PARTS) },
-    { key: 'year', choices: years.map((value) => ({ value, label: yearName(value) })), name: yearName },
-    { key: 'major', choices: plain(majors) },
-  ]
-  // The same word can be an interest, a skill and someone wanted, so each says which it is.
-  const picks = menus.flatMap(({ key, name }) => filters[key].map((value) => ({ key, value, text: `${DIRECTORY[key]}: ${name ? name(value) : value}` })))
+  const ticks = (key: ListKey, choices: FilterChoice[]) => (
+    <FilterMenu label={DIRECTORY[key]} count={filters[key].length}>
+      <Ticks choices={choices} picked={filters[key]} onPick={(picked) => set({ [key]: picked })} />
+    </FilterMenu>
+  )
   return (
-    <>
-      <div className={styles.filterRow} role="group" aria-label={DIRECTORY.filters}>
-        {menus.map(({ key, choices }) => (
-          <FilterMenu key={key} label={DIRECTORY[key]} choices={choices} picked={filters[key]} onPick={(picked) => set({ [key]: picked })} />
-        ))}
-        <button type="button" className={styles.tool} aria-pressed={filters.room} onClick={() => set({ room: !filters.room })}>
-          {DIRECTORY.room}
+    <div className={styles.filterRow} role="group" aria-label={DIRECTORY.filters}>
+      <FilterMenu label={DIRECTORY.work} count={filters.topic.length + filters.brings.length} wide>
+        <Choices name="topic" legend={DIRECTORY.topic} choices={plain(TOPICS)} picked={filters.topic} onPick={(topic) => set({ topic })} />
+        <Choices name="brings" legend={DIRECTORY.brings} choices={plain(PARTS)} picked={filters.brings} onPick={(brings) => set({ brings })} />
+      </FilterMenu>
+      {ticks('needs', plain(PARTS))}
+      {ticks('goal', GOAL_CHOICES)}
+      {ticks('year', years.map((value) => ({ value, label: yearName(value) })))}
+      {ticks('major', plain(majors))}
+      <button type="button" className={styles.tool} aria-pressed={filters.room} onClick={() => set({ room: !filters.room })}>
+        {DIRECTORY.room}
+      </button>
+    </div>
+  )
+}
+
+const LISTS: ListKey[] = ['topic', 'brings', 'needs', 'goal', 'year', 'major']
+const wordFor = (key: ListKey, value: string) => (key === 'goal' ? GOAL_COPY[value as Goal].label : key === 'year' ? yearName(value) : value)
+
+/** What's picked, each to take off by itself. The same word can be an interest and a skill, so each says which. */
+function Picked({ filters, set, onClear }: { filters: Filters; set: (change: Partial<Filters>) => void; onClear: () => void }) {
+  const picks = LISTS.flatMap((key) => filters[key].map((value) => ({ key, value, text: `${DIRECTORY.tag[key]}: ${wordFor(key, value)}` })))
+  if (picks.length === 0 && !filters.room) return null
+  return (
+    <ul className={styles.picks} aria-label={DIRECTORY.picked}>
+      {picks.map(({ key, value, text }) => (
+        <li key={text}>
+          <button type="button" className={styles.pick} aria-label={DIRECTORY.takeOff(text)} onClick={() => set({ [key]: filters[key].filter((item) => item !== value) })}>
+            {text}
+            <CloseIcon />
+          </button>
+        </li>
+      ))}
+      <li>
+        <button type="button" className={styles.quiet} onClick={onClear}>
+          {DIRECTORY.clear}
         </button>
-      </div>
-      {(picks.length > 0 || filters.room) && (
-        <ul className={styles.picks} aria-label={DIRECTORY.picked}>
-          {picks.map(({ key, value, text }) => (
-            <li key={text}>
-              <button type="button" className={styles.pick} aria-label={DIRECTORY.takeOff(text)} onClick={() => set({ [key]: filters[key].filter((item) => item !== value) })}>
-                {text}
-                <CloseIcon />
-              </button>
-            </li>
-          ))}
-          <li>
-            <button type="button" className={styles.quiet} onClick={onClear}>
-              {DIRECTORY.clear}
-            </button>
-          </li>
-        </ul>
-      )}
-    </>
+      </li>
+    </ul>
   )
 }
 
@@ -284,25 +296,28 @@ export function Directory() {
             )}
           </div>
 
-          <FilterBar people={people} filters={filters} set={set} onClear={() => change(clearFilters(view))} />
+          <div className={styles.bar}>
+            <FilterRow people={people} filters={filters} set={set} />
+            <div className={styles.sort}>
+              <span id="sort-label">{DIRECTORY.sort}</span>
+              <Select
+                name="sort"
+                aria-labelledby="sort-label"
+                className={styles.box}
+                listClassName={styles.menu}
+                options={SORTS.filter((item) => item !== 'match' || entry).map((value) => ({ value, label: DIRECTORY.sorts[value] }))}
+                value={sort}
+                onChange={setSort}
+              />
+            </div>
+          </div>
 
           <div className={styles.people}>
             <div className={styles.results}>
               <p className={ui.small} role="status">
                 {DIRECTORY.count(shown.length, people.length)}
               </p>
-              <div className={styles.sort}>
-                <span id="sort-label">{DIRECTORY.sort}</span>
-                <Select
-                  name="sort"
-                  aria-labelledby="sort-label"
-                  className={styles.box}
-                  listClassName={styles.menu}
-                  options={SORTS.filter((item) => item !== 'match' || entry).map((value) => ({ value, label: DIRECTORY.sorts[value] }))}
-                  value={sort}
-                  onChange={setSort}
-                />
-              </div>
+              <Picked filters={filters} set={set} onClear={() => change(clearFilters(view))} />
             </div>
             {shown.length > 0 ? (
               <ul className={styles.grid} role="list">

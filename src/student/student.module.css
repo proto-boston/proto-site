@@ -1015,6 +1015,25 @@ textarea.box:focus-visible {
   min-height: 40px;
 }
 
+/* Two sets of pills, a size down from the forms' so both are seen at once. */
+.filterMenu[data-wide] {
+  padding: 16px;
+}
+
+.filterMenu[data-wide]:popover-open {
+  display: grid;
+  gap: 18px;
+}
+
+.filterMenu .chips {
+  gap: 6px;
+}
+
+.filterMenu .chip {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
 /* What's picked, each with a cross to take it off. */
 .picks {
   align-items: center;
@@ -1058,13 +1077,24 @@ textarea.box:focus-visible {
   padding-inline: 8px;
 }
 
-/* How many there are, and the order they're in. */
-.results {
+/* The filters, and the order at the far end of their line. */
+.bar {
   display: flex;
-  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 24px;
+  min-width: 0;
+}
+
+/* How many there are, and what's picked. As tall as a pick, so the first one doesn't push the people down. */
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+  min-height: 36px;
 }
 
 .results p {
@@ -1077,22 +1107,11 @@ textarea.box:focus-visible {
   gap: 12px;
   font-size: var(--small-size);
   font-weight: 500;
-}
-
-/* The words keep to one line; the menu gives way first. */
-.results p,
-.sort > :first-child {
-  flex: none;
   white-space: nowrap;
 }
 
-.sort {
-  min-width: 0;
-}
-
 .sort > :last-child {
-  flex: 0 1 176px;
-  width: 176px;
+  flex: 1 0 120px;
 }
 
 .nobody {
@@ -1625,6 +1644,10 @@ textarea.box:focus-visible {
   }
 
   /* It runs to the window's edges, so what slides under them looks like more. */
+  .bar {
+    display: grid;
+  }
+
   .filterRow {
     flex-wrap: nowrap;
     margin-inline: calc(-1 * var(--edge-in));
