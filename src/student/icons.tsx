@@ -68,6 +68,13 @@ export const MailIcon = (props: IconProps) => (
   </Line>
 )
 
+/** The Green Line's, end on: where you are on the way to a hackathon. */
+export const TrolleyIcon = (props: IconProps) => (
+  <Line {...props}>
+    <path d="M6 5h12v13H6zM6 12h12M12 5V2.5M9 2.5h6M8 18l-2 3M16 18l2 3M9 15h.01M15 15h.01" />
+  </Line>
+)
+
 export const NightIcon = (props: IconProps) => (
   <Line {...props}>
     <path d="M5 6h14v14H5zM5 10.5h14M9 3.5V8M15 3.5V8" />

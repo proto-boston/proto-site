@@ -183,7 +183,7 @@ export interface Team {
 }
 
 /** An event on the student home, with whether they've RSVP'd on the site. */
-export type HomeEvent = Pick<ProtoEvent, 'id' | 'kind' | 'title' | 'date' | 'time' | 'place' | 'text' | 'registerUrl' | 'agenda' | 'placeholder'> & { going: boolean }
+export type HomeEvent = Pick<ProtoEvent, 'id' | 'kind' | 'title' | 'date' | 'time' | 'place' | 'text' | 'registerUrl' | 'photo' | 'agenda' | 'placeholder'> & { going: boolean }
 
 /** One hackathon on the student home's list. */
 export interface HomeHackathon {
@@ -192,7 +192,7 @@ export interface HomeHackathon {
   people: number
   looking: number
   entry: Entry | null
-  team: { name: string; members: string[]; confirmed: number; sizeGoal: number } | null
+  team: { name: string; members: Pick<Teammate, 'id' | 'name' | 'photo' | 'brings'>[]; confirmed: number; sizeGoal: number } | null
   prep: HomeEvent | null
 }
 

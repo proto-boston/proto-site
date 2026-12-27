@@ -1,24 +1,5 @@
-/* The student home: rows on the harbor, their headings in the margin, as the hackathons page has
-   its months. Type, colour and spacing are the site's (DESIGN.md). */
-
-.section {
-  display: grid;
-  gap: 20px;
-}
-
-.margin {
-  display: grid;
-  gap: 8px;
-}
-
-.margin p {
-  max-width: 54ch;
-  margin: 0;
-}
-
-.more {
-  margin-top: 20px;
-}
+/* The student home. Type, colour and spacing are the site's (DESIGN.md); the dashboard's own parts
+   are in dashboard.module.css. */
 
 .point {
   display: grid;
@@ -35,51 +16,14 @@
 
 /* ---- Rows ---- */
 
-.hackathon {
-  display: grid;
-  gap: 12px clamp(16px, 2vw, 32px);
-  align-items: start;
-  font-size: var(--text-size);
-}
-
-.hackathon {
-  grid-template-columns: 6.5em minmax(0, 1fr) minmax(0, 15em);
-}
-
-.hackathon p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-/* The page's name is the one large thing in this frame. */
-.hackathon h3 {
-  font-family: var(--font-ui);
-  font-size: var(--lede-size);
-  font-weight: 500;
-  line-height: 1.3;
-}
-
-.personText,
-.side {
+.personText {
   display: grid;
   justify-items: start;
   gap: 6px;
   min-width: 0;
 }
 
-.when {
-  padding-top: 0.3em;
-  color: var(--ink-soft);
-  font-size: var(--small-size);
-  font-variant-numeric: tabular-nums;
-}
-
 /* A row's name is its link, and the whole row takes the press. */
-.pressable,
-.hackathon:has(.rowLink) {
-  position: relative;
-}
-
 .rowLink::after {
   content: '';
   position: absolute;
@@ -101,23 +45,10 @@ li:has(.rowLink):hover .rowLink {
   text-underline-offset: 0.16em;
 }
 
-/* What's pressed on its own stands over the row's link. */
-.hackathon .side a,
-.hackathon .tick {
-  position: relative;
-  z-index: 1;
-}
-
 .facts {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1em;
-}
-
-.goal {
-  color: var(--hue);
-  font-size: var(--small-size);
-  font-weight: 500;
 }
 
 .yours,
@@ -212,13 +143,6 @@ li:has(.rowLink):hover .rowLink {
 .said,
 .card dd {
   white-space: pre-wrap;
-}
-
-/* Who would help most, under how many. */
-.needs {
-  display: block;
-  color: var(--ink-soft);
-  font-size: var(--small-size);
 }
 
 /* ---- Buttons, notes and errors ---- */
@@ -672,14 +596,6 @@ textarea.box:focus-visible {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   gap: 4px 16px;
   padding-block: 6px;
-}
-
-.links {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 /* The people, with the search and the filters over them. */
@@ -1833,7 +1749,6 @@ textarea.box:focus-visible {
 }
 
 @media (max-width: 680px) {
-  .hackathon,
   .about,
   .option,
   .card > div {

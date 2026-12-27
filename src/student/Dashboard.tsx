@@ -1,174 +1,60 @@
-import { useState, type ReactNode } from 'react'
 import { Link, useLoaderData } from 'react-router'
-import type { HomeData, HomeEvent, HomeHackathon } from '../../shared/home'
-import { SampleTag } from '../components/SampleTag'
+import type { HomeData, IncomingRequest } from '../../shared/home'
 import ui from '../components/ui.module.css'
-import { CARD } from '../content/hackathons'
-import { RSVP } from '../content/events'
-import { DASHBOARD, INBOX, INBOX_PATH, NIGHT, PROFILE_PATH } from '../content/studentHome'
-import { api } from '../lib/api'
-import { dateParts, daysUntil, formatDay, formatRange } from '../lib/dates'
-import { standingOf } from '../lib/nextHackathons'
-import { eventPath } from '../lib/paths'
-import { siteName } from '../lib/siteName'
-import { rememberedGoing } from '../lib/useRsvp'
-import { hackathonPath, listed, useAct, useFreshOnReturn } from './data'
+import { DASHBOARD, INBOX, INBOX_PATH, PROFILE_PATH } from '../content/studentHome'
+import { dateParts, isoToday } from '../lib/dates'
+import { agenda, countdownTo } from './agenda'
+import { MoreToCome, NextUp } from './WhatsOn'
+import look from './dashboard.module.css'
+import { goingTo, useAct, useFreshOnReturn } from './data'
 import { MailIcon } from './icons'
-import { Facts, Pace, Problem, TeamMark, Tick } from './parts'
+import { NextHackathon } from './NextHackathon'
+import { Avatar, Problem } from './parts'
 import { Shell } from './Shell'
 import { placesHome } from './sidebar'
 import styles from './student.module.css'
 
-/** How many of the hackathons ahead show before "Show all". */
-const FEW = 6
-
-function Section({ title, lede, children }: { title: string; lede?: string; children: ReactNode }) {
+/** The way to the inbox. When someone's waiting it opens out to say who asked last. */
+function Mail({ requests }: { requests: readonly IncomingRequest[] }) {
+  const last = requests.at(-1)
   return (
-    <section className={styles.section}>
-      <div className={styles.margin}>
-        <h2 className={ui.name}>{title}</h2>
-        {lede && <p className={ui.small}>{lede}</p>}
-      </div>
-      <div>{children}</div>
-    </section>
-  )
-}
-
-type Act = ReturnType<typeof useAct>
-
-/** When to have applied by, if that's known, or how soon it starts. */
-function deadline(item: HomeHackathon['hackathon']): string {
-  const standing = standingOf(item)
-  if (standing.to === 'now') return CARD.now
-  if (standing.to === 'closed') return CARD.closed
-  return standing.to === 'deadline' ? `${CARD.applyBy} ${formatDay(item.applyBy)}` : `${CARD.starts} ${CARD.startsIn(standing.days)}`
-}
-
-function HackathonRow({ item, act }: { item: HomeHackathon; act: Act }) {
-  const { hackathon, entry, team } = item
-  // The names come in the order they joined; the reader knows who they are.
-  return (
-    <li className={styles.hackathon}>
-      <p className={styles.when}>{formatRange(hackathon.starts, hackathon.ends)}</p>
-      <div className={styles.personText}>
-        <h3 className={ui.name}>
-          <Link className={styles.rowLink} to={hackathonPath(hackathon)}>
-            {hackathon.name}
-          </Link>
-          {hackathon.placeholder && <SampleTag />}
-        </h3>
-        <p className={ui.small}>
-          <Facts items={[hackathon.location, deadline(hackathon), hackathon.travelCovered && CARD.travelCovered]} />
-        </p>
-        {entry && <Pace goal={entry.goal} label />}
-      </div>
-      <div className={styles.side}>
-        {team ? (
-          <>
-            <TeamMark size={team.members.length} goal={team.sizeGoal} />
-            <p className={ui.small}>{listed(team.members)}</p>
-          </>
-        ) : (
-          <>
-            {entry && <p>{DASHBOARD.noTeam}</p>}
-            <p className={ui.small}>{DASHBOARD.looking(item.looking)}</p>
-          </>
-        )}
-        {entry && (
-          <Tick
-            label={DASHBOARD.applied}
-            on={entry.applied}
-            disabled={act.busy !== null}
-            onChange={(applied) => act.act(`applied-${hackathon.id}`, () => api(`/home/hackathons/${hackathon.id}/applied`, { method: 'PUT', body: { applied } }))}
-          />
-        )}
-      </div>
-    </li>
-  )
-}
-
-/**
- * Go to a night, as on the site's own events page: on Luma or wherever its sign-up is, or else on its
- * page here, where the RSVP is.
- */
-export function GoButton({ event }: { event: HomeEvent }) {
-  if (event.registerUrl) {
-    return (
-      <a className={ui.secondary} href={event.registerUrl} target="_blank" rel="noopener noreferrer">
-        {RSVP.registerOn(siteName(event.registerUrl))} <span aria-hidden="true">↗</span>
-        <span className={ui.srOnly}> (opens in a new tab)</span>
-      </a>
-    )
-  }
-  // From this browser, or with the address they signed in with.
-  if (event.going || rememberedGoing(event.id)) return <p className={styles.yours}>{NIGHT.going}</p>
-  return (
-    <Link className={ui.secondary} to={eventPath(event)}>
-      {NIGHT.rsvp}
-      <span className={ui.srOnly}> for {event.title}</span>
+    <Link className={`${styles.mail} ${last ? look.news : ''}`} to={INBOX_PATH} title={INBOX.title} aria-label={INBOX.open(requests.length, last?.from.name)}>
+      {last && (
+        <span className={look.newsText}>
+          <Avatar name={last.from.name} photo={last.from.photo} />
+          <span>
+            {INBOX.asks(last.from.name.split(/\s+/)[0])}
+            <span className={ui.small}>{INBOX.about(last.hackathon.name, requests.length - 1)}</span>
+          </span>
+        </span>
+      )}
+      <span className={look.icon}>
+        <MailIcon />
+        {last && <span className={styles.dot} />}
+      </span>
     </Link>
   )
 }
 
-function Night({ event, plans }: { event: HomeEvent; plans: string[] }) {
-  const { month, day, weekdayLong } = dateParts(event.date)
-  return (
-    <li className={styles.hackathon}>
-      <p className={styles.when}>
-        {weekdayLong}
-        <br />
-        {month} {day}
-      </p>
-      <div className={styles.personText}>
-        <h3 className={ui.name}>
-          <Link className={styles.rowLink} to={eventPath(event)}>
-            {event.title}
-          </Link>
-          {event.placeholder && <SampleTag />}
-        </h3>
-        <p className={ui.small}>
-          <Facts items={[event.time, event.place]} />
-        </p>
-        {plans.length > 0 && <p className={styles.goal}>{DASHBOARD.prepFor(plans)}</p>}
-      </div>
-      <div className={styles.side}>
-        <GoButton event={event} />
-      </div>
-    </li>
-  )
-}
-
-function ledeFor({ me, requests, hackathons }: HomeData): string {
-  if (!me.ready) return DASHBOARD.lede.profile
-  if (requests.length) return DASHBOARD.lede.requests(requests.length)
-  const next = hackathons.find((item) => item.entry)
-  if (next) return DASHBOARD.lede.next(next.hackathon.name, CARD.startsIn(Math.max(0, daysUntil(next.hackathon.starts))))
-  return hackathons.length ? DASHBOARD.lede.pick : DASHBOARD.lede.none
-}
-
-/** /home: what's on for you. */
+/** /home: your next hackathon and what's left to do for it, who's going with you, and what's on. */
 export function Dashboard() {
   const data = useLoaderData<HomeData>()
   const { me, requests, hackathons, events } = data
   const act = useAct()
-  const [all, setAll] = useState(false)
   useFreshOnReturn()
 
-  const mine = hackathons.filter((item) => item.entry)
-  const others = hackathons.filter((item) => !item.entry)
-  const plansAt = (event: HomeEvent) => hackathons.filter((item) => item.prep?.id === event.id).map((item) => item.hackathon.name)
+  const items = countdownTo(hackathons)
+  const { next, rest } = agenda(hackathons, events, goingTo)
+  const today = dateParts(isoToday())
   return (
     <Shell
       title={DASHBOARD.title(me.name.split(/\s+/)[0])}
-      lede={ledeFor(data)}
+      lede={me.ready ? `${today.weekdayLong}, ${today.monthLong} ${today.day}` : DASHBOARD.start}
       places={placesHome(data)}
       actions={
         // Without a profile you have no card, so nobody can have asked.
         me.ready ? (
-          <Link className={styles.mail} to={INBOX_PATH} aria-label={INBOX.open(requests.length)} title={INBOX.title}>
-            <MailIcon />
-            {requests.length > 0 && <span className={styles.dot} aria-hidden="true" />}
-          </Link>
+          <Mail requests={requests} />
         ) : (
           <Link className={ui.primary} to={PROFILE_PATH}>
             {DASHBOARD.fillProfile}
@@ -177,46 +63,9 @@ export function Dashboard() {
       }
     >
       <Problem>{act.error}</Problem>
-
-      {mine.length > 0 && (
-        <Section title={DASHBOARD.yours}>
-          <ul className={ui.rows} role="list">
-            {mine.map((item) => (
-              <HackathonRow key={item.hackathon.id} item={item} act={act} />
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {others.length > 0 && (
-        <Section title={DASHBOARD.ahead}>
-          <ul className={ui.rows} role="list">
-            {(all ? others : others.slice(0, FEW)).map((item) => (
-              <HackathonRow key={item.hackathon.id} item={item} act={act} />
-            ))}
-          </ul>
-          {!all && others.length > FEW && (
-            <button type="button" className={`${ui.secondary} ${styles.more}`} onClick={() => setAll(true)}>
-              {DASHBOARD.showAll(others.length)}
-            </button>
-          )}
-        </Section>
-      )}
-
-      <Section title={DASHBOARD.nights} lede={DASHBOARD.nightsLede}>
-        {events.length === 0 ? (
-          <p>{DASHBOARD.noNights}</p>
-        ) : (
-          <ul className={ui.rows} role="list">
-            {events.slice(0, FEW).map((event) => (
-              <Night key={event.id} event={event} plans={plansAt(event)} />
-            ))}
-          </ul>
-        )}
-        <Link className={`${ui.textLink} ${styles.more}`} to="/events">
-          {DASHBOARD.allNights}
-        </Link>
-      </Section>
+      {items.length > 0 ? <NextHackathon items={items} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}
+      <NextUp things={next} />
+      <MoreToCome things={rest} />
     </Shell>
   )
 }

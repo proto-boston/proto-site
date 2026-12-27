@@ -67,35 +67,64 @@ const people = (count: number) => (count === 1 ? '1 person' : `${count} people`)
 
 export const DASHBOARD = {
   title: (name: string) => `Hi, ${name}`,
-  /** The one line under it: whatever matters most right now. */
-  lede: {
-    profile: 'Start with a few lines about you. It takes a minute, and it’s what people see when they look for a teammate.',
-    requests: (count: number) => (count === 1 ? 'Someone wants to team up with you.' : `${count} people want to team up with you.`),
-    next: (name: string, when: string) => `${name} starts ${when}.`,
-    pick: 'Pick a hackathon below, say what you want out of it, and see who else is going.',
-    none: 'Nothing on the board right now. New hackathons go up as soon as they’re planned.',
-  },
+  /** Under it, before there's a profile; after that it's the day. */
+  start: 'Start with a few lines about you. It takes a minute, and it’s what people see when they look for a teammate.',
   fillProfile: 'Fill in your profile',
-  yours: 'Your Hackathons',
-  nights: 'Nights to Come To',
-  nightsLede: 'The Thursday before a hackathon is where teams meet and plan it.',
-  noNights: 'No nights on the calendar yet.',
+  none: 'No hackathons on the board right now. New ones go up as soon as they’re planned.',
+  /** Picks which of yours the top of the page is about. */
+  which: 'Your hackathons',
+  /** After the number of days. */
+  toGo: (days: number) => (days === 1 ? 'day to go' : 'days to go'),
+  today: 'Today',
+  notYours: 'The next one you could go to',
+  makeCard: 'Make your card',
+  roster: 'Your Team',
+  you: '(you)',
+  openPlaces: (count: number) => (count === 1 ? '1 open spot' : `${count} open spots`),
+  nobodyYet: 'Nobody else is looking yet',
+  teamFull: 'Your team is full',
+  openDirectory: 'Open the directory',
+  nextUp: 'Next 3 Events',
+  noNights: 'Nothing else on the calendar yet.',
   allNights: 'All events',
-  ahead: 'Coming Up',
+  more: 'More to Come',
+  show: 'Show',
+  kinds: { all: 'All', hackathon: 'Hackathons', night: 'Events' },
+  hackathon: 'Hackathon',
   showAll: (count: number) => `Show all ${count}`,
   looking: (count: number) => (count === 0 ? 'Be the first to put up a card' : `${people(count)} looking for a team`),
-  find: 'Find a team',
-  /** On a night that's the one to plan a hackathon at. */
-  prepFor: (names: string[]) => `Plan ${names.join(' and ')} here`,
+  find: 'Find a teammate',
   applied: 'I’ve applied',
-  withTeam: (names: string) => `With ${names}`,
   noTeam: 'No team yet',
+} as const
+
+/** The way to a hackathon, as stops on a line. */
+export const ROUTE = {
+  label: (name: string) => `Your plan for ${name}`,
+  done: 'done',
+  card: 'Your Card',
+  cardUp: 'Up in the directory',
+  cardHidden: 'Hidden',
+  cardNone: 'So people can find you',
+  apply: 'Apply',
+  /** MLH's listings come without one. */
+  noDeadline: 'No deadline listed',
+  applyOn: 'Apply now',
+  team: 'Team',
+  prep: 'Planning Night',
+  noPrep: 'Usually the Thursday before',
+  weekend: 'The Weekend',
+  site: 'Their site',
 } as const
 
 /** Invites from others, on a page of their own behind the mail icon on the dashboard. */
 export const INBOX = {
   title: 'Inbox',
-  open: (count: number) => (count === 0 ? 'Inbox, nothing new' : `Inbox, ${count} ${count === 1 ? 'invite' : 'invites'} waiting`),
+  open: (count: number, last?: string) => (count === 0 ? 'Inbox, nothing new' : `Inbox, ${count} ${count === 1 ? 'invite' : 'invites'} waiting${last ? `, the latest from ${last}` : ''}`),
+  waiting: (count: number) => (count === 1 ? 'Someone wants to team up with you.' : `${count} people want to team up with you.`),
+  /** Beside the icon while an invite waits. */
+  asks: (name: string) => `${name} wants to team up`,
+  about: (hackathon: string, more: number) => (more > 0 ? `for ${hackathon}, and ${more} more` : `for ${hackathon}`),
   none: 'No invites right now. When someone asks you to team up, it lands here.',
   wants: (hackathon: string) => `Wants to team up for ${hackathon}`,
   accepted: (name: string) => `You and ${name} are a team.`,

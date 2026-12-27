@@ -1,0 +1,579 @@
+/* The dashboard (Dashboard.tsx): your next hackathon and your team, the next three things on, then
+   the rest by picture. Each part is a different shape, so it's told from the others at a glance. */
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.hero,
+.roster {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  min-width: 0;
+  padding: clamp(18px, 2.2vw, 28px);
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--radius-media);
+  background: var(--navy);
+}
+
+.top p,
+.top h2,
+.top h3,
+.part p,
+.part h2,
+.part h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.which {
+  margin-top: -12px;
+}
+
+.which button,
+.kinds button {
+  flex: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.which button:hover,
+.kinds button:hover {
+  color: var(--ink);
+}
+
+.which button[aria-pressed='true'],
+.kinds button[aria-pressed='true'] {
+  border-color: var(--sun);
+  color: var(--ink);
+}
+
+.which button:focus-visible,
+.kinds button:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: -2px;
+}
+
+/* ---- The countdown, and the way there ---- */
+
+.hero {
+  align-content: space-between;
+  container-type: inline-size;
+}
+
+.hero > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 36px;
+}
+
+.hero > header > div {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The one figure on the page, and its largest type. */
+.count {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--ink-soft);
+  font-size: var(--text-size);
+}
+
+.count b {
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: clamp(88px, 20cqi, 164px);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 0.85;
+}
+
+.hero h2 {
+  font-family: var(--font-print);
+  font-size: var(--heading-size);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+
+.hero h2 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.route {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route li {
+  --line: rgb(var(--frost-rgb) / 0.3);
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 20px;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.route li:last-child {
+  padding-bottom: 0;
+}
+
+/* The line on to the next stop, lit once this one's behind you. */
+.route li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: 0;
+  left: 13px;
+  width: 2px;
+  background: var(--line);
+}
+
+.route li[data-state='done'] {
+  --line: var(--sun);
+}
+
+.stop {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid rgb(var(--frost-rgb) / 0.45);
+  border-radius: 50%;
+  color: var(--harbor);
+  font-size: 16px;
+}
+
+li[data-state='done'] > .stop {
+  border-color: var(--sun);
+  background: var(--sun);
+}
+
+li[data-state='here'] > .stop {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.route li > div {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.route h3 {
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-size);
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.route li[data-state='ahead'] h3 {
+  color: var(--ink-soft);
+}
+
+.route a {
+  color: var(--ink);
+}
+
+@container (min-width: 580px) {
+  .route {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .route li {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 10px;
+    padding: 0 14px 0 0;
+  }
+
+  .route li:not(:last-child)::before {
+    top: 13px;
+    right: 0;
+    bottom: auto;
+    left: 28px;
+    width: auto;
+    height: 2px;
+  }
+
+  .route h3 {
+    line-height: 1.3;
+  }
+
+  .count {
+    gap: 14px;
+  }
+}
+
+/* ---- Your team ---- */
+
+.roster {
+  grid-template-rows: auto 1fr auto;
+  gap: 18px;
+}
+
+.roster > header,
+.part > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+.roster ul {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  font-size: var(--text-size);
+}
+
+.roster li > :first-child {
+  width: 44px;
+  height: 44px;
+}
+
+.openPlace {
+  color: var(--ink-soft);
+}
+
+.openPlace > span {
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgb(var(--frost-rgb) / 0.45);
+  border-radius: var(--radius-sm);
+  font-size: 20px;
+}
+
+.roster > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The name is the link, and all of what it names takes the press. */
+.whole::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+li:hover > * .whole,
+li:hover .whole {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.whole:focus-visible {
+  outline: none;
+}
+
+.whole:focus-visible::after {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+/* ---- The next three, as days off a calendar ---- */
+
+.part {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.part > header,
+.days,
+.tiles {
+  justify-self: stretch;
+}
+
+.part > header {
+  min-height: 44px;
+  font-size: var(--small-size);
+}
+
+.days,
+.tiles {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.days {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--rule);
+}
+
+.days li {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: start;
+  gap: 16px;
+  padding: 22px clamp(16px, 2vw, 28px);
+  border-left: 1px solid var(--rule);
+}
+
+.days li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.days li:last-child {
+  padding-right: 0;
+}
+
+.days li > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.days h3,
+.tiles h3 {
+  font-family: var(--font-ui);
+  font-size: var(--text-size);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* Its own button stands over the link that covers the day. */
+.days li > :last-child:is(a) {
+  position: relative;
+  z-index: 1;
+}
+
+.date {
+  display: flex;
+  align-items: center;
+  justify-self: stretch;
+  gap: 12px;
+  color: var(--hue);
+  font-size: var(--small-size);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.date > * {
+  flex: none;
+}
+
+.date b {
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: 52px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+}
+
+.soon {
+  align-self: start;
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+/* ---- The rest, by picture ---- */
+
+/* Without one, its name on a darker ink than elsewhere, so a few of those don't outshout the page. */
+.tiles .picture {
+  background: color-mix(in srgb, var(--sun-deep) 34%, var(--harbor));
+}
+
+.tiles .picture p {
+  margin: 7cqi;
+}
+
+.kinds {
+  display: flex;
+  gap: 20px;
+}
+
+.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 28px 20px;
+}
+
+.tiles li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.what {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.what > span {
+  color: var(--hue);
+  font-weight: 500;
+}
+
+/* ---- The mail, opened out when someone's waiting ---- */
+
+a.news {
+  display: flex;
+  align-items: center;
+  width: auto;
+  min-width: 48px;
+  height: 56px;
+  padding: 0 4px 0 8px;
+  overflow: visible;
+  border-radius: 999px;
+  text-align: start;
+}
+
+.newsText {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: var(--small-size);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.newsText > :first-child {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+
+.newsText > :last-child > span {
+  display: block;
+  font-weight: 400;
+}
+
+.icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+}
+
+/* It pops out of the icon once, when the page opens. */
+@media (prefers-reduced-motion: no-preference) {
+  a.news {
+    animation: pop 0.5s var(--ease-out) 0.25s backwards;
+  }
+
+  @keyframes pop {
+    from {
+      clip-path: inset(0 0 0 calc(100% - 56px) round 28px);
+    }
+
+    to {
+      clip-path: inset(-12px -12px -12px 0 round 28px);
+    }
+  }
+}
+
+@media (min-width: 1180px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 29%, 400px);
+  }
+
+  .which {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Three narrow days: how soon goes under the date. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .date {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .soon {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .days {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .days li,
+  .days li:first-child {
+    padding-inline: 0;
+    border-left: 0;
+  }
+
+  .days li + li {
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 600px) {
+  /* No room beside your name: it goes under it. */
+  header:has(> * > a.news.news) {
+    flex-wrap: wrap;
+    align-content: center;
+    padding-block: 20px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+  }
+
+  .what {
+    display: grid;
+    gap: 2px;
+  }
+}

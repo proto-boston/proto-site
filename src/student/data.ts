@@ -3,14 +3,28 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { redirect, useNavigate, useRevalidator } from 'react-router'
-import type { Entry, HackathonHomeData, HomeData, HomeHackathon } from '../../shared/home'
+import type { Entry, HackathonHomeData, HomeData, HomeEvent, HomeHackathon } from '../../shared/home'
 import type { Goal } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
-import { ACT_ERROR, HOME_PATH, PROFILE_PATH, SIGN_IN_PATH } from '../content/studentHome'
+import { CARD } from '../content/hackathons'
+import { ACT_ERROR, HOME_PATH, PROFILE_PATH, ROUTE, SIGN_IN_PATH } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
+import { formatDay } from '../lib/dates'
+import { standingOf } from '../lib/nextHackathons'
+import { rememberedGoing } from '../lib/useRsvp'
 import { rememberSignedIn } from './signedIn'
 
 export const hackathonPath = (hackathon: { name: string }, page = '') => `${HOME_PATH}/hackathons/${slugOf(hackathon.name)}${page}`
+
+/** They've RSVP'd to it here: with the address they signed in with, or from this browser. */
+export const goingTo = (event: HomeEvent) => event.going || rememberedGoing(event.id)
+
+/** When to have applied by, if that's known. */
+export function deadlineOf({ hackathon }: HomeHackathon): string {
+  const { to } = standingOf(hackathon)
+  if (to === 'now' || to === 'closed') return to === 'now' ? CARD.now : CARD.closed
+  return to === 'deadline' ? `${CARD.applyBy} ${formatDay(hackathon.applyBy)}` : ROUTE.noDeadline
+}
 
 /** Google's sign-in, then back to `next`. A plain link, not a route: it leaves the site. */
 export const signInHref = (next: string) => `/api/auth/google?${new URLSearchParams({ next })}`

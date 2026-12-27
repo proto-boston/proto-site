@@ -3,7 +3,7 @@ import { Link, useLoaderData } from 'react-router'
 import type { HomeData, IncomingRequest } from '../../shared/home'
 import { yearName } from '../../shared/match'
 import ui from '../components/ui.module.css'
-import { DASHBOARD, INBOX } from '../content/studentHome'
+import { INBOX } from '../content/studentHome'
 import { api } from '../lib/api'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { Avatar, Facts, Pace, Problem } from './parts'
@@ -36,7 +36,7 @@ export function Inbox() {
   }
 
   return (
-    <Shell title={INBOX.title} lede={requests.length ? DASHBOARD.lede.requests(requests.length) : INBOX.none} places={placesHome(data)}>
+    <Shell title={INBOX.title} lede={requests.length ? INBOX.waiting(requests.length) : INBOX.none} places={placesHome(data)}>
       <Problem>{act.error}</Problem>
       {said && (
         <p ref={note} className={styles.note} tabIndex={-1}>

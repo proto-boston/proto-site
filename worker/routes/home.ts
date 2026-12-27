@@ -65,8 +65,8 @@ async function upcomingEvents(db: D1Database, email: string): Promise<HomeEvent[
     .all<DbRow>()
   return results.map((row) => {
     const event = rowToItem(RESOURCE_SPECS.events, row) as unknown as ProtoEvent
-    const { id, kind, title, date, time, place, text, registerUrl, agenda, placeholder } = event
-    return { id, kind, title, date, time, place, text, registerUrl, agenda, placeholder, going: row.going === 1 }
+    const { id, kind, title, date, time, place, text, registerUrl, photo, agenda, placeholder } = event
+    return { id, kind, title, date, time, place, text, registerUrl, photo, agenda, placeholder, going: row.going === 1 }
   })
 }
 
@@ -120,12 +120,12 @@ app.get('/api/home', async (c) => {
       .all<{ hackathon_id: number; people: number; looking: number }>(),
     DB.prepare('SELECT * FROM hackathon_entries WHERE student_id = ?').bind(me.id).all<EntryRow & { hackathon_id: number }>(),
     DB.prepare(
-      `SELECT t.hackathon_id, t.name, t.size_goal, s.name AS member, x.confirmed FROM team_members m
+      `SELECT t.hackathon_id, t.name, t.size_goal, s.id, s.name AS member, s.brings, ${PHOTO_SQL}, s.show_photo, x.confirmed FROM team_members m
        JOIN teams t ON t.id = m.team_id JOIN team_members x ON x.team_id = t.id JOIN students s ON s.id = x.student_id
        WHERE m.student_id = ? ORDER BY x.joined_at, s.id`,
     )
       .bind(me.id)
-      .all<{ hackathon_id: number; name: string; size_goal: number; member: string; confirmed: number }>(),
+      .all<{ hackathon_id: number; name: string; size_goal: number; id: number; member: string; brings: string; avatar_url: string | null; show_photo: number; confirmed: number }>(),
     DB.prepare(
       `SELECT r.id, r.note, r.hackathon_id, h.name AS hackathon, s.id AS from_id, s.name, ${PHOTO_SQL}, s.show_photo, s.year, s.major, e.goal
        FROM team_requests r JOIN hackathons h ON h.id = r.hackathon_id JOIN students s ON s.id = r.from_id
@@ -157,7 +157,12 @@ app.get('/api/home', async (c) => {
         looking: count?.looking ?? 0,
         entry: entry ? toEntry(entry) : null,
         team: team.length
-          ? { name: team[0].name, members: team.map((row) => row.member), confirmed: team.filter((row) => row.confirmed).length, sizeGoal: team[0].size_goal }
+          ? {
+              name: team[0].name,
+              members: team.map((row) => ({ id: row.id, name: row.member, photo: row.show_photo ? row.avatar_url : null, brings: listOf(row.brings) })),
+              confirmed: team.filter((row) => row.confirmed).length,
+              sizeGoal: team[0].size_goal,
+            }
           : null,
         prep: prepNightFor(hackathon, events),
       }

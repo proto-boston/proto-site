@@ -14,8 +14,6 @@ import styles from './student.module.css'
 function asShown({ me }: HomeData, item: HomeHackathon | null): Shown {
   const entry = item?.entry
   const team = item?.team
-  // The names on your team include yours, once.
-  const mine = team?.members.indexOf(me.name) ?? -1
   return {
     ...me,
     photo: me.showPhoto ? me.avatarUrl : null,
@@ -25,7 +23,7 @@ function asShown({ me }: HomeData, item: HomeHackathon | null): Shown {
     why: entry?.why ?? '',
     wants: entry?.wants ?? '',
     teamSize: team?.members.length ?? 1,
-    teammates: team?.members.filter((_, index) => index !== mine) ?? [],
+    teammates: team?.members.filter((member) => member.id !== me.id).map((member) => member.name) ?? [],
     room: team ? Math.max(0, team.sizeGoal - team.members.length) : (entry?.looking ?? 0),
     standing: { state: 'none' },
   }

@@ -1,0 +1,206 @@
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import type { HomeData, HomeHackathon } from '../../shared/home'
+import { SampleTag } from '../components/SampleTag'
+import ui from '../components/ui.module.css'
+import { CARD } from '../content/hackathons'
+import { DASHBOARD, ROUTE, TEAM } from '../content/studentHome'
+import { api } from '../lib/api'
+import { dateParts, daysUntil, formatRange } from '../lib/dates'
+import { standingOf } from '../lib/nextHackathons'
+import { routeTo, type Stop } from './agenda'
+import look from './dashboard.module.css'
+import { deadlineOf, goingTo, hackathonPath, profilePath, type useAct } from './data'
+import { GoButton } from './GoButton'
+import { CheckIcon, PersonIcon, TrolleyIcon } from './icons'
+import { Avatar, Facts, Pace, TeamMark, Tick } from './parts'
+import styles from './student.module.css'
+
+type Act = ReturnType<typeof useAct>
+
+/** A stop on the way: what it is, where it stands, and what to do about it if anything. */
+function stopOf(stop: Stop, item: HomeHackathon, act: Act): { title: string; text: string; todo?: ReactNode } {
+  const { hackathon, entry, team, prep } = item
+  const out = (label: string) =>
+    hackathon.href && (
+      <a className={ui.textLink} href={hackathon.href} target="_blank" rel="noopener noreferrer">
+        {label} <span aria-hidden="true">↗</span>
+        <span className={ui.srOnly}> {CARD.newTab}</span>
+      </a>
+    )
+  switch (stop) {
+    case 'card':
+      return {
+        title: ROUTE.card,
+        text: entry ? (entry.visible ? ROUTE.cardUp : ROUTE.cardHidden) : ROUTE.cardNone,
+        todo: !entry && (
+          <Link className={ui.textLink} to={profilePath(hackathon, 'edit')}>
+            {DASHBOARD.makeCard}
+          </Link>
+        ),
+      }
+    case 'apply':
+      return {
+        title: ROUTE.apply,
+        text: entry?.applied ? '' : deadlineOf(item),
+        todo: (
+          <>
+            {!entry?.applied && !['closed', 'now'].includes(standingOf(hackathon).to) && out(ROUTE.applyOn)}
+            {entry && (
+              <Tick
+                label={DASHBOARD.applied}
+                on={entry.applied}
+                disabled={act.busy !== null}
+                onChange={(applied) => act.act(`applied-${hackathon.id}`, () => api(`/home/hackathons/${hackathon.id}/applied`, { method: 'PUT', body: { applied } }))}
+              />
+            )}
+          </>
+        ),
+      }
+    case 'team':
+      return { title: ROUTE.team, text: team ? TEAM.markText(team.members.length, team.sizeGoal) : DASHBOARD.noTeam }
+    case 'prep': {
+      const day = prep && dateParts(prep.date)
+      return {
+        title: ROUTE.prep,
+        text: prep && day ? `${day.weekday}, ${day.month} ${day.day}` : ROUTE.noPrep,
+        todo: prep && <GoButton event={prep} quiet />,
+      }
+    }
+    case 'weekend':
+      return { title: ROUTE.weekend, text: formatRange(hackathon.starts, hackathon.ends), todo: out(ROUTE.site) }
+  }
+}
+
+function Route({ item, act }: { item: HomeHackathon; act: Act }) {
+  return (
+    <ol className={look.route} role="list" aria-label={ROUTE.label(item.hackathon.name)}>
+      {routeTo(item, item.prep !== null && goingTo(item.prep)).map(({ stop, state }) => {
+        const { title, text, todo } = stopOf(stop, item, act)
+        return (
+          <li key={stop} data-state={state} aria-current={state === 'here' ? 'step' : undefined}>
+            <span className={look.stop} aria-hidden="true">
+              {state === 'done' ? <CheckIcon /> : state === 'here' ? <TrolleyIcon /> : null}
+            </span>
+            <div>
+              <h3>
+                {title}
+                {state === 'done' && <span className={ui.srOnly}>, {ROUTE.done}</span>}
+              </h3>
+              {text && <p>{text}</p>}
+              {todo}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+/** The days left, large, or that it's today or already on. */
+function Count({ starts }: { starts: string }) {
+  const days = daysUntil(starts)
+  return (
+    <p className={look.count}>
+      {days > 0 ? (
+        <>
+          <b>{days}</b> {DASHBOARD.toGo(days)}
+        </>
+      ) : (
+        <b>{days === 0 ? DASHBOARD.today : CARD.now}</b>
+      )}
+    </p>
+  )
+}
+
+/** Who's going with you, and how many places are still open. */
+function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
+  const { hackathon, entry, team, looking } = item
+  const members = team?.members ?? [{ id: me.id, name: me.name, photo: me.showPhoto ? me.avatarUrl : null, brings: me.brings }]
+  const size = team?.sizeGoal ?? (entry?.looking ? entry.looking + 1 : entry ? 1 : hackathon.teamMax)
+  const places = Math.max(0, size - members.length)
+  const directory = hackathonPath(hackathon)
+  return (
+    <section className={look.roster} aria-labelledby="roster">
+      <header>
+        <h2 id="roster" className={ui.name}>
+          {DASHBOARD.roster}
+        </h2>
+        <TeamMark size={members.length} goal={size} />
+      </header>
+      <ul role="list">
+        {members.map((member) => (
+          <li key={member.id}>
+            <Avatar name={member.name} photo={member.photo} />
+            <div>
+              {member.id === me.id ? (
+                <p>
+                  {member.name} <span className={ui.small}>{DASHBOARD.you}</span>
+                </p>
+              ) : (
+                <Link className={look.whole} to={`${directory}?who=${member.id}`}>
+                  {member.name}
+                </Link>
+              )}
+              <p className={ui.small}>{member.brings.join(', ')}</p>
+            </div>
+          </li>
+        ))}
+        {places > 0 && (
+          <li className={look.openPlace}>
+            <span aria-hidden="true">
+              <PersonIcon hollow />
+            </span>
+            <p>{DASHBOARD.openPlaces(places)}</p>
+          </li>
+        )}
+      </ul>
+      <footer>
+        <p className={ui.small}>{places > 0 ? (entry && looking === 0 ? DASHBOARD.nobodyYet : DASHBOARD.looking(looking)) : DASHBOARD.teamFull}</p>
+        <Link className={ui.secondary} to={directory}>
+          {places > 0 ? DASHBOARD.find : DASHBOARD.openDirectory}
+        </Link>
+      </footer>
+    </section>
+  )
+}
+
+/**
+ * The top of the dashboard: the days to your next hackathon, the way there as stops on a line, and
+ * your team beside it. Going to more than one, you pick which.
+ */
+export function NextHackathon({ items, me, act }: { items: readonly HomeHackathon[]; me: HomeData['me']; act: Act }) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const item = items.find(({ hackathon }) => hackathon.id === picked) ?? items[0]
+  const { hackathon, entry } = item
+  return (
+    <div className={look.top}>
+      {items.length > 1 && (
+        <div className={`${styles.which} ${look.which}`} role="group" aria-label={DASHBOARD.which}>
+          {items.map(({ hackathon: { id, name } }) => (
+            <button key={id} type="button" aria-pressed={id === hackathon.id} onClick={() => setPicked(id)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      <section className={look.hero} aria-labelledby="next-hackathon">
+        <header>
+          <Count starts={hackathon.starts} />
+          <div>
+            <h2 id="next-hackathon">
+              <Link to={hackathonPath(hackathon)}>{hackathon.name}</Link>
+              {hackathon.placeholder && <SampleTag />}
+            </h2>
+            <p className={ui.small}>
+              <Facts items={[formatRange(hackathon.starts, hackathon.ends), hackathon.location, hackathon.travelCovered && CARD.travelCovered]} />
+            </p>
+            {entry ? <Pace goal={entry.goal} label /> : <p className={ui.small}>{DASHBOARD.notYours}</p>}
+          </div>
+        </header>
+        <Route item={item} act={act} />
+      </section>
+      <Roster item={item} me={me} />
+    </div>
+  )
+}
