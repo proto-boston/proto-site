@@ -83,7 +83,7 @@ export const PRIVACY: LegalDoc = {
             ],
             [
               { strong: 'Hackathon cards and teams.' },
-              ' For each hackathon: your goal, why you’re going, who you’re looking for, what you want to build, how many teammates you want, whether you’ve applied and whether your card shows in the directory. Also who you ask to team up, the notes and answers that go with it, and which team you’re on.',
+              ' For each hackathon: your goal, why you’re going, who you’re looking for, what you want to build, how many teammates you want, whether you’ve applied and what you heard back, and whether your card shows in the directory. Also who you ask to team up, the notes and answers that go with it, and which team you’re on.',
             ],
             [
               { strong: 'Visiting the site.' },

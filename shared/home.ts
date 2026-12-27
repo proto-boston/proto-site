@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { Hackathon, ProtoEvent } from './api.ts'
 import { YEARS } from './constants.ts'
 import { MAJORS } from './majors.ts'
-import { GOALS, LIMITS, DOMAINS, MAX_BRINGS, MAX_SKILLS, paragraphs, PROMPTS, type Goal, type Prompt } from './match.ts'
+import { APPLICATIONS, GOALS, LIMITS, DOMAINS, MAX_BRINGS, MAX_SKILLS, paragraphs, PROMPTS, type Application, type Goal, type Prompt } from './match.ts'
 
 const line = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
 const prose = (max: number) => z.string().transform(paragraphs).pipe(line(max))
@@ -58,7 +58,7 @@ export const entryInput = z.object({
 })
 export type EntryInput = z.input<typeof entryInput>
 
-export const appliedInput = z.object({ applied: z.boolean() })
+export const applicationInput = z.object({ application: z.enum(APPLICATIONS) })
 export const requestInput = z.object({ to: z.number().int().positive(), note: prose(LIMITS.note) })
 export const planInput = z.object({
   name: line(60),
@@ -110,7 +110,7 @@ export interface Entry {
   wants: string
   looking: number
   visible: boolean
-  applied: boolean
+  application: Application
 }
 
 /** Where you stand with someone in the directory. */

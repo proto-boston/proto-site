@@ -195,6 +195,10 @@ export function sponsorOf(line: string): { name: string; offer: string } {
   return colon < 0 ? { name: line.trim(), offer: '' } : { name: line.slice(0, colon).trim(), offer: line.slice(colon + 1).trim() }
 }
 
+/** Where someone's own application to a hackathon stands: not sent, sent, then what they heard back. */
+export const APPLICATIONS = ['', 'sent', 'accepted', 'rejected'] as const
+export type Application = (typeof APPLICATIONS)[number]
+
 /** The steps to being ready for a hackathon, in the order they come up. */
 export const STEPS = ['card', 'apply', 'team', 'prep', 'plan'] as const
 export type Step = (typeof STEPS)[number]

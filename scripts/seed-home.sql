@@ -32,8 +32,8 @@ WITH x (hackathon, email, goal, needs, building, looking, applied, why, wants) A
   ('Bitcamp', 'felix@bu.edu', 'learn', '[]', '', 3, 0, '', ''),
   ('Bitcamp', 'sam@bu.edu', 'compete', '["Design/UI"]', '', 3, 0, '', '')
 )
-INSERT INTO hackathon_entries (hackathon_id, student_id, goal, needs, building, looking, applied, why, wants)
-SELECT h.id, s.id, x.goal, x.needs, x.building, x.looking, x.applied, x.why, x.wants
+INSERT INTO hackathon_entries (hackathon_id, student_id, goal, needs, building, looking, application, why, wants)
+SELECT h.id, s.id, x.goal, x.needs, x.building, x.looking, CASE x.applied WHEN 1 THEN 'sent' ELSE '' END, x.why, x.wants
 FROM x JOIN hackathons h ON h.name = x.hackathon JOIN students s ON s.email = x.email;
 
 -- One of the sample nights takes sign-ups on Luma, to see that side of it; the link is only Luma's front page.

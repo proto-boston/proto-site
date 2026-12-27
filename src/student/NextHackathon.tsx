@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { HomeData, HomeHackathon } from '../../shared/home'
+import type { Application } from '../../shared/match'
+import { CloseIcon } from '../components/icons'
 import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
@@ -21,6 +23,8 @@ type Act = ReturnType<typeof useAct>
 /** A stop on the way: what it is, where it stands, and what to do about it if anything. */
 function stopOf(stop: Stop, item: HomeHackathon, act: Act): { title: string; text: string; todo?: ReactNode } {
   const { hackathon, entry, team, prep } = item
+  const application = entry?.application ?? ''
+  const mark = (to: Application) => () => act.act(`application-${hackathon.id}`, () => api(`/home/hackathons/${hackathon.id}/application`, { method: 'PUT', body: { application: to } }))
   const out = (label: string) =>
     hackathon.href && (
       <a className={ui.textLink} href={hackathon.href} target="_blank" rel="noopener noreferrer">
@@ -32,7 +36,7 @@ function stopOf(stop: Stop, item: HomeHackathon, act: Act): { title: string; tex
     case 'card':
       return {
         title: ROUTE.card,
-        text: entry ? (entry.visible ? ROUTE.cardUp : ROUTE.cardHidden) : ROUTE.cardNone,
+        text: entry ? (entry.visible && application !== 'rejected' ? ROUTE.cardUp : ROUTE.cardHidden) : ROUTE.cardNone,
         todo: !entry && (
           <Link className={ui.textLink} to={profilePath(hackathon, 'edit')}>
             {DASHBOARD.makeCard}
@@ -42,20 +46,27 @@ function stopOf(stop: Stop, item: HomeHackathon, act: Act): { title: string; tex
     case 'apply':
       return {
         title: ROUTE.apply,
-        text: entry?.applied ? '' : deadlineOf(item),
+        text: ['accepted', 'rejected'].includes(application) ? ROUTE.sent : application ? '' : deadlineOf(item),
         todo: (
           <>
-            {!entry?.applied && !['closed', 'now'].includes(standingOf(hackathon).to) && out(ROUTE.applyOn)}
-            {entry && (
-              <Tick
-                label={DASHBOARD.applied}
-                on={entry.applied}
-                disabled={act.busy !== null}
-                onChange={(applied) => act.act(`applied-${hackathon.id}`, () => api(`/home/hackathons/${hackathon.id}/applied`, { method: 'PUT', body: { applied } }))}
-              />
+            {!application && !['closed', 'now'].includes(standingOf(hackathon).to) && out(ROUTE.applyOn)}
+            {/* Once they've heard back it was sent; take the answer off first to change that. */}
+            {entry && (application === '' || application === 'sent') && (
+              <Tick label={DASHBOARD.applied} on={application === 'sent'} disabled={act.busy !== null} onChange={(on) => void mark(on ? 'sent' : '')()} />
             )}
           </>
         ),
+      }
+    case 'decision':
+      return {
+        title: ROUTE.decision,
+        text: application ? ROUTE.answer[application] : ROUTE.notYet,
+        // Both until there's an answer, then the one it was, to take off again.
+        todo:
+          application &&
+          (['accepted', 'rejected'] as const)
+            .filter((one) => application === 'sent' || application === one)
+            .map((one) => <Tick key={one} label={ROUTE.answers[one]} on={application === one} disabled={act.busy !== null} onChange={(on) => void mark(on ? one : 'sent')()} />),
       }
     case 'team':
       return { title: ROUTE.team, text: team ? TEAM.markText(team.members.length, team.sizeGoal) : DASHBOARD.noTeam }
@@ -80,7 +91,7 @@ function Route({ item, act }: { item: HomeHackathon; act: Act }) {
         return (
           <li key={stop} data-state={state} aria-current={state === 'here' ? 'step' : undefined}>
             <span className={look.stop} aria-hidden="true">
-              {state === 'done' ? <CheckIcon /> : state === 'here' ? <TrolleyIcon /> : null}
+              {state === 'done' ? <CheckIcon /> : state === 'here' ? <TrolleyIcon /> : state === 'no' ? <CloseIcon /> : null}
             </span>
             <div>
               <h3>
@@ -88,7 +99,7 @@ function Route({ item, act }: { item: HomeHackathon; act: Act }) {
                 {state === 'done' && <span className={ui.srOnly}>, {ROUTE.done}</span>}
               </h3>
               {text && <p>{text}</p>}
-              {todo}
+              {(stop === 'apply' || stop === 'decision' || item.entry?.application !== 'rejected') && todo}
             </div>
           </li>
         )
@@ -156,10 +167,21 @@ function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
         )}
       </ul>
       <footer>
-        <p className={ui.small}>{places > 0 ? (entry && looking === 0 ? DASHBOARD.nobodyYet : DASHBOARD.looking(looking)) : DASHBOARD.teamFull}</p>
-        <Link className={ui.secondary} to={directory}>
-          {places > 0 ? DASHBOARD.find : DASHBOARD.openDirectory}
-        </Link>
+        {entry?.application === 'rejected' ? (
+          <>
+            <p className={ui.small}>{DASHBOARD.cardDown}</p>
+            <a className={ui.secondary} href="#more-to-come">
+              {DASHBOARD.others}
+            </a>
+          </>
+        ) : (
+          <>
+            <p className={ui.small}>{places > 0 ? (entry && looking === 0 ? DASHBOARD.nobodyYet : DASHBOARD.looking(looking)) : DASHBOARD.teamFull}</p>
+            <Link className={ui.secondary} to={directory}>
+              {places > 0 ? DASHBOARD.find : DASHBOARD.openDirectory}
+            </Link>
+          </>
+        )}
       </footer>
     </section>
   )
@@ -173,6 +195,14 @@ export function NextHackathon({ items, me, act }: { items: readonly HomeHackatho
   const [picked, setPicked] = useState<number | null>(null)
   const item = items.find(({ hackathon }) => hackathon.id === picked) ?? items[0]
   const { hackathon, entry } = item
+  // Being turned down moves it to the end of the list; the page stays on it until they look away.
+  const stay: Act = {
+    ...act,
+    act: (name, change) => {
+      setPicked(hackathon.id)
+      return act.act(name, change)
+    },
+  }
   return (
     <div className={look.top}>
       {items.length > 1 && (
@@ -198,7 +228,7 @@ export function NextHackathon({ items, me, act }: { items: readonly HomeHackatho
             {entry ? <Pace goal={entry.goal} label /> : <p className={ui.small}>{DASHBOARD.notYours}</p>}
           </div>
         </header>
-        <Route item={item} act={act} />
+        <Route item={item} act={stay} />
       </section>
       <Roster item={item} me={me} />
     </div>

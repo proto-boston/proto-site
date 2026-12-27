@@ -2,6 +2,7 @@
 // last on, then the others you have a card for.
 
 import type { HackathonHomeData, HomeData, HomeEvent } from '../../shared/home.ts'
+import type { Application } from '../../shared/match.ts'
 import { slugOf } from '../../shared/slug.ts'
 
 interface Place {
@@ -22,9 +23,9 @@ export const placesAt = ({ hackathon, prep, mine }: Pick<HackathonHomeData, 'pre
 })
 
 /** On the dashboard and your profile it's the last one you were on, or else your next one. */
-export function placesFrom(hackathons: readonly { hackathon: Place; entry: unknown; prep: HomeEvent | null }[], last: string | null): Places {
+export function placesFrom(hackathons: readonly { hackathon: Place; entry: { application?: Application } | null; prep: HomeEvent | null }[], last: string | null): Places {
   const mine = hackathons.filter((item) => item.entry)
-  const open = hackathons.find((item) => slugOf(item.hackathon.name) === last) ?? mine[0]
+  const open = hackathons.find((item) => slugOf(item.hackathon.name) === last) ?? mine.find((item) => item.entry?.application !== 'rejected') ?? mine[0]
   return {
     open: open ? { id: open.hackathon.id, name: open.hackathon.name, prep: open.prep } : null,
     others: mine.filter((item) => item !== open).map(({ hackathon }) => ({ id: hackathon.id, name: hackathon.name })),

@@ -176,3 +176,12 @@ test('the directory never carries an email, and a hidden card or photo stays hid
   const ben = (await directory(db.d1, H, 1)).find((person) => person.name === 'ben')
   assert.equal(ben?.standing.state, 'received')
 })
+
+test('someone the hackathon turned down leaves the directory, and nobody is told why', async () => {
+  const db = hall(['ana', 'ben', 'cy'])
+  db.exec(`UPDATE hackathon_entries SET application = 'rejected' WHERE student_id = 2; UPDATE hackathon_entries SET application = 'accepted' WHERE student_id = 3`)
+  const seen = await directory(db.d1, H, 1)
+  assert.deepEqual(seen.map((person) => person.name), ['cy'])
+  assert.ok(!/accepted|application/.test(JSON.stringify(seen)))
+  await assert.rejects(db.ask(1, 2), says(/not in this directory/))
+})

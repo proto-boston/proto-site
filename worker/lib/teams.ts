@@ -22,6 +22,12 @@ export function listOf(value: unknown): string[] {
   }
 }
 
+/**
+ * For a query on `hackathon_entries e`: whether the directory shows this card. Off when they've hidden
+ * it, and when the hackathon turned them down, so nobody plans on someone who can't go.
+ */
+export const SHOWN_SQL = `(e.visible AND e.application <> 'rejected')`
+
 /** Where one person stands at one hackathon: their card, and their team if they have one. */
 interface Place {
   looking: number
@@ -34,7 +40,7 @@ interface Place {
 async function placeOf(db: D1Database, hackathonId: number, studentId: number): Promise<Place | null> {
   return db
     .prepare(
-      `SELECT e.looking, e.visible, t.id AS team_id, t.size_goal,
+      `SELECT e.looking, ${SHOWN_SQL} AS visible, t.id AS team_id, t.size_goal,
          (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size
        FROM hackathon_entries e
        LEFT JOIN team_members m ON m.hackathon_id = e.hackathon_id AND m.student_id = e.student_id
@@ -383,7 +389,7 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
     db
       .prepare(
         `SELECT s.id, s.name, ${PHOTO_SQL}, s.show_photo, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github,
-           e.goal, e.needs, e.building, e.why, e.wants, e.looking, e.visible, t.id AS team_id, t.size_goal,
+           e.goal, e.needs, e.building, e.why, e.wants, e.looking, ${SHOWN_SQL} AS visible, t.id AS team_id, t.size_goal,
            (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size
          FROM hackathon_entries e JOIN students s ON s.id = e.student_id
          LEFT JOIN team_members m ON m.hackathon_id = e.hackathon_id AND m.student_id = e.student_id

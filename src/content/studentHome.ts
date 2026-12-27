@@ -76,6 +76,9 @@ export const DASHBOARD = {
   /** After the number of days. */
   toGo: (days: number) => (days === 1 ? 'day to go' : 'days to go'),
   today: 'Today',
+  /** After a no. */
+  cardDown: 'Your card is out of the directory',
+  others: 'See other hackathons',
   notYours: 'The next one you could go to',
   makeCard: 'Make your card',
   roster: 'Your Team',
@@ -110,6 +113,12 @@ export const ROUTE = {
   /** MLH's listings come without one. */
   noDeadline: 'No deadline listed',
   applyOn: 'Apply now',
+  sent: 'Sent',
+  /** What the hackathon said to their application. Only they see it. */
+  decision: 'Decision',
+  notYet: 'After you apply',
+  answers: { accepted: 'Accepted', rejected: 'Rejected' },
+  answer: { sent: 'Heard back?', accepted: 'You’re in', rejected: 'Not this time' },
   team: 'Team',
   prep: 'Planning Night',
   noPrep: 'Usually the Thursday before',

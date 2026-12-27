@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono'
 import { RESOURCE_SPECS, type Hackathon, type ProtoEvent } from '../../shared/api'
 import {
-  appliedInput,
+  applicationInput,
   confirmInput,
   entryInput,
   partInput,
@@ -17,7 +17,7 @@ import {
   type HomeEvent,
   type IncomingRequest,
 } from '../../shared/home'
-import { prepNightFor, type Goal } from '../../shared/match'
+import { prepNightFor, type Application, type Goal } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
 import { bostonToday } from '../lib/dates'
@@ -25,7 +25,7 @@ import { ApiError, bodyFields, idParam, readBody } from '../lib/http'
 import { destroyStudentSession } from '../lib/student'
 import { PHOTO_MAX_BYTES, PHOTO_SQL, readPhoto, removePhoto, savePhoto } from '../lib/studentPhotos'
 import { sendTeamMail } from '../lib/teamMail'
-import { accept, answer, ask, directory, leave, leaveAll, listOf, removeTeammate, requireTeam, savePlan, teamFor } from '../lib/teams'
+import { accept, answer, ask, SHOWN_SQL, directory, leave, leaveAll, listOf, removeTeammate, requireTeam, savePlan, teamFor } from '../lib/teams'
 import type { AppEnv } from '../types'
 
 // The student home: a signed-in student's profile, their card at each hackathon, who else is going,
@@ -78,7 +78,7 @@ interface EntryRow {
   wants: string
   looking: number
   visible: number
-  applied: number
+  application: Application
 }
 
 const toEntry = (row: EntryRow): Entry => ({
@@ -89,7 +89,7 @@ const toEntry = (row: EntryRow): Entry => ({
   wants: row.wants,
   looking: row.looking,
   visible: row.visible === 1,
-  applied: row.applied === 1,
+  application: row.application,
 })
 
 /** The hackathon, if it's on the site and hasn't ended. Cards, asks and teams stop when it's over. */
@@ -114,7 +114,7 @@ app.get('/api/home', async (c) => {
        FROM hackathon_entries e
        LEFT JOIN team_members m ON m.hackathon_id = e.hackathon_id AND m.student_id = e.student_id
        LEFT JOIN teams t ON t.id = m.team_id
-       WHERE e.visible = 1 AND e.student_id <> ? GROUP BY e.hackathon_id`,
+       WHERE ${SHOWN_SQL} AND e.student_id <> ? GROUP BY e.hackathon_id`,
     )
       .bind(me.id)
       .all<{ hackathon_id: number; people: number; looking: number }>(),
@@ -286,10 +286,11 @@ app.put('/api/home/hackathons/:id/entry', async (c) => {
   return c.body(null, 204)
 })
 
-app.put('/api/home/hackathons/:id/applied', async (c) => {
-  const { applied } = await readBody(c, appliedInput)
-  const { meta } = await c.env.DB.prepare(`UPDATE hackathon_entries SET applied = ?, updated_at = ${NOW} WHERE hackathon_id = ? AND student_id = ?`)
-    .bind(applied ? 1 : 0, idParam(c), c.var.student.id)
+// Theirs to keep up to date: the hackathon answers them, not us. Nobody else is shown it.
+app.put('/api/home/hackathons/:id/application', async (c) => {
+  const { application } = await readBody(c, applicationInput)
+  const { meta } = await c.env.DB.prepare(`UPDATE hackathon_entries SET application = ?, updated_at = ${NOW} WHERE hackathon_id = ? AND student_id = ?`)
+    .bind(application, idParam(c), c.var.student.id)
     .run()
   if (!meta.changes) throw new ApiError(409, 'Add your card for this hackathon first.')
   return c.body(null, 204)

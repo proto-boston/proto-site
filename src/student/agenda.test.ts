@@ -9,11 +9,11 @@ const day = (days: number) => {
   const now = new Date()
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + days)).toISOString().slice(0, 10)
 }
-type Over = { closed?: boolean; mine?: boolean; applied?: boolean; team?: number; prep?: boolean }
-const hackathon = (name: string, starts: number, { closed, mine, applied = false, team = 0, prep }: Over = {}) =>
+type Over = { closed?: boolean; mine?: boolean; application?: string; team?: number; prep?: boolean }
+const hackathon = (name: string, starts: number, { closed, mine, application = '', team = 0, prep }: Over = {}) =>
   ({
     hackathon: { name, starts: day(starts), ends: day(starts + 1), applyBy: day(closed ? -1 : starts - 1) },
-    entry: mine ? { applied } : null,
+    entry: mine ? { application } : null,
     team: team ? { members: Array.from({ length: team }, () => ({})), sizeGoal: 4 } : null,
     prep: prep ? {} : null,
   }) as unknown as HomeHackathon
@@ -43,11 +43,22 @@ test('nothing that’s yours is pushed out by something sooner', () => {
 
 test('the way there: what’s done, then the first thing left', () => {
   const states = (item: HomeHackathon, prep = false) => routeTo(item, prep).map(({ state }) => state)
-  assert.deepEqual(states(hackathon('x', 20)), ['here', 'ahead', 'ahead', 'ahead', 'ahead'])
-  assert.deepEqual(states(hackathon('x', 20, { mine: true, prep: true })), ['done', 'here', 'ahead', 'ahead', 'ahead'])
-  assert.deepEqual(states(hackathon('x', 20, { mine: true, applied: true, team: 2, prep: true })), ['done', 'done', 'done', 'here', 'ahead'])
-  assert.deepEqual(states(hackathon('x', 20, { mine: true, applied: true, team: 2, prep: true }), true), ['done', 'done', 'done', 'done', 'here'])
-  // Applications are over and the night isn't on the calendar, so neither is the thing to do.
-  assert.deepEqual(states(hackathon('x', 20, { mine: true, closed: true })), ['done', 'ahead', 'here', 'ahead', 'ahead'])
-  assert.deepEqual(states(hackathon('x', 20, { mine: true, closed: true, team: 3 })), ['done', 'ahead', 'done', 'ahead', 'here'])
+  assert.deepEqual(states(hackathon('x', 20)), ['here', 'ahead', 'ahead', 'ahead', 'ahead', 'ahead'])
+  assert.deepEqual(states(hackathon('x', 20, { mine: true, prep: true })), ['done', 'here', 'ahead', 'ahead', 'ahead', 'ahead'])
+  assert.deepEqual(states(hackathon('x', 20, { mine: true, application: 'sent', team: 2, prep: true })), ['done', 'done', 'here', 'done', 'ahead', 'ahead'])
+  assert.deepEqual(states(hackathon('x', 20, { mine: true, application: 'accepted', team: 2, prep: true })), ['done', 'done', 'done', 'done', 'here', 'ahead'])
+  assert.deepEqual(states(hackathon('x', 20, { mine: true, application: 'accepted', team: 2, prep: true }), true), ['done', 'done', 'done', 'done', 'done', 'here'])
+  // Applications are over and the night isn't on the calendar, so neither is the thing to do, nor is an answer to come.
+  assert.deepEqual(states(hackathon('x', 20, { mine: true, closed: true })), ['done', 'ahead', 'ahead', 'here', 'ahead', 'ahead'])
+  assert.deepEqual(states(hackathon('x', 20, { mine: true, closed: true, team: 3 })), ['done', 'ahead', 'ahead', 'done', 'ahead', 'here'])
+})
+
+test('one that turned you down ends there, and the page moves on to the next', () => {
+  const no = hackathon('No', 5, { mine: true, application: 'rejected', prep: true })
+  assert.deepEqual(routeTo(no, false).map(({ state }) => state), ['done', 'done', 'no', 'ahead', 'ahead', 'ahead'])
+  const list = [no, hackathon('Open', 9), hackathon('Mine', 20, { mine: true })]
+  assert.deepEqual(countdownTo(list).map((item) => item.hackathon.name), ['Mine', 'No'])
+  assert.deepEqual(countdownTo(list.slice(0, 2)).map((item) => item.hackathon.name), ['Open', 'No'])
+  assert.deepEqual(names(agenda(list, [], going).next), ['Open'])
+  assert.deepEqual(agenda(list, [], going).rest, [])
 })
