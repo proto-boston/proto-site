@@ -25,6 +25,14 @@ export function countdownTo(hackathons: readonly HomeHackathon[]): HomeHackathon
   return [...(mine.length ? mine : next ? [next] : []), ...hackathons.filter(over)]
 }
 
+/** What's left of some milliseconds, for a countdown, or null when there's none. */
+export function timeLeft(ms: number): { days: number; hours: number; minutes: number; seconds: number } | null {
+  if (ms <= 0) return null
+  // Rounded up, so it reads 0:01 until the moment it's over.
+  const all = Math.ceil(ms / 1000)
+  return { days: Math.floor(all / 86_400), hours: Math.floor(all / 3600) % 24, minutes: Math.floor(all / 60) % 60, seconds: all % 60 }
+}
+
 export const NEXT = 3
 
 /**

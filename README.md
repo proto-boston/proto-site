@@ -172,7 +172,7 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 **Photos.** A card shows the photo someone uploaded, else their Google one, else initials. Uploads are cut to a square in the browser, kept in D1 (`student_photos`) and served only to signed-in students, unlike the portal's pictures ([`worker/lib/studentPhotos.ts`](worker/lib/studentPhotos.ts)).
 
-**Dashboard.** `/home` counts down to your next hackathon and shows what's left to do for it, your team, the next three things on, then everything else. [`src/student/agenda.ts`](src/student/agenda.ts) picks and orders them.
+**Dashboard.** `/home` counts down to your next hackathon, to the second, and shows what's left to do for it, your team, the next three things on, then everything else. [`src/student/agenda.ts`](src/student/agenda.ts) picks and orders them.
 
 **Layout.** Signed in, the pages have a sidebar and no top bar ([`src/student/Shell.tsx`](src/student/Shell.tsx)); [DESIGN.md](DESIGN.md#the-student-home) says how they look. The sidebar lists the same places on every page ([`src/student/sidebar.ts`](src/student/sidebar.ts)): the hackathon you're on or were last on, then your others. Events open on their own page on the site, or on Luma when that's where the sign-up is, as they do everywhere else. Majors come from BU's own list ([`shared/majors.ts`](shared/majors.ts)). Signed out, everything under `/home` sends you to `/home/sign-in` and back.
 

@@ -8,9 +8,10 @@ import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
 import { DASHBOARD, ROUTE, TEAM } from '../content/studentHome'
 import { api } from '../lib/api'
-import { dateParts, daysUntil, formatRange } from '../lib/dates'
+import { dateParts, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
 import { routeTo, type Stop } from './agenda'
+import { Countdown } from './Countdown'
 import look from './dashboard.module.css'
 import { deadlineOf, goingTo, hackathonPath, profilePath, type useAct } from './data'
 import { GoButton } from './GoButton'
@@ -108,22 +109,6 @@ function Route({ item, act }: { item: HomeHackathon; act: Act }) {
   )
 }
 
-/** The days left, large, or that it's today or already on. */
-function Count({ starts }: { starts: string }) {
-  const days = daysUntil(starts)
-  return (
-    <p className={look.count}>
-      {days > 0 ? (
-        <>
-          <b>{days}</b> {DASHBOARD.toGo(days)}
-        </>
-      ) : (
-        <b>{days === 0 ? DASHBOARD.today : CARD.now}</b>
-      )}
-    </p>
-  )
-}
-
 /** Who's going with you, and how many places are still open. */
 function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
   const { hackathon, entry, team, looking } = item
@@ -188,7 +173,7 @@ function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
 }
 
 /**
- * The top of the dashboard: the days to your next hackathon, the way there as stops on a line, and
+ * The top of the dashboard: the time to your next hackathon, the way there as stops on a line, and
  * your team beside it. Going to more than one, you pick which.
  */
 export function NextHackathon({ items, me, act }: { items: readonly HomeHackathon[]; me: HomeData['me']; act: Act }) {
@@ -216,7 +201,7 @@ export function NextHackathon({ items, me, act }: { items: readonly HomeHackatho
       )}
       <section className={look.hero} aria-labelledby="next-hackathon">
         <header>
-          <Count starts={hackathon.starts} />
+          <Countdown starts={hackathon.starts} />
           <div>
             <h2 id="next-hackathon">
               <Link to={hackathonPath(hackathon)}>{hackathon.name}</Link>

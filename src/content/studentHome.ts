@@ -73,8 +73,9 @@ export const DASHBOARD = {
   none: 'No hackathons on the board right now. New ones go up as soon as they’re planned.',
   /** Picks which of yours the top of the page is about. */
   which: 'Your hackathons',
-  /** After the number of days. */
-  toGo: (days: number) => (days === 1 ? 'day to go' : 'days to go'),
+  units: { days: 'days', hours: 'hours', minutes: 'min', seconds: 'sec' },
+  /** What a screen reader says for the countdown. */
+  toGo: (days: number, hours: number) => `${days} ${days === 1 ? 'day' : 'days'} and ${hours} ${hours === 1 ? 'hour' : 'hours'} to go`,
   today: 'Today',
   /** After a no. */
   cardDown: 'Your card is out of the directory',

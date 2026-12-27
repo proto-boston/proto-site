@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { HomeEvent, HomeHackathon } from '../../shared/home.ts'
-import { agenda, countdownTo, routeTo, type Thing } from './agenda.ts'
+import { agenda, countdownTo, routeTo, timeLeft, type Thing } from './agenda.ts'
 
 const day = (days: number) => {
   const now = new Date()
@@ -26,6 +26,12 @@ test('it counts down to yours, soonest first, or to the next you could still app
   assert.deepEqual(countdownTo(list).map((item) => item.hackathon.name), ['Mine', 'Later'])
   assert.deepEqual(countdownTo(list.slice(0, 2)).map((item) => item.hackathon.name), ['Open'])
   assert.deepEqual(countdownTo(list.slice(0, 1)), [])
+})
+
+test('the time left, to the second', () => {
+  assert.deepEqual(timeLeft(((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000), { days: 2, hours: 3, minutes: 4, seconds: 5 })
+  assert.deepEqual(timeLeft(1), { days: 0, hours: 0, minutes: 0, seconds: 1 })
+  assert.equal(timeLeft(0), null)
 })
 
 test('the next three are what you’re going to, filled up with the soonest you could, in date order', () => {
