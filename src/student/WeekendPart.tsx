@@ -1,5 +1,5 @@
 import type { HomeHackathon } from '../../shared/home'
-import { DOMAINS, GOALS, LIMITS, type Goal } from '../../shared/match'
+import { GOALS, LIMITS, type Goal } from '../../shared/match'
 import { GOAL_COPY, WEEKEND } from '../content/studentHome'
 import type { Picks } from './data'
 import { Choices, LongAnswer, Tick } from './parts'
@@ -30,7 +30,6 @@ export function WeekendPart({ item: { hackathon, entry, team }, picks, onPick }:
           single
         />
       )}
-      <Choices name="needs" legend={WEEKEND.needs} choices={DOMAINS.map((value) => ({ value, label: value }))} picked={picks.needs} onPick={(needs) => onPick({ needs })} />
       <LongAnswer label={WEEKEND.wants} name="wants" max={LIMITS.wants} value={entry?.wants} />
       <Tick label={WEEKEND.visible} on={picks.visible} onChange={(visible) => onPick({ visible })} />
     </>

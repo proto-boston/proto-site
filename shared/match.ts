@@ -7,7 +7,7 @@ import { YEARS } from './constants.ts'
 export const GOALS = ['learn', 'compete', 'win'] as const
 export type Goal = (typeof GOALS)[number]
 
-/** What people have experience in, and what a card can say would help most: one list for both. */
+/** What people have experience in, for a profile and for the directory's filter. */
 export const DOMAINS = ['AI', 'Data Science', 'Game Dev', 'Hardware', 'Design/UI', 'Marketing/Business', 'Education', 'Health', 'Climate', 'Finance', 'AR/VR', 'Security', 'Frontend', 'Backend'] as const
 
 /** The ones that are a subject to build for rather than a job on the team. Two people sharing one fit better for it. */
@@ -26,8 +26,6 @@ export interface Seeker {
   goal: Goal
   /** What they have experience in, from DOMAINS. */
   brings: readonly string[]
-  /** What would help them most, from DOMAINS. */
-  needs: readonly string[]
 }
 
 /** Why two people fit, for the directory to say in words. */
@@ -37,33 +35,29 @@ export interface Match {
   sameGoal: boolean
   /** SUBJECTS both picked. */
   shared: string[]
-  /** What they bring that you're after. */
+  /** Jobs on the team they can do and you can't. */
   theyBring: string[]
-  /** What you bring that they're after. */
-  youBring: string[]
 }
 
 const both = (a: readonly string[], b: readonly string[]) => a.filter((item) => b.includes(item))
 
 /**
  * How well `them` fits `me`. The goal counts most, since a team split between "here to learn" and
- * "all in to win" is the one that falls out at 3 AM. Then whether each brings what
- * the other is missing, theirs to me a little ahead of mine to them, then what they're both into.
- * Two people who'd do the same job don't fit better for it, so that isn't counted.
+ * "all in to win" is the one that falls out at 3 AM. Then whether they can do a job
+ * I can't, two being as good as more, then what we're both into. Two people who'd do the same job don't
+ * fit better for it, so that isn't counted.
  */
 export function matchOf(me: Seeker, them: Seeker): Match {
   const apart = Math.abs(GOALS.indexOf(me.goal) - GOALS.indexOf(them.goal))
   const into = (seeker: Seeker) => both(seeker.brings, SUBJECTS)
   const shared = both(into(me), into(them))
-  const theyBring = both(me.needs, them.brings)
-  const youBring = both(them.needs, me.brings)
+  const theyBring = them.brings.filter((item) => !SUBJECTS.includes(item) && !me.brings.includes(item))
   const share = (found: readonly string[], of: number) => (of === 0 ? 0 : found.length / of)
   const score =
-    [40, 15, 0][apart] +
-    24 * share(theyBring, me.needs.length) +
-    18 * share(youBring, them.needs.length) +
-    18 * share(shared, Math.min(into(me).length, into(them).length))
-  return { score: Math.round(score), sameGoal: apart === 0, shared, theyBring, youBring }
+    [45, 17, 0][apart] +
+    (35 * Math.min(2, theyBring.length)) / 2 +
+    20 * share(shared, Math.min(into(me).length, into(them).length))
+  return { score: Math.round(score), sameGoal: apart === 0, shared, theyBring }
 }
 
 /** What the filters read of someone in the directory. */

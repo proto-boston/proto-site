@@ -49,7 +49,6 @@ export type StudentProfileInput = z.input<typeof studentProfileInput>
 
 export const entryInput = z.object({
   goal: z.enum(GOALS, 'Pick one'),
-  needs: z.array(z.enum(DOMAINS)).transform(unique),
   building: prose(LIMITS.building),
   why: prose(LIMITS.why),
   wants: prose(LIMITS.wants),
@@ -103,7 +102,6 @@ export interface Student {
 
 export interface Entry {
   goal: Goal
-  needs: string[]
   building: string
   /** Why they're going, and who they'd like to go with, in their own words. */
   why: string
@@ -141,7 +139,6 @@ export interface Person {
   linkedin: string
   github: string
   goal: Goal
-  needs: string[]
   building: string
   why: string
   wants: string

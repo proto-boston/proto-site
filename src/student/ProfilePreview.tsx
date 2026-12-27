@@ -4,7 +4,7 @@ import ui from '../components/ui.module.css'
 import { PERSON, PROFILE } from '../content/studentHome'
 import type { Picks } from './data'
 import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
-import { Facts, Pace, Tile } from './parts'
+import { Pace, Tile } from './parts'
 import { SkillList, Tags, WhoLines, Words } from './ProfileSheet'
 import styles from './student.module.css'
 
@@ -62,15 +62,10 @@ export function ProfilePreview({ me, weekend }: { me: Student; weekend: (Picks &
             <p className={styles.bio}>{building}</p>
           </div>
         )}
-        {weekend && (wants || weekend.needs.length > 0) && (
+        {wants && (
           <div className={styles.previewPart}>
             <h3>{PERSON.looking}</h3>
-            {wants && <p className={styles.bio}>{wants}</p>}
-            {weekend.needs.length > 0 && (
-              <p>
-                <Facts items={weekend.needs} />
-              </p>
-            )}
+            <p className={styles.bio}>{wants}</p>
           </div>
         )}
       </div>

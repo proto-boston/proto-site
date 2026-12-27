@@ -228,7 +228,6 @@ export const WEEKEND = {
   building: 'An idea (optional)',
   looking: 'How many people are you looking for?',
   lookingNone: 'None',
-  needs: 'Who would help most? (optional)',
   visible: 'Show my card to students who sign in',
   leave: (name: string) => `I’m not going to ${name} after all`,
   leaveText: 'This takes down your card for this hackathon and any asks still open.',
@@ -273,8 +272,7 @@ export const DIRECTORY = {
 /** Why someone fits you, in words. The score behind the order is never shown. */
 export const FIT = {
   goal: { learn: 'You’re both going to learn', compete: 'You’re both going to experiment', win: 'You’re both all in' } satisfies Record<Goal, string>,
-  theyBring: (parts: string) => `They bring ${parts}, which you’re after`,
-  youBring: (parts: string) => `They’re after ${parts}, which you bring`,
+  theyBring: (parts: string) => `They bring ${parts}, which you don’t have`,
   shared: (interests: string) => `You’re both into ${interests}`,
 } as const
 

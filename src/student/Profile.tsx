@@ -18,7 +18,6 @@ function asShown({ me }: HomeData, item: HomeHackathon | null): Shown {
     ...me,
     photo: me.showPhoto ? me.avatarUrl : null,
     goal: entry?.goal ?? null,
-    needs: entry?.needs ?? [],
     building: entry?.building ?? '',
     why: entry?.why ?? '',
     wants: entry?.wants ?? '',

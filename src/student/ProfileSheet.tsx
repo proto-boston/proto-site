@@ -4,7 +4,7 @@ import { yearName, type Goal } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { GOAL_COPY, PERSON, PROMPT_COPY } from '../content/studentHome'
 import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
-import { Badge, Facts, Pace, Tile } from './parts'
+import { Badge, Pace, Tile } from './parts'
 import styles from './student.module.css'
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -69,7 +69,6 @@ export type Shown = Omit<Person, 'goal'> & { goal: Goal | null }
  * what they say about this weekend; beside it their picture, how to reach them and what you can do.
  */
 export function ProfileSheet({ person, titleId, email, reasons = [], side, foot }: { person: Shown; titleId?: string; email?: string; reasons?: string[]; side?: ReactNode; foot?: ReactNode }) {
-  const looking = person.room > 0 && (person.wants !== '' || person.needs.length > 0)
   return (
     <div className={styles.sheet}>
       <header className={styles.dialogHead}>
@@ -130,16 +129,7 @@ export function ProfileSheet({ person, titleId, email, reasons = [], side, foot 
           )}
           {person.goal && <Fact label={PERSON.why}>{person.why || GOAL_COPY[person.goal].text}</Fact>}
           {person.building && <Fact label={PERSON.idea}>{person.building}</Fact>}
-          {looking && (
-            <Fact label={PERSON.looking}>
-              {person.wants && <p>{person.wants}</p>}
-              {person.needs.length > 0 && (
-                <p className={person.wants ? ui.small : undefined}>
-                  <Facts items={person.needs} />
-                </p>
-              )}
-            </Fact>
-          )}
+          {person.room > 0 && person.wants && <Fact label={PERSON.looking}>{person.wants}</Fact>}
           {person.teammates.length > 0 && (
             <Fact label={PERSON.others}>
               <Tags items={person.teammates} />

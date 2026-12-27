@@ -18,22 +18,22 @@ INSERT INTO students (email, google_sub, name, year, major, bio, brings, pronoun
   ('dev@bu.edu', 'sample-10', 'Dev Patel', 'Second year', 'Business Administration', '', '["Marketing/Business","Finance"]', '', '', '', '[]', '', '', '');
 
 -- MakeMIT is the one with a full directory; two of them are going to Bitcamp as well.
-WITH x (hackathon, email, goal, needs, building, looking, applied, why, wants) AS (VALUES
-  ('MakeMIT', 'maya@bu.edu', 'win', '["AI","Design/UI"]', 'A cane that feels the curb before you do.', 3, 1, 'I want to finish something with a real circuit in it, and win with it.', 'Someone who’ll still be awake at 4 AM and tells me when an idea is bad.'),
-  ('MakeMIT', 'theo@bu.edu', 'compete', '["Hardware","Backend"]', '', 3, 0, 'Good people, an odd idea, and one demo that works.', ''),
-  ('MakeMIT', 'priya@bu.edu', 'learn', '[]', '', 3, 0, 'To see what a hackathon is like and finish one small thing.', 'People who don’t mind questions.'),
-  ('MakeMIT', 'sam@bu.edu', 'win', '["Hardware","Design/UI"]', '', 2, 1, 'Two finals, no win yet. This is the one.', 'People who start early and cut features late.'),
-  ('MakeMIT', 'lucia@bu.edu', 'compete', '["Hardware","Backend"]', 'Something you can hold that isn’t a phone.', 2, 1, 'I’ve only designed for screens. I want to try something you can hold.', 'A hardware person with opinions about buttons.'),
-  ('MakeMIT', 'omar@bu.edu', 'win', '["Frontend","Marketing/Business"]', 'An arm that sorts recycling from a photo.', 3, 1, 'To build the arm for real, with a team this time.', 'Someone who can make it look like a product.'),
-  ('MakeMIT', 'hana@bu.edu', 'learn', '["Frontend"]', '', 2, 0, '', 'Anyone who has ever hated a worksheet.'),
-  ('MakeMIT', 'felix@bu.edu', 'learn', '[]', '', 3, 0, 'To make a game with other people for once.', ''),
-  ('MakeMIT', 'noor@bu.edu', 'win', '["Hardware","Design/UI"]', '', 2, 1, 'I’d like a model to run on something with a battery.', 'Hardware people. I’ll bring the model.'),
-  ('MakeMIT', 'dev@bu.edu', 'compete', '["Frontend","Backend"]', '', 0, 0, '', ''),
-  ('Bitcamp', 'felix@bu.edu', 'learn', '[]', '', 3, 0, '', ''),
-  ('Bitcamp', 'sam@bu.edu', 'compete', '["Design/UI"]', '', 3, 0, '', '')
+WITH x (hackathon, email, goal, building, looking, applied, why, wants) AS (VALUES
+  ('MakeMIT', 'maya@bu.edu', 'win', 'A cane that feels the curb before you do.', 3, 1, 'I want to finish something with a real circuit in it, and win with it.', 'Someone who’ll still be awake at 4 AM and tells me when an idea is bad.'),
+  ('MakeMIT', 'theo@bu.edu', 'compete', '', 3, 0, 'Good people, an odd idea, and one demo that works.', ''),
+  ('MakeMIT', 'priya@bu.edu', 'learn', '', 3, 0, 'To see what a hackathon is like and finish one small thing.', 'People who don’t mind questions.'),
+  ('MakeMIT', 'sam@bu.edu', 'win', '', 2, 1, 'Two finals, no win yet. This is the one.', 'People who start early and cut features late.'),
+  ('MakeMIT', 'lucia@bu.edu', 'compete', 'Something you can hold that isn’t a phone.', 2, 1, 'I’ve only designed for screens. I want to try something you can hold.', 'A hardware person with opinions about buttons.'),
+  ('MakeMIT', 'omar@bu.edu', 'win', 'An arm that sorts recycling from a photo.', 3, 1, 'To build the arm for real, with a team this time.', 'Someone who can make it look like a product.'),
+  ('MakeMIT', 'hana@bu.edu', 'learn', '', 2, 0, '', 'Anyone who has ever hated a worksheet.'),
+  ('MakeMIT', 'felix@bu.edu', 'learn', '', 3, 0, 'To make a game with other people for once.', ''),
+  ('MakeMIT', 'noor@bu.edu', 'win', '', 2, 1, 'I’d like a model to run on something with a battery.', 'Hardware people. I’ll bring the model.'),
+  ('MakeMIT', 'dev@bu.edu', 'compete', '', 0, 0, '', ''),
+  ('Bitcamp', 'felix@bu.edu', 'learn', '', 3, 0, '', ''),
+  ('Bitcamp', 'sam@bu.edu', 'compete', '', 3, 0, '', '')
 )
-INSERT INTO hackathon_entries (hackathon_id, student_id, goal, needs, building, looking, application, why, wants)
-SELECT h.id, s.id, x.goal, x.needs, x.building, x.looking, CASE x.applied WHEN 1 THEN 'sent' ELSE '' END, x.why, x.wants
+INSERT INTO hackathon_entries (hackathon_id, student_id, goal, building, looking, application, why, wants)
+SELECT h.id, s.id, x.goal, x.building, x.looking, CASE x.applied WHEN 1 THEN 'sent' ELSE '' END, x.why, x.wants
 FROM x JOIN hackathons h ON h.name = x.hackathon JOIN students s ON s.email = x.email;
 
 -- One of the sample nights takes sign-ups on Luma, to see that side of it; the link is only Luma's front page.

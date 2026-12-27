@@ -368,7 +368,6 @@ interface PersonRow {
   linkedin: string
   github: string
   goal: Goal
-  needs: string
   building: string
   why: string
   wants: string
@@ -389,7 +388,7 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
     db
       .prepare(
         `SELECT s.id, s.name, ${PHOTO_SQL}, s.show_photo, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github,
-           e.goal, e.needs, e.building, e.why, e.wants, e.looking, ${SHOWN_SQL} AS visible, t.id AS team_id, t.size_goal,
+           e.goal, e.building, e.why, e.wants, e.looking, ${SHOWN_SQL} AS visible, t.id AS team_id, t.size_goal,
            (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size
          FROM hackathon_entries e JOIN students s ON s.id = e.student_id
          LEFT JOIN team_members m ON m.hackathon_id = e.hackathon_id AND m.student_id = e.student_id
@@ -438,7 +437,6 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
         linkedin: row.linkedin,
         github: row.github,
         goal: row.goal,
-        needs: listOf(row.needs),
         building: row.building,
         why: row.why,
         wants: row.wants,

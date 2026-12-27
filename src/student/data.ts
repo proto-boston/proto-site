@@ -59,11 +59,10 @@ export function profilePath(hackathon: { name: string } | null, edit?: 'edit') {
 }
 
 /** What's picked for a weekend, not typed; the form keeps the rest. */
-export type Picks = Pick<Entry, 'needs' | 'looking' | 'visible'> & { goal: Goal | null }
+export type Picks = Pick<Entry, 'looking' | 'visible'> & { goal: Goal | null }
 
 export const picksOf = ({ entry, hackathon }: HomeHackathon): Picks => ({
   goal: entry?.goal ?? null,
-  needs: entry?.needs ?? [],
   looking: entry?.looking ?? hackathon.teamMax - 1,
   visible: entry?.visible ?? true,
 })

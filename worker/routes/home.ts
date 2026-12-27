@@ -72,7 +72,6 @@ async function upcomingEvents(db: D1Database, email: string): Promise<HomeEvent[
 
 interface EntryRow {
   goal: Goal
-  needs: string
   building: string
   why: string
   wants: string
@@ -83,7 +82,6 @@ interface EntryRow {
 
 const toEntry = (row: EntryRow): Entry => ({
   goal: row.goal,
-  needs: listOf(row.needs),
   building: row.building,
   why: row.why,
   wants: row.wants,
@@ -267,15 +265,14 @@ app.put('/api/home/hackathons/:id/entry', async (c) => {
   if (!c.var.student.ready) throw new ApiError(409, 'Fill in your profile first.')
   const input = await readBody(c, entryInput)
   await c.env.DB.prepare(
-    `INSERT INTO hackathon_entries (hackathon_id, student_id, goal, needs, building, why, wants, looking, visible) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (hackathon_id, student_id) DO UPDATE SET goal = excluded.goal, needs = excluded.needs,
+    `INSERT INTO hackathon_entries (hackathon_id, student_id, goal, building, why, wants, looking, visible) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (hackathon_id, student_id) DO UPDATE SET goal = excluded.goal,
        building = excluded.building, why = excluded.why, wants = excluded.wants, looking = excluded.looking, visible = excluded.visible, updated_at = ${NOW}`,
   )
     .bind(
       hackathon.id,
       c.var.student.id,
       input.goal,
-      JSON.stringify(input.needs),
       input.building,
       input.why,
       input.wants,

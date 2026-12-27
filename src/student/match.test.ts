@@ -5,20 +5,22 @@ import { test } from 'node:test'
 import { studentProfileInput } from '../../shared/home.ts'
 import { applyFilters, filterToDrop, LIMITS, matchOf, nextStep, NO_FILTERS, prepNightFor, sortPeople, sponsorOf, type Listed, type Seeker } from '../../shared/match.ts'
 
-const seeker = (over: Partial<Seeker> = {}): Seeker => ({ goal: 'win', brings: ['Backend', 'Health'], needs: ['Design/UI', 'Hardware'], ...over })
+const seeker = (over: Partial<Seeker> = {}): Seeker => ({ goal: 'win', brings: ['Backend', 'Health'], ...over })
 
 test('someone with your goal beats someone into what you are but without your goal', () => {
   const me = seeker()
-  const sameGoal = matchOf(me, seeker({ brings: [], needs: [] }))
-  const sameInterest = matchOf(me, seeker({ goal: 'learn', brings: ['Health'], needs: [] }))
+  const sameGoal = matchOf(me, seeker({ brings: [] }))
+  const sameInterest = matchOf(me, seeker({ goal: 'learn', brings: ['Health'] }))
   assert.ok(sameGoal.score > sameInterest.score)
   assert.ok(sameGoal.sameGoal && !sameInterest.sameGoal)
 })
 
-test('a match says why: what they bring you, what you bring them, what you’re both into', () => {
-  const match = matchOf(seeker(), seeker({ brings: ['Design/UI', 'Backend', 'Health'], needs: ['Backend'] }))
-  assert.deepEqual([match.theyBring, match.youBring, match.shared], [['Design/UI'], ['Backend'], ['Health']])
-  assert.equal(matchOf(seeker(), seeker({ brings: ['Design/UI', 'Hardware', 'Health'], needs: ['Backend'] })).score, 100)
+test('a match says why: what they can do that you can’t, and what you’re both into', () => {
+  const match = matchOf(seeker(), seeker({ brings: ['Design/UI', 'Backend', 'Health'] }))
+  assert.deepEqual([match.theyBring, match.shared], [['Design/UI'], ['Health']])
+  assert.equal(matchOf(seeker(), seeker({ brings: ['Design/UI', 'Hardware', 'Health'] })).score, 100)
+  // A subject of theirs you don't share isn't a job they can do for you.
+  assert.deepEqual(matchOf(seeker(), seeker({ brings: ['Backend', 'Climate'] })).theyBring, [])
 })
 
 const listed = (name: string, over: Partial<Listed> = {}): Listed => ({ name, year: 'First year', major: 'Physics', bio: '', building: '', skills: [], goal: 'learn', brings: ['Design/UI'], teammates: [], room: 2, ...over })
