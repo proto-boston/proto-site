@@ -53,9 +53,23 @@ export function Account({ me }: { me: Student }) {
   )
 }
 
-/** What's left of setting up, over every page until it's done. */
+/** What's left of setting up, or what Proto has taken off their card, over every page until it's done. */
 function SetupLeft({ me }: { me: Student }) {
   const [step] = setupLeft(me)
+  const { pathname } = useLocation()
+  const hidden = me.photoHidden || me.projects.some((project) => project.hidden)
+  if (hidden && me.stage === 'published') {
+    return (
+      <aside className={styles.left}>
+        <p>{SETUP.left.hidden}</p>
+        {pathname !== PROFILE_PATH && (
+          <Link className={ui.primary} to={`${PROFILE_PATH}?edit`}>
+            {SETUP.left.change}
+          </Link>
+        )}
+      </aside>
+    )
+  }
   if (!step) return null
   const down = me.stage === 'down'
   return (

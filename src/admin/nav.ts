@@ -7,6 +7,7 @@ import {
   CalendarIcon,
   CodeIcon,
   CoinIcon,
+  FlagIcon,
   HomeIcon,
   InboxIcon,
   KeyIcon,
@@ -131,7 +132,10 @@ export const NAV: readonly NavGroup[] = [
   // What students see once they sign in at /home.
   {
     label: 'Student home',
-    items: [{ to: '/admin/announcements', label: 'Announcements', icon: MegaphoneIcon }],
+    items: [
+      { to: '/admin/announcements', label: 'Announcements', icon: MegaphoneIcon },
+      { to: '/admin/student-reports', label: 'Student reports', icon: FlagIcon },
+    ],
   },
   {
     label: 'Outreach',

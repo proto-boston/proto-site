@@ -3,7 +3,7 @@ import type { HomeData } from '../../shared/home'
 import ui from '../components/ui.module.css'
 import { CARD, HOME_PATH, PLANS_PATH, PROFILE, PROFILE_PATH, SETUP_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
-import { asShown, useAct } from './data'
+import { asShown, isOut, useAct } from './data'
 import { Confirm, Problem } from './parts'
 import { ProfileForm } from './ProfileForm'
 import { ProfileSheet } from './ProfileSheet'
@@ -17,7 +17,7 @@ export function Profile() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { act, busy, error } = useAct()
-  const live = me.stage === 'published'
+  const live = isOut(me)
 
   if (params.has('edit') && live) {
     return (
@@ -38,7 +38,7 @@ export function Profile() {
     <Shell
       me={me}
       title={PROFILE.title}
-      lede={live ? CARD.lede : CARD.draft}
+      lede={me.stage === 'down' ? undefined : live ? CARD.lede : CARD.draft}
       actions={
         live ? (
           <>

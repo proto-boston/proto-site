@@ -26,6 +26,7 @@ import pictures from './routes/pictures'
 import pipeline from './routes/pipeline'
 import publicForms from './routes/public'
 import relationships from './routes/relationships'
+import reports from './routes/reports'
 import team from './routes/team'
 import today from './routes/today'
 import uploads from './routes/uploads'
@@ -55,6 +56,7 @@ app.route('/', content) //      /api/content/*, /api/admin/content/*, RSVP admin
 app.route('/', publicForms) //  /api/join, /api/fund-interest, /api/founders/apply, /api/roles/:id/apply, /api/events/:id/rsvp
 app.route('/', home) //         /api/home/* (the student home: profile, hackathon cards, asks, teams)
 app.route('/', announcements) // /api/admin/announcements* (the board, to students on their home)
+app.route('/', reports) //      /api/admin/student-reports*, /student-profiles, /student-projects, /student-photos (reported cards)
 app.route('/', people) //       /api/admin/members, /api/admin/fund, /api/admin/applications, /api/admin/founders, /api/admin/stats
 app.route('/', email) //        /api/admin/email/*, /api/unsubscribe
 app.route('/', imports) //      /api/admin/hackathon-imports/*

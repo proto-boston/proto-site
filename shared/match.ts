@@ -140,7 +140,7 @@ export function filterToDrop(people: readonly Listed[], filters: Filters): { key
 }
 
 /** The most characters each answer takes. The forms count towards them and the server holds to them. */
-export const LIMITS = { bio: 200, answer: 240, hopes: 200, skill: 50, wants: 200, title: 60, note: 240 } as const
+export const LIMITS = { bio: 200, answer: 240, hopes: 200, skill: 50, wants: 200, title: 60, note: 240, report: 500 } as const
 
 /** A long answer as it's kept and shown: its line breaks stay, with at most one blank line in a row. */
 export const paragraphs = (text: string) =>
@@ -213,6 +213,10 @@ export type SetupStep = (typeof SETUP_STEPS)[number]
 /** How they finished the last one, if they have. */
 export const SOCIALS = ['joined', 'already', 'skipped'] as const
 export type Social = (typeof SOCIALS)[number]
+
+/** What can be wrong with someone's card, for a report. */
+export const REPORT_REASONS = ['fake', 'offensive', 'harassment', 'spam', 'other'] as const
+export type ReportReason = (typeof REPORT_REASONS)[number]
 
 /** Where a profile stands: nothing saved, saved but only theirs to see, seen by others, or taken down by Proto. */
 export type Stage = 'new' | 'draft' | 'published' | 'down'

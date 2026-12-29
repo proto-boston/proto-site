@@ -24,12 +24,14 @@ import {
   type IncomingRequest,
 } from '../../shared/home'
 import { prepNightFor, type Application, type Pace } from '../../shared/match'
+import { reportInput } from '../../shared/reports'
 import { slugOf } from '../../shared/slug'
 import { mailOf, markRead } from '../lib/announcements'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
 import { bostonToday } from '../lib/dates'
 import { ApiError, bodyFields, idParam, issuesOf, parseInput, readBody } from '../lib/http'
 import { goTo, notGoing, savePlans } from '../lib/plans'
+import { report } from '../lib/reports'
 import { destroyStudentSession, requirePublished } from '../lib/student'
 import { addProject, PHOTO_MAX_BYTES, PHOTO_SQL, PROJECT_MAX_BYTES, readPhoto, removePhoto, removeProject, savePhoto, saveProject } from '../lib/studentPhotos'
 import { listOf } from '../lib/studentProfile'
@@ -195,14 +197,14 @@ app.post('/api/home/announcements/read', async (c) => {
 app.put('/api/home/profile', async (c) => {
   const me = c.var.student
   const { publish } = await readBody(c, publishInput)
-  if (publish && me.stage === 'down') throw new ApiError(409, 'Proto took this profile down. Write to hello@proto.boston to put it back up.')
-  const whole = publish || me.stage === 'published'
+  // One Proto took down is held to the same, so it's whole if it goes back up. Only Proto puts it there.
+  const whole = publish || me.stage === 'published' || me.stage === 'down'
   const { data, error } = (whole ? studentProfileInput : studentDraftInput).safeParse(await bodyFields(c))
   const issues = { ...(whole && !me.photo && { photo: 'Upload a headshot' }), ...(error && issuesOf(error)) }
   if (!data || Object.keys(issues).length) throw new ApiError(400, whole ? 'Something’s missing above.' : 'Something above needs fixing.', issues)
   await c.env.DB.prepare(
     `UPDATE students SET name = ?, year = ?, major = ?, pronouns = ?, bio = ?, icebreaker = ?, answer = ?, skills = ?, brings = ?, hopes = ?, discord = ?, instagram = ?, x = ?, linkedin = ?, github = ?,
-       saved_at = COALESCE(saved_at, ${NOW}), published_at = ${publish ? `COALESCE(published_at, ${NOW})` : 'published_at'}, updated_at = ${NOW} WHERE id = ?`,
+       saved_at = COALESCE(saved_at, ${NOW}), published_at = ${publish && me.stage !== 'down' ? `COALESCE(published_at, ${NOW})` : 'published_at'}, updated_at = ${NOW} WHERE id = ?`,
   )
     .bind(
       data.name || me.name,
@@ -267,7 +269,7 @@ app.put('/api/home/photo', async (c) => {
 
 // A profile others see keeps one, so there it's swapped, never taken down.
 app.delete('/api/home/photo', async (c) => {
-  if (c.var.student.stage === 'published') throw new ApiError(409, 'Your profile needs a headshot. Upload a new one to replace it.')
+  if (c.var.student.stage === 'published' || c.var.student.stage === 'down') throw new ApiError(409, 'Your profile needs a headshot. Upload a new one to replace it.')
   await removePhoto(c.env.DB, c.var.student.id)
   return c.body(null, 204)
 })
@@ -309,6 +311,14 @@ app.delete('/api/home/account', async (c) => {
   await c.env.DB.prepare('DELETE FROM students WHERE id = ?').bind(c.var.student.id).run()
   await destroyStudentSession(c)
   return c.body(null, 204)
+})
+
+// Something's wrong with someone's card. It goes to the portal's Student reports; they aren't told.
+app.post('/api/home/people/:id/report', async (c) => {
+  await limitStudent(c)
+  const input = await readBody(c, reportInput)
+  await report(c.env.DB, { from: c.var.student.id, about: idParam(c), ...input })
+  return c.body(null, 201)
 })
 
 // ---- One hackathon -------------------------------------------------------------------------------

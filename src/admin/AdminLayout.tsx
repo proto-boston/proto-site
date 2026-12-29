@@ -161,6 +161,7 @@ function Shell({ me, stats }: { me: Me; stats: Stats | null }) {
               '/admin/roles': stats?.applicationsNew ?? 0,
               '/admin/founders': stats?.foundersNew ?? 0,
               '/admin/email': stats?.inboxUnread ?? 0,
+              '/admin/student-reports': stats?.reportsOpen ?? 0,
             }}
             onNavigate={close}
           />

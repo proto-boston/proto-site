@@ -139,6 +139,16 @@ li:has(.rowLink):hover .rowLink {
   gap: 8px 20px;
 }
 
+/* At the very foot of a card. */
+.report {
+  justify-self: start;
+  font-size: var(--small-size);
+}
+
+.options > .counted {
+  width: 100%;
+}
+
 /* Something you can do that nobody should be drawn to. */
 .quiet {
   min-height: 44px;

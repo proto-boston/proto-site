@@ -9,6 +9,7 @@ import { reasonsFor } from './fit'
 import { Sheet } from './Gallery'
 import { Count, Problem } from './parts'
 import { ProfileSheet } from './ProfileSheet'
+import { Report } from './Report'
 import styles from './student.module.css'
 
 /** What you can do about this person: ask, answer them, or see why you can't. */
@@ -112,6 +113,7 @@ export function PersonDialog({ person, match, data, act, onClose }: { person: Pe
             <Actions person={person} data={data} act={act} />
           </>
         }
+        foot={<Report id={person.id} name={person.name} />}
       />
     </Sheet>
   )

@@ -118,3 +118,7 @@ INSERT INTO announcements (title, body, picture, link, created_by) VALUES
   ('Pick your spring hackathons', 'Sample announcement.
 
 Applications for the spring ones close soon. Say which ones you’re going to in the directory, and find a team while there’s still room.', '/wins/pixx-ar.jpg', '/home/directory', 'sample');
+
+-- A report for the portal's list, so there's one to look at.
+INSERT INTO student_reports (student_id, reporter_id, reason, note)
+SELECT a.id, b.id, 'spam', 'Sample report. The gallery link goes to a shop.' FROM students a JOIN students b ON b.email = 'priya@bu.edu' WHERE a.email = 'sam@bu.edu';

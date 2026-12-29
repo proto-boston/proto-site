@@ -41,7 +41,8 @@ export interface ProfileRow {
   wants: string
 }
 
-export const profileOf = (row: ProfileRow): Profile => ({
+/** `own` when it's for the student themselves: then a project Proto has hidden is there, without its picture. */
+export const profileOf = (row: ProfileRow, own = false): Profile => ({
   name: row.name,
   photo: row.photo,
   year: row.year,
@@ -53,7 +54,10 @@ export const profileOf = (row: ProfileRow): Profile => ({
   skills: listOf(row.skills),
   brings: listOf(row.brings),
   hopes: row.hopes,
-  projects: (JSON.parse(row.projects) as Project[]).toSorted((a, b) => a.id - b.id),
+  projects: (JSON.parse(row.projects) as (Omit<Project, 'hidden'> & { hidden: number })[])
+    .filter(({ hidden }) => own || !hidden)
+    .toSorted((a, b) => a.id - b.id)
+    .map(({ hidden, ...project }) => (hidden ? { ...project, picture: '', hidden: true } : project)),
   discord: row.discord,
   instagram: row.instagram,
   x: row.x,

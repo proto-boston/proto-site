@@ -65,8 +65,11 @@ export const tidied = (me: Student): Student => ({
   skills: [...new Set(me.skills.map((skill) => skill.trim()).filter(Boolean))],
 })
 
+/** Out for others to see, or it was until Proto took it down: either way it's changed with one Save, not published. */
+export const isOut = ({ stage }: Student) => stage === 'published' || stage === 'down'
+
 /** You, the way others see you. */
-export const asShown = (me: Student): Person => ({ ...me, teamSize: 1, teammates: [], room: me.looking, standing: { state: 'none' } })
+export const asShown = (me: Student): Person => ({ ...me, projects: me.projects.filter((project) => !project.hidden), teamSize: 1, teammates: [], room: me.looking, standing: { state: 'none' } })
 
 /**
  * One change at a time: runs it, then loads the page again. `busy` names the one running, so only

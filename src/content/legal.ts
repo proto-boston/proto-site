@@ -129,7 +129,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             [
               { strong: 'Other students.' },
-              ' Once you publish your profile, anyone signed in to the student home can see all of it in the directory of each hackathon you’re going to: your photo, what you wrote, your projects, your pace, who you’re looking for and any accounts you listed. They can also see who’s on your team. If you hide your card, only your teammates and people with an open ask between you still see it. A note you send with an ask is for the person you asked.',
+              ' Once you publish your profile, anyone signed in to the student home can see all of it in the directory of each hackathon you’re going to: your photo, what you wrote, your projects, your pace, who you’re looking for and any accounts you listed. They can also see who’s on your team. If you hide your card, only your teammates and people with an open ask between you still see it. A note you send with an ask is for the person you asked. If you report someone’s card, the students who run Proto see that it was you; the person you reported doesn’t.',
             ],
             [{ strong: 'Your teammates.' }, ' Once you’re on a team together, they can see your email address. Nobody else in the directory can.'],
             [
@@ -207,7 +207,7 @@ export const PRIVACY: LegalDoc = {
       id: 'keep',
       title: 'How long we keep it',
       body: [
-        'Member, fund interest, application and RSVP records stay until you ask us to delete them, or until we clear out old records ourselves. Unsubscribing stops the emails but keeps your record so we know not to email you. Your student profile, pictures, hackathons, asks, teams and which announcements you’ve read stay until you delete your account, or until we clear out old records ourselves; a hackathon ending doesn’t delete them. Student sign-ins end after 30 days and admin sign-ins after 14. Cloudflare’s request logs are kept only for a short time.',
+        'Member, fund interest, application and RSVP records stay until you ask us to delete them, or until we clear out old records ourselves. Unsubscribing stops the emails but keeps your record so we know not to email you. Your student profile, pictures, hackathons, asks, teams and which announcements you’ve read stay until you delete your account, and so do reports about your card, or until we clear out old records ourselves; a hackathon ending doesn’t delete them. Student sign-ins end after 30 days and admin sign-ins after 14. Cloudflare’s request logs are kept only for a short time.',
       ],
     },
     {
@@ -218,7 +218,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             [
               { strong: 'Unsubscribe.' },
-              ' Every member email has a one-click unsubscribe link at the bottom. Joining again turns member emails back on. Emails about an event you RSVP’d to, the fund or an application don’t have that link: reply to one or email us and we’ll take you off.',
+              ' Every member email and announcement has a one-click unsubscribe link at the bottom. Joining again turns member emails back on. Emails about an event you RSVP’d to, the fund or an application don’t have that link: reply to one or email us and we’ll take you off.',
             ],
             [
               { strong: 'Your card.' },
@@ -336,7 +336,7 @@ export const TERMS: LegalDoc = {
       title: 'The student home',
       body: [
         [
-          'Use what you see in the directory only to find teammates. Don’t share or scrape it, and don’t harass anyone. We can remove people from the student home. The ',
+          'Use what you see in the directory only to find teammates. Don’t share or scrape it, and don’t harass anyone. You can report a card that breaks these rules. We can hide a picture, take a profile down or remove people from the student home. The ',
           privacyLink,
           ' says who sees what.',
         ],

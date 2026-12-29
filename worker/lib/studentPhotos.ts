@@ -13,11 +13,11 @@ export const PROJECT_MAX_BYTES = 1000 * 1024
 /** The kinds kept: what a browser's canvas makes. */
 const KINDS = ['jpg', 'png', 'webp'] as const
 
-/** For a query on `students s`: their headshot, or null. */
-export const PHOTO_SQL = `(SELECT '/api/home/photos/' || p.key FROM student_photos p WHERE p.student_id = s.id) AS photo`
+/** For a query on `students s`: their headshot, or null without one or when Proto has hidden it. */
+export const PHOTO_SQL = `(SELECT '/api/home/photos/' || p.key FROM student_photos p WHERE p.student_id = s.id AND NOT p.hidden) AS photo`
 
-/** For the same: what they've made, as JSON. */
-export const PROJECTS_SQL = `(SELECT json_group_array(json_object('id', p.id, 'title', p.title, 'link', p.link, 'picture', '/api/home/photos/' || p.key))
+/** For the same: what they've made, as JSON, with ones Proto has hidden marked (profileOf leaves them out). */
+export const PROJECTS_SQL = `(SELECT json_group_array(json_object('id', p.id, 'title', p.title, 'link', p.link, 'picture', '/api/home/photos/' || p.key, 'hidden', p.hidden))
   FROM student_projects p WHERE p.student_id = s.id) AS projects`
 
 /** The picture's type and a fresh address for it, or a 415 when it isn't a picture. */
@@ -37,12 +37,12 @@ export async function savePhoto(db: D1Database, studentId: number, bytes: Uint8A
   ])
 }
 
-/** A headshot or a project's picture, by the random end of its address. */
-export async function readPhoto(db: D1Database, key: string): Promise<{ type: string; bytes: Uint8Array<ArrayBuffer> } | null> {
+/** A headshot or a project's picture, by the random end of its address. Hidden ones only for the portal. */
+export async function readPhoto(db: D1Database, key: string, hiddenToo = false): Promise<{ type: string; bytes: Uint8Array<ArrayBuffer> } | null> {
   if (!/^[0-9a-f]{32}$/.test(key)) return null
   const row = await db
-    .prepare('SELECT content_type, bytes FROM student_photos WHERE key = ?1 UNION ALL SELECT content_type, bytes FROM student_projects WHERE key = ?1')
-    .bind(key)
+    .prepare('SELECT content_type, bytes FROM student_photos WHERE key = ?1 AND hidden <= ?2 UNION ALL SELECT content_type, bytes FROM student_projects WHERE key = ?1 AND hidden <= ?2')
+    .bind(key, hiddenToo ? 1 : 0)
     .first<{ content_type: string; bytes: ArrayBuffer | number[] }>()
   // D1 hands a BLOB back as an array of bytes; the local one as a buffer. Either becomes bytes.
   return row && { type: row.content_type, bytes: row.bytes instanceof ArrayBuffer ? new Uint8Array(row.bytes) : Uint8Array.from(row.bytes) }
@@ -69,7 +69,7 @@ export async function addProject(db: D1Database, studentId: number, { title, lin
 export async function saveProject(db: D1Database, studentId: number, id: number, { title, link }: Words, bytes: Uint8Array | null): Promise<void> {
   const picture = bytes && checked(bytes)
   const { meta } = await (picture
-    ? db.prepare('UPDATE student_projects SET title = ?, link = ?, key = ?, content_type = ?, bytes = ? WHERE id = ? AND student_id = ?').bind(title, link, picture.key, picture.type, bytes, id, studentId)
+    ? db.prepare('UPDATE student_projects SET title = ?, link = ?, key = ?, content_type = ?, bytes = ?, hidden = 0 WHERE id = ? AND student_id = ?').bind(title, link, picture.key, picture.type, bytes, id, studentId)
     : db.prepare('UPDATE student_projects SET title = ?, link = ? WHERE id = ? AND student_id = ?').bind(title, link, id, studentId)
   ).run()
   if (!meta.changes) throw new ApiError(404, 'Not found.')

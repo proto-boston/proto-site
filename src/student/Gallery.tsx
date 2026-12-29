@@ -80,7 +80,7 @@ export function GalleryField({ projects, onOpen }: { projects: readonly Project[
       <ul role="list">
         {projects.map((project) => (
           <li key={project.id}>
-            <img src={project.picture} alt="" />
+            {project.hidden ? <p className={styles.waiting}>{GALLERY.hidden}</p> : <img src={project.picture} alt="" />}
             <p>{project.title}</p>
             <div className={styles.buttons}>
               <button type="button" className={styles.quiet} onClick={() => onOpen(project)}>

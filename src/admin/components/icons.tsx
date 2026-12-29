@@ -156,6 +156,14 @@ export function CoinIcon(props: IconProps) {
   )
 }
 
+export function FlagIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M6 20.5V4.5h11l-2.5 4 2.5 4H6" />
+    </Svg>
+  )
+}
+
 export function MegaphoneIcon(props: IconProps) {
   return (
     <Svg {...props}>

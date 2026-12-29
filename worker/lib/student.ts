@@ -67,6 +67,8 @@ interface StudentRow extends ProfileRow {
   looking: number
   saved_at: string | null
   published_at: string | null
+  taken_down_at: string | null
+  photo_hidden: number
   planned_at: string | null
   social: Social | ''
 }
@@ -81,7 +83,8 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, COOKIE)
   const row = token
     ? await c.env.DB.prepare(
-        `SELECT s.id, s.email, ${PROFILE_SQL}, s.looking, s.saved_at, s.published_at, s.planned_at, s.social
+        `SELECT s.id, s.email, ${PROFILE_SQL}, s.looking, s.saved_at, s.published_at, s.taken_down_at, s.planned_at, s.social,
+           EXISTS (SELECT 1 FROM student_photos p WHERE p.student_id = s.id AND p.hidden) AS photo_hidden
          FROM student_sessions x JOIN students s ON s.id = x.student_id
          WHERE x.token_hash = ? AND x.expires_at > datetime('now')`,
       )
@@ -93,9 +96,10 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
   const student: Student = {
     id: row.id,
     email: row.email,
-    ...profileOf(row),
+    ...profileOf(row, true),
     looking: row.looking,
-    stage: row.published_at ? 'published' : row.saved_at ? 'draft' : 'new',
+    stage: row.taken_down_at ? 'down' : row.published_at ? 'published' : row.saved_at ? 'draft' : 'new',
+    photoHidden: row.photo_hidden === 1,
     planned: row.planned_at !== null,
     social: row.social,
   }

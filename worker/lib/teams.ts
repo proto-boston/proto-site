@@ -14,10 +14,10 @@ export const MAX_OPEN_REQUESTS = 12
 
 /**
  * For a query on `hackathon_entries e JOIN students s`: whether the directory shows this card. Off
- * until their profile is published, when they've hidden it, and when the hackathon turned them down,
+ * until their profile is published, when Proto has taken it down, when they've hidden it, and when the hackathon turned them down,
  * so nobody plans on someone who can't go.
  */
-export const SHOWN_SQL = `(e.visible AND e.application <> 'rejected' AND s.published_at IS NOT NULL)`
+export const SHOWN_SQL = `(e.visible AND e.application <> 'rejected' AND s.published_at IS NOT NULL AND s.taken_down_at IS NULL)`
 
 /** For the same: how many teammates they want at that hackathon, inside its own limit. */
 export const LOOKING_SQL = `MIN(COALESCE(e.looking, s.looking), (SELECT team_max - 1 FROM hackathons WHERE id = e.hackathon_id))`

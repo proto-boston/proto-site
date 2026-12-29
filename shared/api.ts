@@ -1065,6 +1065,8 @@ export interface Stats {
   /** Founders Circle applications nobody has looked at yet, and all of them. */
   foundersNew: number
   foundersTotal: number
+  /** Reported student cards nobody has dealt with. */
+  reportsOpen: number
   /** Conversations with an email nobody has opened yet. */
   inboxUnread: number
   admins: number

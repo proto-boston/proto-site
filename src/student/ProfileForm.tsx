@@ -8,7 +8,7 @@ import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { PROFILE, PROMPT_COPY } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
-import { asShown, tidied } from './data'
+import { asShown, isOut, tidied } from './data'
 import { GalleryField, ProjectDialog, Sheet } from './Gallery'
 import { DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, XIcon } from './icons'
 import { MajorField } from './MajorField'
@@ -69,7 +69,7 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
   /** Which button sent the form. The first one, and Enter, publish. */
   const how = useRef<'publish' | 'draft' | 'preview'>('publish')
 
-  const live = me.stage === 'published'
+  const live = isOut(me)
   const now = (field: (typeof TYPED)[number]) => typed[field] ?? me[field]
   const words = Object.fromEntries(TYPED.map((field) => [field, now(field)])) as Record<(typeof TYPED)[number], string>
   const draft: Student = { ...me, ...words, skills: LINES.map((index) => typed[`skill-${index}`] ?? me.skills[index] ?? ''), major, year, icebreaker, brings }

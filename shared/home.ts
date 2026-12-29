@@ -126,6 +126,8 @@ export interface Project {
   /** Empty when there's nowhere to see it. */
   link: string
   picture: string
+  /** Only on your own: Proto hid its picture, so nobody else sees it until it has a new one. */
+  hidden?: true
 }
 
 /** What someone says about themselves, the same at every hackathon. */
@@ -163,6 +165,8 @@ export interface Student extends Profile {
   /** How many teammates they want, unless a hackathon has its own number. */
   looking: number
   stage: Stage
+  /** Proto hid their headshot. A new one is seen again. */
+  photoHidden: boolean
   /** They've been through the second step, and how they finished the third. */
   planned: boolean
   social: Social | ''

@@ -1,7 +1,7 @@
 // Copy for the student home, everything under /home: signing in, the dashboard, a hackathon's
 // directory. The people, cards and teams are students' own (worker/routes/home.ts).
 
-import type { Pace, Prompt, SetupStep, Sort } from '../../shared/match.ts'
+import type { Pace, Prompt, ReportReason, SetupStep, Sort } from '../../shared/match.ts'
 import { guideHref, SLUGS } from './guides/links.ts'
 
 export const HOME_PATH = '/home'
@@ -210,6 +210,7 @@ export const PROFILE = {
   contacts: 'How to Reach You',
   name: 'Preferred name',
   photo: 'Your headshot',
+  photoHidden: 'Proto hid your last one. Upload another.',
   year: 'Year',
   yearPlaceholder: 'Pick your year',
   major: 'Major',
@@ -381,6 +382,25 @@ export const PERSON = {
   draft: 'Publish your profile first, so they can see who’s asking.',
 } as const
 
+/** Telling Proto about someone's card. */
+export const REPORT = {
+  open: 'Report',
+  reason: (name: string) => `What’s wrong with ${name}’s card?`,
+  note: 'What happened (optional)',
+  send: 'Send Report',
+  sending: 'Sending…',
+  cancel: 'Cancel',
+  sent: 'Thanks. Someone at Proto will take a look. We won’t tell them it was you.',
+} as const
+
+export const REPORT_COPY: Record<ReportReason, string> = {
+  fake: 'Not who they say they are',
+  offensive: 'Offensive words or pictures',
+  harassment: 'Harassment',
+  spam: 'Spam or selling something',
+  other: 'Something else',
+}
+
 export const TEAM = {
   title: 'Your team',
   /** Before a row of people, one for each place on the team. */
@@ -429,6 +449,8 @@ export const SETUP = {
   left: {
     draft: 'Your profile is a draft. Publish it to show up in the Directory and invite people.',
     down: 'Proto took your profile down, so nobody else can see it. Write to hello@proto.boston to sort it out.',
+    hidden: 'Proto hid a picture on your card. Put up another one, or write to hello@proto.boston if we got it wrong.',
+    change: 'Change It',
     hackathons: 'Next, pick the hackathons you’re going to.',
     social: 'One thing left: join our Discord.',
     go: 'Finish Setting Up',
@@ -450,6 +472,7 @@ export const GALLERY = {
   lede: 'Show your highlights.',
   add: 'Add a project',
   edit: 'Edit',
+  hidden: 'Proto hid this picture. Add another one to show the project again.',
   count: (used: number, most: number) => `${used} of ${most} projects`,
   adding: 'Add a Project',
   editing: 'Edit Project',
