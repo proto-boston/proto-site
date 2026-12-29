@@ -46,7 +46,9 @@ WITH x (hackathon, email, looking, application) AS (VALUES
   ('MakeMIT', 'hana@bu.edu', NULL, ''),
   ('MakeMIT', 'felix@bu.edu', NULL, ''),
   ('MakeMIT', 'noor@bu.edu', 0, 'sent'),
-  ('Bitcamp', 'maya@bu.edu', 1, ''),
+  ('Bitcamp', 'maya@bu.edu', 1, 'accepted'),
+  ('HackMIT', 'maya@bu.edu', NULL, 'sent'),
+  ('PennApps', 'maya@bu.edu', NULL, ''),
   ('Bitcamp', 'felix@bu.edu', NULL, ''),
   ('Bitcamp', 'sam@bu.edu', NULL, '')
 )

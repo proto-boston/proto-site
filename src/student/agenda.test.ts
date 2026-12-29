@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Announcement } from '../../shared/announcements.ts'
 import type { HomeEvent, HomeHackathon } from '../../shared/home.ts'
-import { agenda, bannerOf, calendar, countdownTo, routeTo, timeLeft, type Thing } from './agenda.ts'
+import { agenda, appliedTo, bannerOf, calendar, countdownTo, opensOn, routeTo, timeLeft, type Thing } from './agenda.ts'
 
 const day = (days: number) => {
   const now = new Date()
@@ -26,6 +26,16 @@ test('it counts down to yours, soonest first, or to the next you could still app
   assert.deepEqual(countdownTo(list).map((item) => item.hackathon.name), ['Mine', 'Later'])
   assert.deepEqual(countdownTo(list.slice(0, 2)).map((item) => item.hackathon.name), ['Open'])
   assert.deepEqual(countdownTo(list.slice(0, 1)), [])
+})
+
+test('it opens on the next one applied to, and picks from the next three', () => {
+  const mine = (name: string, starts: number, application = '') => hackathon(name, starts, { mine: true, application })
+  const items = countdownTo([mine('No', 2, 'rejected'), mine('Unsent', 5), mine('A', 9, 'sent'), mine('B', 12, 'accepted'), mine('C', 15, 'sent'), mine('D', 20, 'sent')])
+  assert.deepEqual(appliedTo(items).map((item) => item.hackathon.name), ['A', 'B', 'C'])
+  assert.equal(opensOn(items)?.hackathon.name, 'A')
+  // Nothing sent yet, or only a no: the next one you're going to, so there's somewhere to start.
+  assert.equal(opensOn(countdownTo([mine('No', 2, 'rejected'), mine('Unsent', 5)]))?.hackathon.name, 'Unsent')
+  assert.equal(opensOn([]), undefined)
 })
 
 test('the time left: days, then hours the day before, then today', () => {

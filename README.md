@@ -51,7 +51,7 @@ Before a release that touches the landing's print, check the GPU and CPU printer
 | `/board` | The board |
 | `/home` | The student home, behind sign-in: setup, the dashboard, events, a teammate directory and an inbox; see [Student home](#student-home) |
 | `/home/profile` | Your card as others see it, with *Edit profile* under it: one form for you and your plans for a hackathon, then *Delete my account* |
-| `/home/hackathons/:name` | One hackathon: who's going, the prep night and your team |
+| `/home/directory/:name` | One hackathon: who's going, and your team |
 | `/roles` | The parts of Proto that need someone, as a sign-up sheet; each role's page (`/roles/<id>`) has its write-up and the application form |
 | `/join` | Redirects to the sign-up at the foot of `/about` (`/about#join`) |
 
@@ -174,7 +174,7 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 **Photos.** A headshot is one you upload; Google's isn't used. It and project pictures are cut down in the browser, kept in D1 (`student_photos`, `student_projects`) and served only to signed-in students, unlike the portal's pictures ([`worker/lib/studentPhotos.ts`](worker/lib/studentPhotos.ts)).
 
-**Dashboard.** `/home` shows nine things: your next hackathon, with a countdown to the second, its agenda and your team; the next three major events; and five later ones. Major is every hackathon, and any event that isn't a build night. [`src/student/agenda.ts`](src/student/agenda.ts) picks and orders them. An event without a picture gets one drawn for its kind ([`src/student/Cover.tsx`](src/student/Cover.tsx)). `/home/events` has everything, by month.
+**Dashboard.** `/home` shows nine things: your next hackathon, with a countdown to the second, its agenda and your team; the next three major events; and five later ones. Major is every hackathon, and any event that isn't a build night. [`src/student/agenda.ts`](src/student/agenda.ts) picks and orders them. An event without a picture gets one drawn for its kind ([`src/student/Cover.tsx`](src/student/Cover.tsx)). `/home/events` has everything, by month. The dropdown on the first has the next three you've applied to, which you tick off there or under *Change* in the directory.
 
 **Layout.** Signed in, the pages have a sidebar and no top bar ([`src/student/Shell.tsx`](src/student/Shell.tsx)); [DESIGN.md](DESIGN.md#the-student-home) says how they look. The directory is one page with every hackathon to switch between, and it's where you say you're going or not. Events open on their own page on the site, or on Luma when that's where the sign-up is, as they do everywhere else. Majors come from BU's own list ([`shared/majors.ts`](shared/majors.ts)). Signed out, everything under `/home` sends you to `/home/sign-in` and back.
 
@@ -186,9 +186,11 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 **Reports.** Any card can be reported. Reports land at `/admin/student-reports` with what's on the card, where the board can hide one picture or take the whole profile down, and undo either. The student sees that it happened and where to write, never who reported them ([`worker/lib/reports.ts`](worker/lib/reports.ts)). Both pages need Community.
 
-**Prep night.** `prepNightFor` picks a *Prep night* event whose title names the hackathon, or else the last prep or build night in the 8 days before it starts. In the portal, a hackathon's **Sponsors and prizes** (one `Sponsor: offer` line each, which teams pick from) and **Most people on a team** fill in the rest.
+**Prep night.** The build night on a hackathon's agenda: `prepNightFor` picks a *Prep night* event whose title names the hackathon, or else the last prep or build night in the 8 days before it starts. In the portal, a hackathon's **Sponsors and prizes** (one `Sponsor: offer` line each) are kept for the team plan, which no page shows yet, and **Most people on a team** caps a team's size.
 
 **Email.** Through Resend ([`worker/lib/teamMail.ts`](worker/lib/teamMail.ts)): someone asks you to team up, says yes, joins, leaves or takes you off a team. The notes people write to each other are left out.
+
+**Marking up a page.** Under `npm run dev` there's an [Agentation](https://www.agentation.com) toolbar in the corner: point at something, write what you'd change, and copy it for a coding agent. Notes stay in your browser, and builds leave it out ([`src/main.tsx`](src/main.tsx)).
 
 **Locally.** Under `npm run dev`, open `/api/auth/google?next=/home&as=maya@bu.edu` to sign in as anyone allowed in (without `as`, `you@bu.edu`), so both sides of an ask can be tried. `dev@bu.edu` has a draft, and `kai@bu.edu` hasn't started. `npm run seed:home` loads sample students into the **local** database, and clears its announcements.
 

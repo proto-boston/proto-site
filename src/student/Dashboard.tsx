@@ -4,7 +4,7 @@ import { slugOf } from '../../shared/slug'
 import ui from '../components/ui.module.css'
 import { DASHBOARD, INBOX, INBOX_PATH } from '../content/studentHome'
 import { dateParts, isoToday } from '../lib/dates'
-import { agenda, bannerOf, calendar, countdownTo } from './agenda'
+import { agenda, appliedTo, bannerOf, calendar, countdownTo, opensOn } from './agenda'
 import look from './dashboard.module.css'
 import { useAct, useFreshOnReturn } from './data'
 import { MailIcon } from './icons'
@@ -37,7 +37,7 @@ function Mail({ requests, unread }: { requests: readonly IncomingRequest[]; unre
   )
 }
 
-/** /home: your next hackathon, or the one ?for names, with your agenda and your team; then the next three major events, and what's after. */
+/** /home: the next hackathon you've applied to, or the one ?for names, with your agenda and your team; then the next three major events, and what's after. */
 export function Dashboard() {
   const { me, announcements, requests, hackathons, events } = useLoaderData<HomeData>()
   const act = useAct()
@@ -45,14 +45,14 @@ export function Dashboard() {
   useFreshOnReturn()
 
   const items = countdownTo(hackathons)
-  const top = items.find(({ hackathon }) => slugOf(hackathon.name) === asked) ?? items[0]
+  const top = items.find(({ hackathon }) => slugOf(hackathon.name) === asked) ?? opensOn(items)
   const { major, later } = agenda(calendar(hackathons, events), top)
   const today = dateParts(isoToday())
   const news = bannerOf(announcements, isoToday())
   return (
     <Shell me={me} title={DASHBOARD.title(me.name.split(/\s+/)[0])} lede={`${today.weekdayLong}, ${today.monthLong} ${today.day}`} actions={<Mail requests={requests} unread={announcements.filter((item) => !item.read).length} />} banner={news && <Banner key={news.id} news={news} />}>
       <Problem>{act.error}</Problem>
-      {top ? <NextHackathon items={items} item={top} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}
+      {top ? <NextHackathon applied={appliedTo(items)} item={top} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}
       <MajorEvents things={major} />
       <LaterEvents things={later} />
     </Shell>

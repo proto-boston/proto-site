@@ -168,13 +168,15 @@ function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
 
 /**
  * The top of the dashboard: how long until your next hackathon, your agenda for it, and your team
- * beside it. Going to more than one, you pick which, and the address says so (?for). Going to none,
+ * beside it. You pick from the next three you've applied to, and the address says which (?for). Going to none,
  * it's the next one there is, with a way to say you'll be there.
  */
-export function NextHackathon({ items, item, me, act }: { items: readonly HomeHackathon[]; item: HomeHackathon; me: HomeData['me']; act: Act }) {
+export function NextHackathon({ applied, item, me, act }: { applied: readonly HomeHackathon[]; item: HomeHackathon; me: HomeData['me']; act: Act }) {
   const [params, setParams] = useSearchParams()
   const pick = (name: string) => setParams({ for: slugOf(name) }, { replace: true, preventScrollReset: true })
   const { hackathon, entry } = item
+  // Got to by its address, it's there too, so the dropdown can say which one this is.
+  const choices = applied.includes(item) ? applied : [item, ...applied]
   const left = timeLeft(hackathon.starts, useNow())
   // Being turned down moves it to the end of the list; the page stays on it until they look away.
   const stay: Act = {
@@ -199,13 +201,13 @@ export function NextHackathon({ items, item, me, act }: { items: readonly HomeHa
             </p>
           </div>
           <div className={look.side}>
-            {items.length > 1 && (
+            {choices.length > 1 && (
               <Select
                 name="hackathon"
                 aria-label={DASHBOARD.which}
                 className={styles.box}
                 listClassName={styles.menu}
-                options={items.map(({ hackathon: { name }, entry: mine }) => ({ value: name, label: `${name}, ${DASHBOARD.standing[mine?.application || 'none']}` }))}
+                options={choices.map(({ hackathon: { name }, entry: mine }) => ({ value: name, label: `${name}, ${DASHBOARD.standing[mine?.application || 'none']}` }))}
                 value={hackathon.name}
                 onChange={pick}
               />

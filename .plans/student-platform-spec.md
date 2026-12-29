@@ -114,8 +114,8 @@ From the top:
 1. **Announcement banner**, when there is one: picture, title, *Read More*, and a close button.
 2. **"Welcome, Name"**, with the mail icon at the right.
 3. **"PennApps is in"**, over a live countdown: days, hours, minutes and seconds. A dropdown picks
-   another hackathon the student is going to, and says where each application stands. It opens on the soonest, and is hidden with only one.
-   *Website* opens the hackathon's own site.
+   from the next three the student has applied to, and says where each application stands. It opens
+   on the first of them, and is hidden with only one. *Website* opens the hackathon's own site.
 4. **Agenda:** Apply, Decision, Team, Build Night, The Big Day.
 5. **Team Roster**, with "10 people looking for a team" and *Find Teammates*.
 6. **Next 3 Major Events:** picture, name, date, a short text. Major means every hackathon, and

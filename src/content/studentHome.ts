@@ -73,7 +73,7 @@ export const DASHBOARD = {
   title: (name: string) => `Welcome, ${name}`,
   none: 'No hackathons on the board right now. New ones go up as soon as they’re planned.',
   /** Picks which of yours the top of the page is about. */
-  which: 'Your hackathons',
+  which: 'Hackathons you’ve applied to',
   /** Where your application stands, beside each name in that list. */
   standing: { none: 'not applied yet', sent: 'applied', accepted: 'accepted', rejected: 'not this time' },
   /** Beside a hackathon's name, over the figure. */
@@ -126,7 +126,7 @@ export const HOW = {
     { title: 'Publish Your Profile', text: 'Your profile is the card other students see. It needs a headshot, an introduction, one skill and one interest. Until you publish it, only you can see it.', link: { label: 'My Profile', href: PROFILE_PATH } },
     { title: 'Pick Your Hackathons', text: 'Say which ones you’re going to, and your card goes up in the directory of each. You can change your mind there any time.', link: { label: 'Directory', href: DIRECTORY_PATH } },
     { title: 'Find Your Team', text: 'Auto-Suggest puts the people who fit you first, by your pace and what you each bring. Send an invite. When they say yes, you’re a team, and you can see each other’s email.', link: { label: 'How to build a team', href: guideHref(SLUGS.team) } },
-    { title: 'Apply', text: 'Each hackathon takes applications on its own site. Tick yours off on Home once it’s sent, and again when you hear back, so you always know what’s next.', link: { label: 'Home', href: HOME_PATH } },
+    { title: 'Apply', text: 'Each hackathon takes applications on its own site. Once yours is sent, open Change in the Directory and tick I’ve applied. It goes on Home, where you tick the answer when you hear back.', link: { label: 'Directory', href: DIRECTORY_PATH } },
     { title: 'Come to the Build Night', text: 'Before a hackathon we meet to go through the sponsors and prizes, and to plan what you’ll build.', link: { label: 'Events', href: EVENTS_PATH } },
     { title: 'Go Build It', text: 'If it’s your first one, read what the weekend is like before you pack.', link: { label: 'Your first hackathon', href: guideHref(SLUGS.first) } },
   ],
@@ -272,10 +272,6 @@ export const FACTS = {
   dates: 'Dates',
   place: 'Where',
   apply: 'Apply by',
-  prep: 'Plan It with Us',
-  noPrep: 'Not on the calendar yet. It’s usually the Thursday before.',
-  sponsors: 'Sponsors and Prizes',
-  noSponsors: 'Not announced yet. We go through them at the planning night.',
 } as const
 
 /** Which hackathons you're going to and how you go at one: the second step, and a page to change it on later. */

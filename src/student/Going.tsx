@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import type { EntryInput, HackathonHomeData } from '../../shared/home'
 import ui from '../components/ui.module.css'
-import { DIRECTORY, PLANS } from '../content/studentHome'
+import { DASHBOARD, DIRECTORY, PLANS } from '../content/studentHome'
 import { api } from '../lib/api'
 import type { useAct } from './data'
 import { Choices, Confirm, Tick } from './parts'
@@ -11,7 +11,7 @@ const USUAL = 'usual'
 
 /**
  * Whether you're going to this hackathon. Once you are, what can be different about this one: how
- * many teammates you want, and whether your card shows. Changes are saved as they're made.
+ * many teammates you want, whether you've applied, and whether your card shows. Changes are saved as they're made.
  */
 export function Going({ data: { me, hackathon, entry, team }, act }: { data: HackathonHomeData; act: ReturnType<typeof useAct> }) {
   const [open, setOpen] = useState(false)
@@ -53,6 +53,15 @@ export function Going({ data: { me, hackathon, entry, team }, act }: { data: Hac
             onPick={([count]) => void put('looking', { looking: count === USUAL ? null : Number(count), visible })}
             single
           />
+          {/* Once they've heard back it was sent. Home has the answer. */}
+          {(entry.application === '' || entry.application === 'sent') && (
+            <Tick
+              label={DASHBOARD.applied}
+              on={entry.application === 'sent'}
+              disabled={off}
+              onChange={(on) => void act.act('applied', () => api(`/home/hackathons/${hackathon.id}/application`, { method: 'PUT', body: { application: on ? 'sent' : '' } }))}
+            />
+          )}
           <Tick label={DIRECTORY.hide} on={!visible} disabled={off} onChange={(hide) => void put('visible', { looking: own, visible: !hide })} />
           {team ? (
             <p className={ui.small}>{DIRECTORY.onTeam}</p>

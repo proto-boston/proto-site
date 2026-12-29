@@ -25,6 +25,15 @@ export function countdownTo(hackathons: readonly HomeHackathon[]): HomeHackathon
   return [...(mine.length ? mine : next ? [next] : []), ...hackathons.filter(over)]
 }
 
+/** How many the dashboard has to pick from. */
+const PICKS = 3
+
+/** The next few they've applied to, for the dashboard to pick from. Ones that turned them down come last, as above. */
+export const appliedTo = (items: readonly HomeHackathon[]): HomeHackathon[] => items.filter(({ entry }) => entry?.application).slice(0, PICKS)
+
+/** The one the dashboard opens on: the next they've applied to, or until they have, the first to count down to. */
+export const opensOn = (items: readonly HomeHackathon[]): HomeHackathon | undefined => appliedTo(items).find((item) => !over(item)) ?? items[0]
+
 /** How long until a day begins here, to the second, or that it's today or already on. */
 export function timeLeft(starts: string, now: number): { days: number; hours: number; minutes: number; seconds: number } | 'today' | 'now' {
   const [year = 0, month = 1, day = 1] = starts.split('-').map(Number)
