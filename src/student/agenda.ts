@@ -25,17 +25,14 @@ export function countdownTo(hackathons: readonly HomeHackathon[]): HomeHackathon
   return [...(mine.length ? mine : next ? [next] : []), ...hackathons.filter(over)]
 }
 
-/**
- * How long until a day begins: whole days of the calendar, then hours once it's tomorrow, then that
- * it's today, or already on.
- */
-export function timeLeft(starts: string, now: number): { unit: 'days' | 'hours'; count: number } | 'today' | 'now' {
-  const today = new Date(now)
+/** How long until a day begins here, to the second, or that it's today or already on. */
+export function timeLeft(starts: string, now: number): { days: number; hours: number; minutes: number; seconds: number } | 'today' | 'now' {
   const [year = 0, month = 1, day = 1] = starts.split('-').map(Number)
-  // Both at noon UTC on their own day, so a change of clocks in between doesn't matter.
-  const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86_400_000)
-  if (days === 1) return { unit: 'hours', count: Math.max(1, Math.ceil((new Date(year, month - 1, day).getTime() - now) / 3_600_000)) }
-  return days > 1 ? { unit: 'days', count: days } : days === 0 ? 'today' : 'now'
+  const ms = new Date(year, month - 1, day).getTime() - now
+  if (ms <= 0) return now < new Date(year, month - 1, day + 1).getTime() ? 'today' : 'now'
+  // Rounded up, so it reads one second until the moment it's over.
+  const all = Math.ceil(ms / 1000)
+  return { days: Math.floor(all / 86_400), hours: Math.floor(all / 3600) % 24, minutes: Math.floor(all / 60) % 60, seconds: all % 60 }
 }
 
 /** The announcement to put over the page: only ever the newest, until it's read or its last day is over. */

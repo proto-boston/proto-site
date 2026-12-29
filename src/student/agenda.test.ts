@@ -30,12 +30,10 @@ test('it counts down to yours, soonest first, or to the next you could still app
 
 test('the time left: days, then hours the day before, then today', () => {
   const at = (hours: number) => new Date(2027, 1, 18, hours).getTime()
-  assert.deepEqual(timeLeft('2027-02-20', at(23)), { unit: 'days', count: 2 })
-  assert.deepEqual(timeLeft('2027-02-19', at(17)), { unit: 'hours', count: 7 })
+  assert.deepEqual(timeLeft('2027-02-20', at(23)), { days: 1, hours: 1, minutes: 0, seconds: 0 })
+  assert.deepEqual(timeLeft('2027-02-19', at(17) + 1500), { days: 0, hours: 6, minutes: 59, seconds: 59 })
   assert.equal(timeLeft('2027-02-18', at(9)), 'today')
   assert.equal(timeLeft('2027-02-17', at(9)), 'now')
-  // Over the change of clocks in March it's still a week.
-  assert.deepEqual(timeLeft('2027-03-17', new Date(2027, 2, 10, 23, 30).getTime()), { unit: 'days', count: 7 })
 })
 
 test('the next three are the soonest major ones, going or not, and never the one at the top', () => {

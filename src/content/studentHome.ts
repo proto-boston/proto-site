@@ -74,11 +74,13 @@ export const DASHBOARD = {
   none: 'No hackathons on the board right now. New ones go up as soon as they’re planned.',
   /** Picks which of yours the top of the page is about. */
   which: 'Your hackathons',
+  /** Where your application stands, beside each name in that list. */
+  standing: { none: 'not applied yet', sent: 'applied', accepted: 'accepted', rejected: 'not this time' },
   /** Beside a hackathon's name, over the figure. */
   isIn: 'is in',
   isOn: 'is',
-  days: (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`,
-  hours: (count: number) => `${count} ${count === 1 ? 'hour' : 'hours'}`,
+  units: { days: 'days', hours: 'hours', minutes: 'min', seconds: 'sec' },
+  toGo: (days: number, hours: number) => `${days} ${days === 1 ? 'day' : 'days'} and ${hours} ${hours === 1 ? 'hour' : 'hours'} to go`,
   today: 'Today',
   now: 'On now',
   website: 'Website',

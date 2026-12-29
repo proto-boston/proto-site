@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { HomeData, HomeHackathon } from '../../shared/home'
 import { teamSpots, type Application } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
 import { CloseIcon } from '../components/icons'
 import { SampleTag } from '../components/SampleTag'
+import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
 import { DASHBOARD, DIRECTORY_PATH, ROUTE, TEAM } from '../content/studentHome'
@@ -12,12 +13,14 @@ import { api } from '../lib/api'
 import { dateParts, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
 import { routeTo, timeLeft, type Stop } from './agenda'
+import { Countdown } from './Countdown'
 import look from './dashboard.module.css'
 import { deadlineOf, goingTo, hackathonPath, type useAct } from './data'
 import { GoButton } from './GoButton'
 import { CheckIcon, PersonIcon, TrolleyIcon } from './icons'
 import { Avatar, Facts, TeamMark, Tick } from './parts'
 import styles from './student.module.css'
+import { useNow } from './useNow'
 
 type Act = ReturnType<typeof useAct>
 
@@ -163,16 +166,6 @@ function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
   )
 }
 
-/** The clock, again every minute: the figure is in days, then hours. */
-function useNow(): number {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(timer)
-  }, [])
-  return now
-}
-
 /**
  * The top of the dashboard: how long until your next hackathon, your agenda for it, and your team
  * beside it. Going to more than one, you pick which, and the address says so (?for). Going to none,
@@ -200,20 +193,22 @@ export function NextHackathon({ items, item, me, act }: { items: readonly HomeHa
               <Link to={hackathonPath(hackathon)}>{hackathon.name}</Link>
               {hackathon.placeholder && <SampleTag />} {typeof left === 'string' ? DASHBOARD.isOn : DASHBOARD.isIn}
             </h2>
-            <p className={look.figure}>{typeof left === 'string' ? DASHBOARD[left] : DASHBOARD[left.unit](left.count)}</p>
+            <Countdown left={left} />
             <p className={ui.small}>
               <Facts items={[formatRange(hackathon.starts, hackathon.ends), hackathon.location]} />
             </p>
           </div>
           <div className={look.side}>
             {items.length > 1 && (
-              <div className={look.which} role="group" aria-label={DASHBOARD.which}>
-                {items.map(({ hackathon: { id, name } }) => (
-                  <button key={id} type="button" aria-pressed={id === hackathon.id} onClick={() => pick(name)}>
-                    {name}
-                  </button>
-                ))}
-              </div>
+              <Select
+                name="hackathon"
+                aria-label={DASHBOARD.which}
+                className={styles.box}
+                listClassName={styles.menu}
+                options={items.map(({ hackathon: { name }, entry: mine }) => ({ value: name, label: `${name}, ${DASHBOARD.standing[mine?.application || 'none']}` }))}
+                value={hackathon.name}
+                onChange={pick}
+              />
             )}
             {hackathon.href && (
               <a className={ui.secondary} href={hackathon.href} target="_blank" rel="noopener noreferrer">
