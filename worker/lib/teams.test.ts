@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { accept, answer, ask, directory, leave, leaveAll, removeTeammate, savePlan, teamFor } from './teams.ts'
+import { accept, answer, ask, askAgain, directory, pastTeams, leave, leaveAll, removeTeammate, savePlan, teamFor } from './teams.ts'
 import { testDb } from './testDb.ts'
 
 const H = 900
@@ -197,4 +197,68 @@ test('how many they want is their profile’s number, unless this hackathon has 
   db.exec('UPDATE hackathon_entries SET looking = 0 WHERE student_id = 2; UPDATE hackathon_entries SET looking = 1 WHERE student_id = 3; UPDATE students SET looking = 9 WHERE id = 4')
   assert.deepEqual((await directory(db.d1, H, 1)).map(({ name, room }) => [name, room]), [['ben', 0], ['cy', 1], ['dee', 3]])
   await assert.rejects(db.ask(1, 2), says(/not looking/))
+})
+
+/** A hall where the first `size` were a team at a hackathon that's over. Only `going` have a card at this one. */
+function reunion(names: string[], { size = names.length, going = [1] as number[], over = '2020-02-02', looking = 3 } = {}) {
+  const db = hall(names, { looking })
+  db.exec(`INSERT INTO hackathons (id, name, starts, ends, location, apply_by, team_max) VALUES (800, 'OldHacks', '2020-02-01', '${over}', 'Boston', '2020-01-10', 4)`)
+  db.exec(`INSERT INTO teams (id, hackathon_id, request_id, size_goal) VALUES (70, 800, 7000, 4)`)
+  for (let id = 1; id <= size; id++) db.exec(`INSERT INTO team_members (team_id, student_id, hackathon_id) VALUES (70, ${id}, 800)`)
+  db.exec(`DELETE FROM hackathon_entries WHERE student_id NOT IN (${going.join()})`)
+  const before = async (me = 1) => pastTeams(db.d1, H, me, await directory(db.d1, H, me))
+  return { ...db, before }
+}
+
+test('an old teammate who isn’t going can be asked, and saying yes puts them down for it', async () => {
+  const db = reunion(['ana', 'ben', 'cy'], { size: 2 })
+  assert.deepEqual((await db.before()).map(({ hackathon, people }) => [hackathon.name, people.map(({ id, going }) => [id, going])]), [['OldHacks', [[2, false]]]])
+  // Someone they've never been on a team with has to be in the directory.
+  await assert.rejects(db.ask(1, 3), says(/not in this directory/))
+  const sent = (await db.ask(1, 2)) as { requestId: number }
+  assert.equal((await db.before())[0].people[0].standing.state, 'sent')
+  assert.equal(count(db, 'SELECT COUNT(*) AS n FROM hackathon_entries'), 1)
+  await accept(db.d1, sent.requestId, 2)
+  assert.deepEqual(await ids(db, 2), [1, 2])
+  assert.equal(count(db, 'SELECT COUNT(*) AS n FROM hackathon_entries WHERE student_id = 2'), 1)
+  assert.equal((await db.before())[0].people[0].standing.state, 'teammate')
+})
+
+test('a yes that comes after the team filled leaves their plans alone', async () => {
+  const db = reunion(['ana', 'ben', 'cy'], { size: 2, going: [1, 3] })
+  const sent = (await db.ask(1, 2)) as { requestId: number }
+  await pair(db, 1, 3)
+  db.exec(`UPDATE teams SET size_goal = 2 WHERE hackathon_id = ${H}`)
+  await assert.rejects(accept(db.d1, sent.requestId, 2), says(/full/))
+  assert.equal(count(db, 'SELECT COUNT(*) AS n FROM hackathon_entries WHERE student_id = 2'), 0)
+})
+
+test('it takes a hackathon that’s over, and a profile others may see', async () => {
+  const later = reunion(['ana', 'ben'], { over: '2999-01-01' })
+  assert.deepEqual(await later.before(), [])
+  await assert.rejects(later.ask(1, 2), says(/not in this directory/))
+  const db = reunion(['ana', 'ben', 'cy', 'dee'], { going: [1, 4] })
+  db.exec(`UPDATE students SET taken_down_at = datetime('now') WHERE id = 2; UPDATE students SET published_at = NULL WHERE id = 3`)
+  // Going, with their card hidden: nothing here gives that away.
+  db.exec('UPDATE hackathon_entries SET visible = 0 WHERE student_id = 4')
+  assert.deepEqual(await db.before(), [])
+  await assert.rejects(db.ask(1, 2), says(/not in this directory/))
+  await assert.rejects(db.ask(1, 4), says(/not in this directory/))
+})
+
+test('the whole old team can be asked at once, and there’s room for every yes', async () => {
+  const db = reunion(['ana', 'ben', 'cy', 'dee'], { looking: 1, going: [1, 2] })
+  const asked = await askAgain(db.d1, { hackathonId: H, from: 1, past: 800 })
+  assert.deepEqual(asked.map(({ to }) => to), [2, 3, 4])
+  for (const { to, result } of asked) await accept(db.d1, (result as { requestId: number }).requestId, to)
+  assert.deepEqual(await ids(db, 1), [1, 2, 3, 4])
+  await assert.rejects(askAgain(db.d1, { hackathonId: H, from: 1, past: 800 }), says(/nobody left/))
+})
+
+test('someone on two old teams is listed once, under the later', async () => {
+  const db = reunion(['ana', 'ben', 'cy'])
+  db.exec(`INSERT INTO hackathons (id, name, starts, ends, location, apply_by, team_max) VALUES (810, 'LaterHacks', '2021-02-01', '2021-02-02', 'Boston', '2021-01-10', 4)`)
+  db.exec(`INSERT INTO teams (id, hackathon_id, request_id, size_goal) VALUES (71, 810, 7001, 4)`)
+  for (const id of [1, 2]) db.exec(`INSERT INTO team_members (team_id, student_id, hackathon_id) VALUES (71, ${id}, 810)`)
+  assert.deepEqual((await db.before()).map(({ hackathon, people }) => [hackathon.name, people.map(({ id }) => id)]), [['LaterHacks', [2]], ['OldHacks', [3]]])
 })

@@ -4,7 +4,8 @@
 //
 // Imports carry their .ts extension so `npm test` can load this file straight from Node.
 
-import type { Person, Standing, Team } from '../../shared/home.ts'
+import type { PastTeam, Person, Standing, Team } from '../../shared/home.ts'
+import { bostonToday } from './dates.ts'
 import { PHOTO_SQL } from './studentPhotos.ts'
 import { listOf, PROFILE_SQL, profileOf, type ProfileRow } from './studentProfile.ts'
 import { ApiError } from './http.ts'
@@ -50,6 +51,21 @@ const roomOf = (place: Place) => (place.team_id === null ? place.looking : Math.
 const BOTH_TEAMED = 'You’re both on teams already. One of you has to leave theirs first.'
 const TEAM_FULL = 'That team is full now.'
 
+/**
+ * For `team_members mine JOIN team_members x JOIN hackathons h JOIN students s`: x was on a team with
+ * mine at a hackathon that's over, and has a profile others may see. Takes today's date.
+ */
+const BEFORE_SQL = `x.team_id = mine.team_id AND x.student_id <> mine.student_id AND h.id = mine.hackathon_id AND h.published = 1
+  AND h.ends < ? AND s.id = x.student_id AND s.published_at IS NOT NULL AND s.taken_down_at IS NULL`
+
+async function teamedBefore(db: D1Database, one: number, other: number): Promise<boolean> {
+  const row = await db
+    .prepare(`SELECT 1 FROM team_members mine JOIN team_members x JOIN hackathons h JOIN students s ON ${BEFORE_SQL} WHERE mine.student_id = ? AND x.student_id = ?`)
+    .bind(bostonToday(), one, other)
+    .first()
+  return row !== null
+}
+
 interface RequestRow {
   id: number
   hackathon_id: number
@@ -62,7 +78,8 @@ export type AskResult = { kind: 'sent'; requestId: number } | { kind: 'teamed'; 
 
 /**
  * Ask someone to team up. If they've already asked you, that's a yes from both sides, so it makes
- * the team there and then.
+ * the team there and then. They have to be in the directory, unless you've been on a team before:
+ * then you can ask them to come.
  */
 export async function ask(db: D1Database, input: { hackathonId: number; from: number; to: number; note: string }): Promise<AskResult> {
   const { hackathonId, from, to, note } = input
@@ -76,12 +93,12 @@ export async function ask(db: D1Database, input: { hackathonId: number; from: nu
     .first<{ id: number }>()
   if (theirAsk) return { kind: 'teamed', teamId: (await accept(db, theirAsk.id, from)).teamId }
 
-  if (!theirs || !theirs.visible) throw new ApiError(404, 'They’re not in this directory any more.')
-  if (mine.team_id !== null && theirs.team_id !== null) {
+  if (!(theirs ? theirs.visible : await teamedBefore(db, from, to))) throw new ApiError(404, 'They’re not in this directory any more.')
+  if (mine.team_id !== null && theirs && theirs.team_id !== null) {
     throw new ApiError(409, mine.team_id === theirs.team_id ? 'You’re already on a team together.' : BOTH_TEAMED)
   }
   if (mine.team_id !== null && roomOf(mine) === 0) throw new ApiError(409, 'Your team is full. Make it bigger on your team page first.')
-  if (roomOf(theirs) === 0) throw new ApiError(409, 'They’re not looking for anyone else right now.')
+  if (theirs && roomOf(theirs) === 0) throw new ApiError(409, 'They’re not looking for anyone else right now.')
 
   const past = await db
     .prepare(
@@ -133,7 +150,7 @@ const closeStale = (db: D1Database, hackathonId: number) =>
 
 /**
  * Say yes to an ask. With no team on either side it makes one; with one, the other person joins it.
- * Everyone's confirmation is cleared, since the roster they said yes to has changed.
+ * If they weren't going yet, now they are. Everyone's confirmation is cleared, since the roster they said yes to has changed.
  */
 export async function accept(db: D1Database, requestId: number, studentId: number): Promise<{ teamId: number; hackathonId: number; joined: number[] }> {
   const request = await openRequest(db, requestId)
@@ -143,18 +160,24 @@ export async function accept(db: D1Database, requestId: number, studentId: numbe
 
   const [asker, answerer] = await Promise.all([placeOf(db, hackathonId, from), placeOf(db, hackathonId, to)])
   if (!asker) throw new ApiError(409, 'They’re not going to this one any more.')
-  if (!answerer) throw new ApiError(409, 'Say you’re going to this hackathon first.')
-  if (asker.team_id !== null && answerer.team_id !== null) {
+  if (asker.team_id !== null && answerer && answerer.team_id !== null) {
     if (asker.team_id !== answerer.team_id) throw new ApiError(409, BOTH_TEAMED)
   }
 
+  /** Only once they're on the team, so a yes that came too late leaves their plans alone. */
+  const going = db
+    .prepare(
+      `INSERT INTO hackathon_entries (hackathon_id, student_id)
+       SELECT hackathon_id, student_id FROM team_members WHERE hackathon_id = ? AND student_id = ? ON CONFLICT DO NOTHING`,
+    )
+    .bind(hackathonId, to)
   const accepted = (condition: string, ...params: number[]) =>
     db
       .prepare(`UPDATE team_requests SET status = 'accepted', answered_at = datetime('now') WHERE id = ? AND status = 'pending' AND ${condition}`)
       .bind(requestId, ...params)
 
   try {
-    const teamId = asker.team_id ?? answerer.team_id
+    const teamId = asker.team_id ?? answerer?.team_id ?? null
     if (teamId !== null) {
       const joiner = asker.team_id === null ? from : to
       const [inserted] = await db.batch<{ student_id: number }>([
@@ -174,6 +197,7 @@ export async function accept(db: D1Database, requestId: number, studentId: numbe
           .bind(teamId, joiner),
         accepted('EXISTS (SELECT 1 FROM team_members WHERE team_id = ? AND student_id = ?)', teamId, joiner),
         closeStale(db, hackathonId),
+        going,
       ])
       if (inserted.results.length === 0) throw new ApiError(409, TEAM_FULL)
       return { teamId, hackathonId, joined: [joiner] }
@@ -186,7 +210,7 @@ export async function accept(db: D1Database, requestId: number, studentId: numbe
           `INSERT INTO teams (hackathon_id, request_id, size_goal)
            SELECT id, ?2, MIN(team_max, MAX(2, 1 + ?3)) FROM hackathons WHERE id = ?1`,
         )
-        .bind(hackathonId, requestId, Math.max(asker.looking, answerer.looking)),
+        .bind(hackathonId, requestId, Math.max(asker.looking, answerer?.looking ?? 0)),
       db
         .prepare(
           `INSERT INTO team_members (team_id, student_id, hackathon_id)
@@ -196,6 +220,7 @@ export async function accept(db: D1Database, requestId: number, studentId: numbe
       accepted('1 = 1'),
       closeStale(db, hackathonId),
       db.prepare('SELECT id FROM teams WHERE request_id = ?').bind(requestId),
+      going,
     ])
     return { teamId: found.results[0].id, hackathonId, joined: [from, to] }
   } catch (error) {
@@ -351,13 +376,33 @@ interface PersonRow extends ProfileRow {
   size: number
 }
 
+/** Where someone stands with everyone they've asked, or been asked by, at one hackathon. */
+async function standingsAt(db: D1Database, hackathonId: number, studentId: number): Promise<Map<number, Standing>> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, from_id, to_id, note, status FROM team_requests
+       WHERE hackathon_id = ?1 AND (from_id = ?2 OR to_id = ?2) AND status IN ('pending', 'declined') ORDER BY id`,
+    )
+    .bind(hackathonId, studentId)
+    .all<{ id: number; from_id: number; to_id: number; note: string; status: string }>()
+  const standings = new Map<number, Standing>()
+  for (const row of results) {
+    if (row.status === 'declined') {
+      // Only the one who asked sees a no, and an ask that's still open says more than an old no.
+      if (row.from_id === studentId && !standings.has(row.to_id)) standings.set(row.to_id, { state: 'declined' })
+    } else if (row.to_id === studentId) standings.set(row.from_id, { state: 'received', requestId: row.id, note: row.note })
+    else if (standings.get(row.to_id)?.state !== 'received') standings.set(row.to_id, { state: 'sent', requestId: row.id })
+  }
+  return standings
+}
+
 /**
  * Everyone in a hackathon's directory but the person looking, with where the two stand. A hidden
  * card still shows to that person's teammates and to anyone they've got an ask open with. The email
  * isn't even selected, so it can't slip out.
  */
 export async function directory(db: D1Database, hackathonId: number, studentId: number): Promise<Person[]> {
-  const [people, asks, mine] = await Promise.all([
+  const [people, standings, mine] = await Promise.all([
     db
       .prepare(
         `SELECT s.id, ${PROFILE_SQL}, ${LOOKING_SQL} AS looking, ${SHOWN_SQL} AS visible, t.id AS team_id, t.size_goal,
@@ -369,24 +414,9 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
       )
       .bind(hackathonId, studentId)
       .all<PersonRow>(),
-    db
-      .prepare(
-        `SELECT id, from_id, to_id, note, status FROM team_requests
-         WHERE hackathon_id = ?1 AND (from_id = ?2 OR to_id = ?2) AND status IN ('pending', 'declined') ORDER BY id`,
-      )
-      .bind(hackathonId, studentId)
-      .all<{ id: number; from_id: number; to_id: number; note: string; status: string }>(),
+    standingsAt(db, hackathonId, studentId),
     db.prepare('SELECT team_id FROM team_members WHERE hackathon_id = ? AND student_id = ?').bind(hackathonId, studentId).first<{ team_id: number }>(),
   ])
-
-  const standings = new Map<number, Standing>()
-  for (const row of asks.results) {
-    if (row.status === 'declined') {
-      // Only the one who asked sees a no, and an ask that's still open says more than an old no.
-      if (row.from_id === studentId && !standings.has(row.to_id)) standings.set(row.to_id, { state: 'declined' })
-    } else if (row.to_id === studentId) standings.set(row.from_id, { state: 'received', requestId: row.id, note: row.note })
-    else if (standings.get(row.to_id)?.state !== 'received') standings.set(row.to_id, { state: 'sent', requestId: row.id })
-  }
 
   return people.results.flatMap((row): Person[] => {
     const teammate = mine !== null && row.team_id === mine.team_id
@@ -403,4 +433,67 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
       },
     ]
   })
+}
+
+/**
+ * The people they've been on a team with at hackathons that are over, by hackathon, latest first.
+ * Each is there once, under the latest. `people` is this hackathon's directory as they see it: someone
+ * who's going but isn't in it has hidden their card, so they're left out here too.
+ */
+export async function pastTeams(db: D1Database, hackathonId: number, studentId: number, people: readonly Person[]): Promise<PastTeam[]> {
+  const [{ results }, standings] = await Promise.all([
+    db
+      .prepare(
+        `SELECT h.id AS hackathon_id, h.name AS hackathon, h.starts, h.ends, s.id, s.name, ${PHOTO_SQL},
+           EXISTS (SELECT 1 FROM hackathon_entries e WHERE e.hackathon_id = ? AND e.student_id = s.id) AS entered
+         FROM team_members mine JOIN team_members x JOIN hackathons h JOIN students s ON ${BEFORE_SQL}
+         WHERE mine.student_id = ? ORDER BY h.ends DESC, h.id DESC, x.joined_at, s.id`,
+      )
+      .bind(hackathonId, bostonToday(), studentId)
+      .all<{ hackathon_id: number; hackathon: string; starts: string; ends: string; id: number; name: string; photo: string | null; entered: number }>(),
+    standingsAt(db, hackathonId, studentId),
+  ])
+  const teams: PastTeam[] = []
+  const seen = new Set<number>()
+  for (const { id, name, photo, entered, ...at } of results) {
+    const card = people.find((person) => person.id === id)
+    if (seen.has(id) || (entered && !card)) continue
+    seen.add(id)
+    let team = teams.find(({ hackathon }) => hackathon.id === at.hackathon_id)
+    if (!team) teams.push((team = { hackathon: { id: at.hackathon_id, name: at.hackathon, starts: at.starts, ends: at.ends }, people: [] }))
+    const { teamSize, room, standing } = card ?? { teamSize: 1, room: 1, standing: standings.get(id) ?? { state: 'none' as const } }
+    team.people.push({ id, name, photo, going: card !== undefined, teamSize, room, standing })
+  }
+  return teams
+}
+
+/**
+ * Ask everyone from one old team who can be asked, and say who was. Wanting them all back means
+ * wanting that many teammates, so their number here goes up to fit: otherwise the first yes could
+ * fill the team and close the rest.
+ */
+export async function askAgain(db: D1Database, input: { hackathonId: number; from: number; past: number }): Promise<{ to: number; result: AskResult }[]> {
+  const { hackathonId, from, past } = input
+  const team = (await pastTeams(db, hackathonId, from, await directory(db, hackathonId, from))).find(({ hackathon }) => hackathon.id === past)
+  const asked: { to: number; result: AskResult }[] = []
+  let first: ApiError | null = null
+  for (const { id: to, standing } of team?.people ?? []) {
+    if (standing.state !== 'none') continue
+    try {
+      asked.push({ to, result: await ask(db, { hackathonId, from, to, note: '' }) })
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error
+      first ??= error
+    }
+  }
+  if (!asked.length) throw first ?? new ApiError(409, 'There’s nobody left to ask from that team.')
+  const wanted = asked.length + (team?.people.filter(({ standing }) => standing.state === 'sent').length ?? 0)
+  await db
+    .prepare(
+      `UPDATE hackathon_entries SET looking = MIN(?1, (SELECT team_max - 1 FROM hackathons WHERE id = ?2)), updated_at = datetime('now')
+       WHERE hackathon_id = ?2 AND student_id = ?3 AND COALESCE(looking, (SELECT looking FROM students WHERE id = ?3)) < ?1`,
+    )
+    .bind(wanted, hackathonId, from)
+    .run()
+  return asked
 }

@@ -105,6 +105,8 @@ export const entryInput = z.object({ looking: z.number().int().min(0).max(9).nul
 export type EntryInput = z.input<typeof entryInput>
 
 export const applicationInput = z.object({ application: z.enum(APPLICATIONS) })
+/** Inviting everyone from an old team who can be: which hackathon that was. */
+export const againInput = z.object({ hackathon: z.number().int().positive() })
 export const requestInput = z.object({ to: z.number().int().positive(), note: prose(LIMITS.note) })
 export const planInput = z.object({
   name: line(60),
@@ -203,6 +205,18 @@ export interface Person extends Profile {
   standing: Standing
 }
 
+/** Someone you were on a team with at a hackathon that's over, and where they stand at this one. */
+export interface PastTeammate extends Pick<Person, 'id' | 'name' | 'photo' | 'teamSize' | 'room' | 'standing'> {
+  /** They have a card in this directory. Without one you can still ask them to come. */
+  going: boolean
+}
+
+/** An old team of yours, less anyone listed under a later one. */
+export interface PastTeam {
+  hackathon: Pick<Hackathon, 'id' | 'name' | 'starts' | 'ends'>
+  people: PastTeammate[]
+}
+
 export interface Teammate {
   id: number
   name: string
@@ -250,6 +264,8 @@ export interface IncomingRequest {
   hackathon: Pick<Hackathon, 'id' | 'name'>
   from: { id: number; name: string; photo: string | null; year: string; major: string; pace: Pace }
   note: string
+  /** You're going to it already. If not, saying yes puts you down for it. */
+  going: boolean
 }
 
 /** GET /api/home */
@@ -281,4 +297,6 @@ export interface HackathonHomeData {
   team: Team | null
   /** Everyone in the directory but you. */
   people: Person[]
+  /** Your teams from hackathons that are over, latest first. */
+  before: PastTeam[]
 }

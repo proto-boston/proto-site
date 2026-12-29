@@ -103,6 +103,20 @@ INSERT INTO team_members (team_id, student_id, hackathon_id)
 SELECT t.id, s.id, t.hackathon_id FROM teams t JOIN team_requests r ON r.id = t.request_id JOIN students s ON s.id IN (r.from_id, r.to_id)
 WHERE s.email IN ('lucia@bu.edu', 'maya@bu.edu');
 
+-- One that's over, where Maya, Sam and Hana were a team. Hana isn't going to Bitcamp yet; Sam is.
+INSERT INTO hackathons (name, starts, ends, location, apply_by, team_max, placeholder)
+SELECT 'Sample Fall Hacks', '2026-10-17', '2026-10-18', 'Boston, MA', '2026-10-01', 4, 1
+WHERE NOT EXISTS (SELECT 1 FROM hackathons WHERE name = 'Sample Fall Hacks');
+WITH x (sender, receiver) AS (VALUES ('maya@bu.edu', 'sam@bu.edu'), ('sam@bu.edu', 'hana@bu.edu'))
+INSERT INTO team_requests (hackathon_id, from_id, to_id, status, answered_at)
+SELECT h.id, a.id, b.id, 'accepted', datetime('now') FROM x JOIN hackathons h ON h.name = 'Sample Fall Hacks' JOIN students a ON a.email = x.sender JOIN students b ON b.email = x.receiver;
+INSERT INTO hackathon_entries (hackathon_id, student_id)
+SELECT h.id, s.id FROM hackathons h JOIN students s ON s.email IN ('maya@bu.edu', 'sam@bu.edu', 'hana@bu.edu') WHERE h.name = 'Sample Fall Hacks';
+INSERT INTO teams (hackathon_id, request_id, size_goal)
+SELECT hackathon_id, MIN(id), 4 FROM team_requests WHERE hackathon_id = (SELECT id FROM hackathons WHERE name = 'Sample Fall Hacks') GROUP BY hackathon_id;
+INSERT INTO team_members (team_id, student_id, hackathon_id)
+SELECT t.id, s.id, t.hackathon_id FROM teams t JOIN hackathons h ON h.id = t.hackathon_id JOIN students s ON s.email IN ('maya@bu.edu', 'sam@bu.edu', 'hana@bu.edu') WHERE h.name = 'Sample Fall Hacks';
+
 UPDATE hackathons SET sponsors = '["Example Robotics: Best use of a sensor","Sample Cloud: Best AI project, credits for the team","Placeholder Labs: Best first hackathon project","Made Up Materials"]'
 WHERE name = 'MakeMIT' AND sponsors = '[]';
 

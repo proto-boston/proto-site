@@ -11,6 +11,7 @@ import {
   projectInput,
   publishInput,
   removeInput,
+  againInput,
   requestInput,
   socialInput,
   studentDraftInput,
@@ -36,7 +37,7 @@ import { destroyStudentSession, requirePublished } from '../lib/student'
 import { addProject, PHOTO_MAX_BYTES, PHOTO_SQL, PROJECT_MAX_BYTES, readPhoto, removePhoto, removeProject, savePhoto, saveProject } from '../lib/studentPhotos'
 import { listOf } from '../lib/studentProfile'
 import { sendTeamMail } from '../lib/teamMail'
-import { accept, answer, ask, directory, leave, leaveAll, LOOKING_SQL, removeTeammate, requireTeam, savePlan, SHOWN_SQL, teamFor } from '../lib/teams'
+import { accept, answer, ask, askAgain, type AskResult, directory, leave, leaveAll, LOOKING_SQL, pastTeams, removeTeammate, requireTeam, savePlan, SHOWN_SQL, teamFor } from '../lib/teams'
 import type { AppEnv } from '../types'
 
 // The student home: a signed-in student's profile, their card at each hackathon, who else is going,
@@ -137,12 +138,13 @@ app.get('/api/home', async (c) => {
       .bind(me.id)
       .all<{ hackathon_id: number; name: string; size_goal: number; id: number; member: string; brings: string; photo: string | null; confirmed: number }>(),
     DB.prepare(
-      `SELECT r.id, r.note, r.hackathon_id, h.name AS hackathon, s.id AS from_id, s.name, ${PHOTO_SQL}, s.year, s.major, s.pace
+      `SELECT r.id, r.note, r.hackathon_id, h.name AS hackathon, s.id AS from_id, s.name, ${PHOTO_SQL}, s.year, s.major, s.pace,
+         EXISTS (SELECT 1 FROM hackathon_entries e WHERE e.hackathon_id = r.hackathon_id AND e.student_id = r.to_id) AS going
        FROM team_requests r JOIN hackathons h ON h.id = r.hackathon_id JOIN students s ON s.id = r.from_id
        WHERE r.to_id = ? AND r.status = 'pending' AND h.published = 1 AND h.ends >= ? ORDER BY r.created_at, r.id`,
     )
       .bind(me.id, bostonToday())
-      .all<{ id: number; note: string; hackathon_id: number; hackathon: string; from_id: number; name: string; photo: string | null; year: string; major: string; pace: Pace }>(),
+      .all<{ id: number; note: string; hackathon_id: number; hackathon: string; from_id: number; name: string; photo: string | null; year: string; major: string; pace: Pace; going: number }>(),
   ])
 
   const data: HomeData = {
@@ -155,6 +157,7 @@ app.get('/api/home', async (c) => {
         hackathon: { id: row.hackathon_id, name: row.hackathon },
         from: { id: row.from_id, name: row.name, photo: row.photo, year: row.year, major: row.major, pace: row.pace },
         note: row.note,
+        going: row.going === 1,
       }),
     ),
     hackathons: hackathons.map((hackathon) => {
@@ -335,10 +338,8 @@ app.get('/api/home/hackathons/:slug', async (c) => {
       ? (hackathons.find(({ id }) => (entryAt(id)?.application ?? 'rejected') !== 'rejected') ?? hackathons[0])
       : hackathons.find((item) => slugOf(item.name) === slug)
   if (!hackathon) throw new ApiError(404, 'That hackathon isn’t on the list.')
-  const [team, people] = await Promise.all([
-    teamFor(c.env.DB, hackathon.id, me.id),
-    directory(c.env.DB, hackathon.id, me.id),
-  ])
+  const [team, people] = await Promise.all([teamFor(c.env.DB, hackathon.id, me.id), directory(c.env.DB, hackathon.id, me.id)])
+  const before = await pastTeams(c.env.DB, hackathon.id, me.id, people)
   const entry = entryAt(hackathon.id)
   const data: HackathonHomeData = {
     me,
@@ -347,6 +348,7 @@ app.get('/api/home/hackathons/:slug', async (c) => {
     entry: entry ? toEntry(entry) : null,
     team,
     people,
+    before,
   }
   return c.json(data)
 })
@@ -396,6 +398,20 @@ async function mailJoined(c: Context<AppEnv>, teamId: number, answerer: number, 
   ])
 }
 
+/** What an ask came to: a team at once if they'd asked first, or else an email that says who's asking. */
+async function mailAsked(c: Context<AppEnv>, hackathon: { id: number; name: string }, to: number, result: AskResult) {
+  const me = c.var.student
+  if (result.kind === 'teamed') return mailJoined(c, result.teamId, me.id, hackathon.name)
+  const them = await person(c.env.DB, to)
+  if (!them) return
+  const going = await c.env.DB.prepare('SELECT 1 FROM hackathon_entries WHERE hackathon_id = ? AND student_id = ?').bind(hackathon.id, to).first()
+  await sendTeamMail(c.env, origin(c), [them], `${me.name} wants to team up for ${hackathon.name}`, [
+    `${me.name} wants to team up`,
+    `${me.name} (${[me.year, me.major].filter(Boolean).join(', ')}) asked you to be on a team for ${hackathon.name}.${going ? '' : ' You’re not down for it yet. Saying yes puts you down.'}`,
+    `See their card and say yes or not this time: ${origin(c)}/home/inbox`,
+  ])
+}
+
 app.post('/api/home/hackathons/:id/requests', async (c) => {
   requirePublished(c.var.student)
   await limitStudent(c)
@@ -403,20 +419,19 @@ app.post('/api/home/hackathons/:id/requests', async (c) => {
   const me = c.var.student
   const input = await readBody(c, requestInput)
   const result = await ask(c.env.DB, { hackathonId: hackathon.id, from: me.id, to: input.to, note: input.note })
-  if (result.kind === 'teamed') c.executionCtx.waitUntil(mailJoined(c, result.teamId, me.id, hackathon.name))
-  else {
-    const to = await person(c.env.DB, input.to)
-    if (to) {
-      c.executionCtx.waitUntil(
-        sendTeamMail(c.env, origin(c), [to], `${me.name} wants to team up for ${hackathon.name}`, [
-          `${me.name} wants to team up`,
-          `${me.name} (${[me.year, me.major].filter(Boolean).join(', ')}) asked you to be on a team for ${hackathon.name}.`,
-          `See their card and say yes or not this time: ${origin(c)}/home/inbox`,
-        ]),
-      )
-    }
-  }
+  c.executionCtx.waitUntil(mailAsked(c, hackathon, input.to, result))
   return c.json(result, 201)
+})
+
+// Everyone from an old team at once: whoever can be asked is, and it says how many that was.
+app.post('/api/home/hackathons/:id/requests/again', async (c) => {
+  requirePublished(c.var.student)
+  await limitStudent(c)
+  const hackathon = await openHackathon(c, idParam(c))
+  const { hackathon: past } = await readBody(c, againInput)
+  const asked = await askAgain(c.env.DB, { hackathonId: hackathon.id, from: c.var.student.id, past })
+  c.executionCtx.waitUntil(Promise.all(asked.map(({ to, result }) => mailAsked(c, hackathon, to, result))))
+  return c.json({ asked: asked.length }, 201)
 })
 
 app.post('/api/home/requests/:id/accept', async (c) => {
