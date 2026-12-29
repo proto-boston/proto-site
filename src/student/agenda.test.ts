@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { HomeEvent, HomeHackathon } from '../../shared/home.ts'
-import { agenda, countdownTo, routeTo, timeLeft, type Thing } from './agenda.ts'
+import { agenda, calendar, countdownTo, routeTo, timeLeft, type Thing } from './agenda.ts'
 
 const day = (days: number) => {
   const now = new Date()
@@ -17,9 +17,8 @@ const hackathon = (name: string, starts: number, { closed, mine, application = '
     team: team ? { members: Array.from({ length: team }, () => ({})), sizeGoal: 4 } : null,
     prep: prep ? {} : null,
   }) as unknown as HomeHackathon
-const night = (title: string, date: number, going = false) => ({ title, date: day(date), going }) as unknown as HomeEvent
+const night = (title: string, date: number, kind = 'Workshop') => ({ title, date: day(date), kind }) as unknown as HomeEvent
 const names = (things: readonly Thing[]) => things.map((thing) => (thing.kind === 'night' ? thing.event.title : thing.item.hackathon.name))
-const going = (event: HomeEvent) => event.going
 
 test('it counts down to yours, soonest first, or to the next you could still apply to', () => {
   const list = [hackathon('Shut', 3, { closed: true }), hackathon('Open', 9), hackathon('Mine', 20, { mine: true }), hackathon('Later', 40, { mine: true })]
@@ -28,23 +27,23 @@ test('it counts down to yours, soonest first, or to the next you could still app
   assert.deepEqual(countdownTo(list.slice(0, 1)), [])
 })
 
-test('the time left, to the second', () => {
-  assert.deepEqual(timeLeft(((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000), { days: 2, hours: 3, minutes: 4, seconds: 5 })
-  assert.deepEqual(timeLeft(1), { days: 0, hours: 0, minutes: 0, seconds: 1 })
-  assert.equal(timeLeft(0), null)
+test('the time left: days, then hours the day before, then today', () => {
+  const at = (hours: number) => new Date(2027, 1, 18, hours).getTime()
+  assert.deepEqual(timeLeft('2027-02-20', at(23)), { unit: 'days', count: 2 })
+  assert.deepEqual(timeLeft('2027-02-19', at(17)), { unit: 'hours', count: 7 })
+  assert.equal(timeLeft('2027-02-18', at(9)), 'today')
+  assert.equal(timeLeft('2027-02-17', at(9)), 'now')
+  // Over the change of clocks in March it's still a week.
+  assert.deepEqual(timeLeft('2027-03-17', new Date(2027, 2, 10, 23, 30).getTime()), { unit: 'days', count: 7 })
 })
 
-test('the next three are what you’re going to, filled up with the soonest you could, in date order', () => {
+test('the next three are the soonest major ones, going or not, and never the one at the top', () => {
   const list = [hackathon('Shut', 2, { closed: true }), hackathon('Open', 9), hackathon('Mine', 20, { mine: true }), hackathon('Later', 40, { mine: true })]
-  const { next, rest } = agenda(list, [night('Soon', 1), night('Going', 30, true), night('Far', 50)], going)
-  // Mine is what the page opens on.
-  assert.deepEqual(names(next), ['Soon', 'Going', 'Later'])
-  assert.deepEqual(names(rest), ['Open', 'Far', 'Shut'])
-})
-
-test('nothing that’s yours is pushed out by something sooner', () => {
-  const { next } = agenda([], [night('a', 1), night('b', 2, true), night('c', 3, true), night('d', 4, true), night('e', 5, true)], going)
-  assert.deepEqual(names(next), ['b', 'c', 'd'])
+  const things = calendar(list, [night('Weekly', 1, 'Build night'), night('Talk', 3), night('Demo', 30, 'Demo night')])
+  const { major, later } = agenda(things, list[2])
+  assert.deepEqual(names(major), ['Shut', 'Talk', 'Open'])
+  // A build night isn't a major one, but it's on the calendar all the same.
+  assert.deepEqual(names(later), ['Weekly', 'Demo', 'Later'])
 })
 
 test('the way there: what’s done, then the first thing left', () => {
@@ -65,6 +64,5 @@ test('one that turned you down ends there, and the page moves on to the next', (
   const list = [no, hackathon('Open', 9), hackathon('Mine', 20, { mine: true })]
   assert.deepEqual(countdownTo(list).map((item) => item.hackathon.name), ['Mine', 'No'])
   assert.deepEqual(countdownTo(list.slice(0, 2)).map((item) => item.hackathon.name), ['Open', 'No'])
-  assert.deepEqual(names(agenda(list, [], going).next), ['Open'])
-  assert.deepEqual(agenda(list, [], going).rest, [])
+  assert.deepEqual(names(agenda(calendar(list, []), list[2]).major), ['Open'])
 })

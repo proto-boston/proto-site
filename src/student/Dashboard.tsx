@@ -1,17 +1,18 @@
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import type { HomeData, IncomingRequest } from '../../shared/home'
+import { slugOf } from '../../shared/slug'
 import ui from '../components/ui.module.css'
 import { DASHBOARD, INBOX, INBOX_PATH } from '../content/studentHome'
 import { dateParts, isoToday } from '../lib/dates'
-import { agenda, countdownTo } from './agenda'
-import { MoreToCome, NextUp } from './WhatsOn'
+import { agenda, calendar, countdownTo } from './agenda'
 import look from './dashboard.module.css'
-import { goingTo, useAct, useFreshOnReturn } from './data'
+import { useAct, useFreshOnReturn } from './data'
 import { MailIcon } from './icons'
 import { NextHackathon } from './NextHackathon'
 import { Avatar, Problem } from './parts'
 import { Shell } from './Shell'
 import styles from './student.module.css'
+import { LaterEvents, MajorEvents } from './WhatsOn'
 
 /** The way to the inbox. When someone's waiting it opens out to say who asked last. */
 function Mail({ requests }: { requests: readonly IncomingRequest[] }) {
@@ -35,28 +36,23 @@ function Mail({ requests }: { requests: readonly IncomingRequest[] }) {
   )
 }
 
-/** /home: your next hackathon, or the one ?for names, and what's left to do for it, who's going with you, and what's on. */
+/** /home: your next hackathon, or the one ?for names, with your agenda and your team; then the next three major events, and what's after. */
 export function Dashboard() {
-  const data = useLoaderData<HomeData>()
-  const { me, requests, hackathons, events } = data
+  const { me, requests, hackathons, events } = useLoaderData<HomeData>()
   const act = useAct()
   const asked = useSearchParams()[0].get('for')
   useFreshOnReturn()
 
   const items = countdownTo(hackathons)
-  const { next, rest } = agenda(hackathons, events, goingTo)
+  const top = items.find(({ hackathon }) => slugOf(hackathon.name) === asked) ?? items[0]
+  const { major, later } = agenda(calendar(hackathons, events), top)
   const today = dateParts(isoToday())
   return (
-    <Shell
-      me={me}
-      title={DASHBOARD.title(me.name.split(/\s+/)[0])}
-      lede={`${today.weekdayLong}, ${today.monthLong} ${today.day}`}
-      actions={<Mail requests={requests} />}
-    >
+    <Shell me={me} title={DASHBOARD.title(me.name.split(/\s+/)[0])} lede={`${today.weekdayLong}, ${today.monthLong} ${today.day}`} actions={<Mail requests={requests} />}>
       <Problem>{act.error}</Problem>
-      {items.length > 0 ? <NextHackathon items={items} asked={asked} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}
-      <NextUp things={next} />
-      <MoreToCome things={rest} />
+      {top ? <NextHackathon items={items} item={top} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}
+      <MajorEvents things={major} />
+      <LaterEvents things={later} />
     </Shell>
   )
 }

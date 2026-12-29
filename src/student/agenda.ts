@@ -4,8 +4,8 @@
 import type { HomeEvent, HomeHackathon } from '../../shared/home.ts'
 import { standingOf } from '../lib/nextHackathons.ts'
 
-/** Something on the calendar: a hackathon, or a night of Proto's. `mine` is one you're going to. */
-export type Thing = { date: string; mine: boolean } & ({ kind: 'hackathon'; item: HomeHackathon } | { kind: 'night'; event: HomeEvent })
+/** Something on the calendar: a hackathon, or a night of Proto's. */
+export type Thing = { date: string } & ({ kind: 'hackathon'; item: HomeHackathon } | { kind: 'night'; event: HomeEvent })
 
 const byDate = (a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date)
 /** Still worth pointing someone at: they can apply, or don't have to. */
@@ -24,31 +24,40 @@ export function countdownTo(hackathons: readonly HomeHackathon[]): HomeHackathon
   return [...(mine.length ? mine : next ? [next] : []), ...hackathons.filter(over)]
 }
 
-/** What's left of some milliseconds, for a countdown, or null when there's none. */
-export function timeLeft(ms: number): { days: number; hours: number; minutes: number; seconds: number } | null {
-  if (ms <= 0) return null
-  // Rounded up, so it reads 0:01 until the moment it's over.
-  const all = Math.ceil(ms / 1000)
-  return { days: Math.floor(all / 86_400), hours: Math.floor(all / 3600) % 24, minutes: Math.floor(all / 60) % 60, seconds: all % 60 }
+/**
+ * How long until a day begins: whole days of the calendar, then hours once it's tomorrow, then that
+ * it's today, or already on.
+ */
+export function timeLeft(starts: string, now: number): { unit: 'days' | 'hours'; count: number } | 'today' | 'now' {
+  const today = new Date(now)
+  const [year = 0, month = 1, day = 1] = starts.split('-').map(Number)
+  // Both at noon UTC on their own day, so a change of clocks in between doesn't matter.
+  const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86_400_000)
+  if (days === 1) return { unit: 'hours', count: Math.max(1, Math.ceil((new Date(year, month - 1, day).getTime() - now) / 3_600_000)) }
+  return days > 1 ? { unit: 'days', count: days } : days === 0 ? 'today' : 'now'
 }
 
+/** Everything coming up, in date order. */
+export const calendar = (hackathons: readonly HomeHackathon[], events: readonly HomeEvent[]): Thing[] =>
+  [
+    ...hackathons.map((item): Thing => ({ kind: 'hackathon', date: item.hackathon.starts, item })),
+    ...events.map((event): Thing => ({ kind: 'night', date: event.date, event })),
+  ].toSorted(byDate)
+
+/** Anything that isn't a weekly build night. */
+const isMajor = (thing: Thing) => thing.kind === 'hackathon' || thing.event.kind !== 'Build night'
+
 export const NEXT = 3
+export const LATER = 5
 
 /**
- * The next three, by date: what you're going to, then, if that's fewer, the soonest you could. The
- * hackathon the page opens on isn't one of them, nor is one that turned you down. The rest follow, any
- * you can't apply to last.
+ * What's under the hackathon at the top of the page: the next three major events, whether or not
+ * they're going, then everything after. The one at the top isn't said twice, nor one that turned them down.
  */
-export function agenda(hackathons: readonly HomeHackathon[], events: readonly HomeEvent[], going: (event: HomeEvent) => boolean): { next: Thing[]; rest: Thing[] } {
-  const first = countdownTo(hackathons)[0]
-  const things: Thing[] = [
-    ...hackathons.filter((item) => item !== first && !over(item)).map((item): Thing => ({ kind: 'hackathon', date: item.hackathon.starts, mine: Boolean(item.entry), item })),
-    ...events.map((event): Thing => ({ kind: 'night', date: event.date, mine: going(event), event })),
-  ].toSorted(byDate)
-  const canGo = (thing: Thing) => thing.kind === 'night' || open(thing.item)
-  const next = [...things.filter((thing) => thing.mine), ...things.filter((thing) => !thing.mine && canGo(thing))].slice(0, NEXT).toSorted(byDate)
-  const rest = things.filter((thing) => !next.includes(thing))
-  return { next, rest: rest.toSorted((a, b) => Number(b.mine || canGo(b)) - Number(a.mine || canGo(a))) }
+export function agenda(things: readonly Thing[], top: HomeHackathon | undefined): { major: Thing[]; later: Thing[] } {
+  const rest = things.filter((thing) => thing.kind === 'night' || (thing.item !== top && !over(thing.item)))
+  const major = rest.filter(isMajor).slice(0, NEXT)
+  return { major, later: rest.filter((thing) => !major.includes(thing)) }
 }
 
 export const STOPS = ['apply', 'decision', 'team', 'prep', 'weekend'] as const

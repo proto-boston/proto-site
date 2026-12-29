@@ -2,6 +2,7 @@
 // directory. The people, cards and teams are students' own (worker/routes/home.ts).
 
 import type { Pace, Prompt, SetupStep, Sort } from '../../shared/match.ts'
+import { guideHref, SLUGS } from './guides/links.ts'
 
 export const HOME_PATH = '/home'
 export const PROFILE_PATH = '/home/profile'
@@ -9,6 +10,8 @@ export const DIRECTORY_PATH = '/home/directory'
 export const SETUP_PATH = '/home/setup'
 export const PLANS_PATH = '/home/setup/hackathons'
 export const SOCIAL_PATH = '/home/setup/social'
+export const EVENTS_PATH = '/home/events'
+export const HOW_PATH = '/home/how-it-works'
 export const INBOX_PATH = '/home/inbox'
 export const SIGN_IN_PATH = '/home/sign-in'
 
@@ -19,7 +22,9 @@ export const HOME_LINK = { signedOut: 'Sign in', signedIn: 'Your home' } as cons
 export const SHELL = {
   label: 'Your home',
   home: 'Home',
+  events: 'Events',
   platform: 'Platform',
+  how: 'How It Works',
   directory: 'Directory',
   profile: 'My Profile',
   menu: 'Menu',
@@ -65,41 +70,75 @@ export const PACE_COPY: Record<Pace, PaceCopy> = {
 const people = (count: number) => (count === 1 ? '1 person' : `${count} people`)
 
 export const DASHBOARD = {
-  title: (name: string) => `Hi, ${name}`,
+  title: (name: string) => `Welcome, ${name}`,
   none: 'No hackathons on the board right now. New ones go up as soon as they’re planned.',
   /** Picks which of yours the top of the page is about. */
   which: 'Your hackathons',
-  units: { days: 'days', hours: 'hours', minutes: 'min', seconds: 'sec' },
-  /** What a screen reader says for the countdown. */
-  toGo: (days: number, hours: number) => `${days} ${days === 1 ? 'day' : 'days'} and ${hours} ${hours === 1 ? 'hour' : 'hours'} to go`,
+  /** Beside a hackathon's name, over the figure. */
+  isIn: 'is in',
+  isOn: 'is',
+  days: (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`,
+  hours: (count: number) => `${count} ${count === 1 ? 'hour' : 'hours'}`,
   today: 'Today',
+  now: 'On now',
+  website: 'Website',
+  /** In place of the agenda, before you've said you're going. */
+  notGoing: 'You haven’t picked a hackathon yet. This is the next one.',
+  going: 'I’m Going',
+  others: 'See Other Hackathons',
   /** After a no. */
   cardDown: 'You’re out of the directory',
-  others: 'See other hackathons',
-  see: 'Who’s going',
-  roster: 'Your Team',
+  roster: 'Team Roster',
   you: '(you)',
   openPlaces: (count: number) => (count === 1 ? '1 open spot' : `${count} open spots`),
-  nobodyYet: 'Nobody else is looking yet',
   teamFull: 'Your team is full',
-  openDirectory: 'Open the directory',
-  nextUp: 'Next 3 Events',
-  noNights: 'Nothing else on the calendar yet.',
-  allNights: 'All events',
-  more: 'More to Come',
+  openDirectory: 'Open Directory',
+  looking: (count: number) => (count === 0 ? 'Nobody else is looking yet' : `${people(count)} looking for a team`),
+  find: 'Find Teammate',
+  noTeam: 'No team yet',
+  applied: 'I’ve applied',
+  major: 'Next 3 Major Events',
+  noMajor: 'Nothing else on the calendar yet.',
+  later: 'Later Events',
+  noLater: 'Nothing of that kind coming up.',
+  allEvents: 'All Events',
+} as const
+
+/** Everything coming up, on the Events page and under the dashboard's next three. */
+export const CALENDAR = {
+  title: 'Events',
+  lede: 'Every hackathon on our list, and every night of ours.',
   show: 'Show',
   kinds: { all: 'All', hackathon: 'Hackathons', night: 'Events' },
   hackathon: 'Hackathon',
-  showAll: (count: number) => `Show all ${count}`,
-  looking: (count: number) => (count === 0 ? 'Nobody’s going yet' : `${people(count)} looking for a team`),
-  find: 'Find a teammate',
-  applied: 'I’ve applied',
-  noTeam: 'No team yet',
+  going: 'You’re going',
+  who: 'Who’s going',
+  none: 'Nothing on the calendar right now. New dates go up as soon as they’re planned.',
+} as const
+
+/** How the platform works, in the order you'd do it. */
+export const HOW = {
+  title: 'How It Works',
+  lede: 'From signing up to the weekend itself.',
+  steps: [
+    { title: 'Publish Your Profile', text: 'Your profile is the card other students see. It needs a headshot, an introduction, one skill and one interest. Until you publish it, only you can see it.', link: { label: 'My Profile', href: PROFILE_PATH } },
+    { title: 'Pick Your Hackathons', text: 'Say which ones you’re going to, and your card goes up in the directory of each. You can change your mind there any time.', link: { label: 'Directory', href: DIRECTORY_PATH } },
+    { title: 'Find Your Team', text: 'Auto-Suggest puts the people who fit you first, by your pace and what you each bring. Send an invite. When they say yes, you’re a team, and you can see each other’s email.', link: { label: 'How to build a team', href: guideHref(SLUGS.team) } },
+    { title: 'Apply', text: 'Each hackathon takes applications on its own site. Tick yours off on Home once it’s sent, and again when you hear back, so you always know what’s next.', link: { label: 'Home', href: HOME_PATH } },
+    { title: 'Come to the Build Night', text: 'Before a hackathon we meet to go through the sponsors and prizes, and to plan what you’ll build.', link: { label: 'Events', href: EVENTS_PATH } },
+    { title: 'Go Build It', text: 'If it’s your first one, read what the weekend is like before you pack.', link: { label: 'Your first hackathon', href: guideHref(SLUGS.first) } },
+  ],
+  paces: 'The Four Paces',
+  pacesText: 'Your pace is how hard you go at a hackathon. It’s the first thing we match on.',
+  stuck: 'Stuck?',
+  stuckText: 'Ask in our Discord. Someone there has done this before.',
+  discord: 'Open Discord',
 } as const
 
 /** The way to a hackathon, as stops on a line. */
 export const ROUTE = {
-  label: (name: string) => `Your plan for ${name}`,
+  title: 'Agenda',
+  label: (name: string) => `Your agenda for ${name}`,
   done: 'done',
   apply: 'Apply',
   /** MLH's listings come without one. */
@@ -112,10 +151,9 @@ export const ROUTE = {
   answers: { accepted: 'Accepted', rejected: 'Rejected' },
   answer: { sent: 'Heard back?', accepted: 'You’re in', rejected: 'Not this time' },
   team: 'Team',
-  prep: 'Planning Night',
+  prep: 'Build Night',
   noPrep: 'Usually the Thursday before',
-  weekend: 'The Weekend',
-  site: 'Their site',
+  weekend: 'The Big Day',
 } as const
 
 /** Invites from others, on a page of their own behind the mail icon on the dashboard. */

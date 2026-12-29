@@ -1,80 +1,59 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Picture } from '../components/Picture'
 import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
-import { EVENT_LINE, KIND_HUE } from '../content/events'
-import { DASHBOARD } from '../content/studentHome'
-import { dateParts, daysUntil, formatDay, formatRange } from '../lib/dates'
-import { eventPath } from '../lib/paths'
-import type { Thing } from './agenda'
+import { CALENDAR, DASHBOARD, EVENTS_PATH } from '../content/studentHome'
+import { dateParts } from '../lib/dates'
+import { LATER, type Thing } from './agenda'
+import { Cover } from './Cover'
 import look from './dashboard.module.css'
-import { deadlineOf, hackathonPath } from './data'
-import { GoButton } from './GoButton'
-import { TeamMark } from './parts'
+import styles from './student.module.css'
+import { KINDS, ofKind, said, type Kind } from './things'
 
-/** What a thing on the calendar says of itself, whichever kind it is. A hackathon is one of the big ones (DESIGN.md). */
-const said = (thing: Thing) =>
-  thing.kind === 'night'
-    ? { key: `night-${thing.event.id}`, name: thing.event.title, sample: thing.event.placeholder, to: eventPath(thing.event), photo: thing.event.photo, kind: thing.event.kind, hue: KIND_HUE[thing.event.kind] }
-    : { key: `hackathon-${thing.item.hackathon.id}`, name: thing.item.hackathon.name, sample: thing.item.hackathon.placeholder, to: hackathonPath(thing.item.hackathon), photo: thing.item.hackathon.photo, kind: DASHBOARD.hackathon, hue: 'rose' as const }
+/** Its name, as the way to it. The whole thing it names takes the press. */
+export const Name = ({ of: { name, to, sample } }: { of: ReturnType<typeof said> }) => (
+  <h3>
+    <Link className={look.whole} to={to}>
+      {name}
+    </Link>
+    {sample && <SampleTag />}
+  </h3>
+)
 
-/** Where you stand with it, or how to go. */
-function Yours({ thing }: { thing: Thing }) {
-  if (thing.kind === 'night') return <GoButton event={thing.event} />
-  const { entry, team, hackathon } = thing.item
-  if (!entry) {
-    return (
-      <Link className={ui.secondary} to={hackathonPath(hackathon)}>
-        {DASHBOARD.see}
-        <span className={ui.srOnly}> for {hackathon.name}</span>
-      </Link>
-    )
-  }
-  return <TeamMark size={team?.members.length ?? 1} goal={team?.sizeGoal ?? 1 + entry.looking} />
-}
-
-/** The next three things on, each a page of a calendar. */
-export function NextUp({ things }: { things: readonly Thing[] }) {
+/** The next three that aren't a weekly build night, whether or not you're going. */
+export function MajorEvents({ things }: { things: readonly Thing[] }) {
   return (
-    <section className={look.part} aria-labelledby="next-up">
+    <section className={look.part} aria-labelledby="major">
       <header>
-        <h2 id="next-up" className={ui.name}>
-          {DASHBOARD.nextUp}
+        <h2 id="major" className={ui.name}>
+          {DASHBOARD.major}
         </h2>
-        <Link className={ui.textLink} to="/events">
-          {DASHBOARD.allNights}
+        <Link className={ui.textLink} to={EVENTS_PATH}>
+          {DASHBOARD.allEvents}
         </Link>
       </header>
       {things.length === 0 ? (
-        <p>{DASHBOARD.noNights}</p>
+        <p>{DASHBOARD.noMajor}</p>
       ) : (
         <ol className={look.days} role="list">
           {things.map((thing) => {
-            const { key, name, sample, to, kind, hue } = said(thing)
-            const { month, day, weekdayLong } = dateParts(thing.date)
+            const it = said(thing)
+            const { month, day } = dateParts(thing.date)
             return (
-              <li key={key} data-hue={hue}>
-                <p className={look.date}>
-                  <b>{day}</b>
-                  <span>
+              <li key={it.key} data-hue={it.hue}>
+                <Cover kind={it.kind} name={it.name} photo={it.photo} logo={it.logo} />
+                <div className={look.told}>
+                  <p className={look.date}>
                     {month}
-                    <br />
-                    {weekdayLong}
-                  </span>
-                  <span className={look.soon}>{EVENT_LINE.when(daysUntil(thing.date))}</span>
-                </p>
-                <div>
-                  <h3>
-                    <Link className={look.whole} to={to}>
-                      {name}
-                    </Link>
-                    {sample && <SampleTag />}
-                  </h3>
-                  <p className={ui.small}>{thing.kind === 'night' ? thing.event.time : `${kind}, ${formatRange(thing.item.hackathon.starts, thing.item.hackathon.ends)}`}</p>
-                  <p className={ui.small}>{thing.kind === 'night' ? thing.event.place : thing.item.hackathon.location}</p>
+                    <b>{day}</b>
+                  </p>
+                  <div>
+                    <Name of={it} />
+                    <p className={ui.small}>{[it.time, it.place].filter(Boolean).join(', ')}</p>
+                    {it.mine && <p className={styles.yours}>{CALENDAR.going}</p>}
+                  </div>
                 </div>
-                <Yours thing={thing} />
+                {it.text && <p className={look.text}>{it.text}</p>}
               </li>
             )
           })}
@@ -84,59 +63,45 @@ export function NextUp({ things }: { things: readonly Thing[] }) {
   )
 }
 
-const KINDS = ['all', 'hackathon', 'night'] as const
-/** How many show before "Show all": two rows on a wide screen. */
-const FEW = 8
+/** All of it, only hackathons, or only Proto's own nights. */
+export const KindTabs = ({ kind, onPick }: { kind: Kind; onPick: (kind: Kind) => void }) => (
+  <div className={look.kinds} role="group" aria-label={CALENDAR.show}>
+    {KINDS.map((one) => (
+      <button key={one} type="button" aria-pressed={kind === one} onClick={() => onPick(one)}>
+        {CALENDAR.kinds[one]}
+      </button>
+    ))}
+  </div>
+)
 
-/** Everything else coming up, by its picture. */
-export function MoreToCome({ things }: { things: readonly Thing[] }) {
-  const [kind, setKind] = useState<(typeof KINDS)[number]>('all')
-  const [all, setAll] = useState(false)
+/** The five after those, by picture. The Events page has the rest. */
+export function LaterEvents({ things }: { things: readonly Thing[] }): ReactNode {
+  const [kind, setKind] = useState<Kind>('all')
   if (things.length === 0) return null
-  const both = KINDS.slice(1).every((one) => things.some((thing) => thing.kind === one))
-  const shown = things.filter((thing) => !both || kind === 'all' || thing.kind === kind)
+  const shown = ofKind(things, kind).slice(0, LATER)
   return (
-    <section className={look.part} aria-labelledby="more-to-come">
+    <section className={look.part} aria-labelledby="later">
       <header>
-        <h2 id="more-to-come" className={ui.name}>
-          {DASHBOARD.more}
+        <h2 id="later" className={ui.name}>
+          {DASHBOARD.later}
         </h2>
-        {both && (
-          <div className={look.kinds} role="group" aria-label={DASHBOARD.show}>
-            {KINDS.map((one) => (
-              <button key={one} type="button" aria-pressed={kind === one} onClick={() => setKind(one)}>
-                {DASHBOARD.kinds[one]}
-              </button>
-            ))}
-          </div>
-        )}
+        <KindTabs kind={kind} onPick={setKind} />
       </header>
-      <ul className={look.tiles} role="list">
-        {(all ? shown : shown.slice(0, FEW)).map((thing) => {
-          const { key, name, sample, to, photo, kind: what, hue } = said(thing)
-          return (
-            <li key={key} data-hue={hue}>
-              <Picture src={photo} alt="" name={name} shape={1.9} rounded className={look.picture} />
-              <p className={look.what}>
-                <span>{what}</span>
-                {thing.kind === 'night' ? formatDay(thing.date) : formatRange(thing.item.hackathon.starts, thing.item.hackathon.ends)}
-              </p>
-              <h3>
-                <Link className={look.whole} to={to}>
-                  {name}
-                </Link>
-                {sample && <SampleTag />}
-              </h3>
-              <p className={ui.small}>{thing.kind === 'night' ? thing.event.place : thing.item.hackathon.location}</p>
-              <p className={ui.small}>{thing.kind === 'night' ? thing.event.time : thing.item.looking > 0 ? DASHBOARD.looking(thing.item.looking) : deadlineOf(thing.item)}</p>
-            </li>
-          )
-        })}
-      </ul>
-      {!all && shown.length > FEW && (
-        <button type="button" className={ui.secondary} onClick={() => setAll(true)}>
-          {DASHBOARD.showAll(shown.length)}
-        </button>
+      {shown.length === 0 ? (
+        <p>{DASHBOARD.noLater}</p>
+      ) : (
+        <ul className={look.tiles} role="list">
+          {shown.map((thing) => {
+            const it = said(thing)
+            return (
+              <li key={it.key} data-hue={it.hue}>
+                <Cover kind={it.kind} name={it.name} photo={it.photo} logo={it.logo} />
+                <Name of={it} />
+                <p className={ui.small}>{it.dates}</p>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </section>
   )

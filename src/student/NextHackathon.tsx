@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { HomeData, HomeHackathon } from '../../shared/home'
 import { teamSpots, type Application } from '../../shared/match'
@@ -7,17 +7,16 @@ import { CloseIcon } from '../components/icons'
 import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
-import { DASHBOARD, ROUTE, TEAM } from '../content/studentHome'
+import { DASHBOARD, DIRECTORY_PATH, ROUTE, TEAM } from '../content/studentHome'
 import { api } from '../lib/api'
 import { dateParts, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
-import { routeTo, type Stop } from './agenda'
-import { Countdown } from './Countdown'
+import { routeTo, timeLeft, type Stop } from './agenda'
 import look from './dashboard.module.css'
 import { deadlineOf, goingTo, hackathonPath, type useAct } from './data'
 import { GoButton } from './GoButton'
 import { CheckIcon, PersonIcon, TrolleyIcon } from './icons'
-import { Avatar, Facts, PaceMark, TeamMark, Tick } from './parts'
+import { Avatar, Facts, TeamMark, Tick } from './parts'
 import styles from './student.module.css'
 
 type Act = ReturnType<typeof useAct>
@@ -71,10 +70,11 @@ function stopOf(stop: Stop, item: HomeHackathon, act: Act): { title: string; tex
       }
     }
     case 'weekend':
-      return { title: ROUTE.weekend, text: formatRange(hackathon.starts, hackathon.ends), todo: out(ROUTE.site) }
+      return { title: ROUTE.weekend, text: formatRange(hackathon.starts, hackathon.ends) }
   }
 }
 
+/** The steps to being ready for it. */
 function Route({ item, act }: { item: HomeHackathon; act: Act }) {
   return (
     <ol className={look.route} role="list" aria-label={ROUTE.label(item.hackathon.name)}>
@@ -146,13 +146,13 @@ function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
         {entry?.application === 'rejected' ? (
           <>
             <p className={ui.small}>{DASHBOARD.cardDown}</p>
-            <a className={ui.secondary} href="#more-to-come">
-              {DASHBOARD.others}
-            </a>
+            <Link className={ui.secondary} to={DIRECTORY_PATH}>
+              {DASHBOARD.openDirectory}
+            </Link>
           </>
         ) : (
           <>
-            <p className={ui.small}>{places > 0 ? (entry && looking === 0 ? DASHBOARD.nobodyYet : DASHBOARD.looking(looking)) : DASHBOARD.teamFull}</p>
+            <p className={ui.small}>{places > 0 ? DASHBOARD.looking(looking) : DASHBOARD.teamFull}</p>
             <Link className={ui.secondary} to={directory}>
               {places > 0 ? DASHBOARD.find : DASHBOARD.openDirectory}
             </Link>
@@ -163,49 +163,94 @@ function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
   )
 }
 
+/** The clock, again every minute: the figure is in days, then hours. */
+function useNow(): number {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
+  return now
+}
+
 /**
- * The top of the dashboard: the time to your next hackathon, the way there as stops on a line, and
- * your team beside it. Going to more than one, you pick which, and the address says so (?for).
+ * The top of the dashboard: how long until your next hackathon, your agenda for it, and your team
+ * beside it. Going to more than one, you pick which, and the address says so (?for). Going to none,
+ * it's the next one there is, with a way to say you'll be there.
  */
-export function NextHackathon({ items, asked, me, act }: { items: readonly HomeHackathon[]; asked: string | null; me: HomeData['me']; act: Act }) {
-  const setParams = useSearchParams()[1]
-  const item = items.find(({ hackathon }) => slugOf(hackathon.name) === asked) ?? items[0]
+export function NextHackathon({ items, item, me, act }: { items: readonly HomeHackathon[]; item: HomeHackathon; me: HomeData['me']; act: Act }) {
+  const [params, setParams] = useSearchParams()
   const pick = (name: string) => setParams({ for: slugOf(name) }, { replace: true, preventScrollReset: true })
   const { hackathon, entry } = item
+  const left = timeLeft(hackathon.starts, useNow())
   // Being turned down moves it to the end of the list; the page stays on it until they look away.
   const stay: Act = {
     ...act,
     act: (name, change) => {
-      if (slugOf(hackathon.name) !== asked) pick(hackathon.name)
+      if (slugOf(hackathon.name) !== params.get('for')) pick(hackathon.name)
       return act.act(name, change)
     },
   }
   return (
     <div className={look.top}>
-      {items.length > 1 && (
-        <div className={`${styles.which} ${look.which}`} role="group" aria-label={DASHBOARD.which}>
-          {items.map(({ hackathon: { id, name } }) => (
-            <button key={id} type="button" aria-pressed={id === hackathon.id} onClick={() => pick(name)}>
-              {name}
-            </button>
-          ))}
-        </div>
-      )}
       <section className={look.hero} aria-labelledby="next-hackathon">
         <header>
-          <Countdown starts={hackathon.starts} />
           <div>
             <h2 id="next-hackathon">
               <Link to={hackathonPath(hackathon)}>{hackathon.name}</Link>
-              {hackathon.placeholder && <SampleTag />}
+              {hackathon.placeholder && <SampleTag />} {typeof left === 'string' ? DASHBOARD.isOn : DASHBOARD.isIn}
             </h2>
+            <p className={look.figure}>{typeof left === 'string' ? DASHBOARD[left] : DASHBOARD[left.unit](left.count)}</p>
             <p className={ui.small}>
               <Facts items={[formatRange(hackathon.starts, hackathon.ends), hackathon.location]} />
             </p>
-            {entry && <PaceMark pace={me.pace} label />}
+          </div>
+          <div className={look.side}>
+            {items.length > 1 && (
+              <div className={look.which} role="group" aria-label={DASHBOARD.which}>
+                {items.map(({ hackathon: { id, name } }) => (
+                  <button key={id} type="button" aria-pressed={id === hackathon.id} onClick={() => pick(name)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {hackathon.href && (
+              <a className={ui.secondary} href={hackathon.href} target="_blank" rel="noopener noreferrer">
+                {DASHBOARD.website} <span aria-hidden="true">↗</span>
+                <span className={ui.srOnly}>
+                  {' '}
+                  of {hackathon.name} {CARD.newTab}
+                </span>
+              </a>
+            )}
           </div>
         </header>
-        <Route item={item} act={stay} />
+        {entry ? (
+          <div className={look.plan}>
+            <h3 className={ui.name}>{ROUTE.title}</h3>
+            <Route item={item} act={stay} />
+          </div>
+        ) : (
+          <div className={look.plan}>
+            <p>{DASHBOARD.notGoing}</p>
+            <div className={styles.buttons}>
+              {me.stage === 'published' && (
+                <button
+                  type="button"
+                  className={ui.primary}
+                  disabled={act.busy !== null}
+                  onClick={() => act.act('go', () => api(`/home/hackathons/${hackathon.id}/entry`, { method: 'PUT', body: { looking: null, visible: true } }))}
+                >
+                  {DASHBOARD.going}
+                </button>
+              )}
+              <Link className={ui.secondary} to={DIRECTORY_PATH}>
+                {DASHBOARD.others}
+              </Link>
+            </div>
+          </div>
+        )}
       </section>
       <Roster item={item} me={me} />
     </div>
