@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 
-// Point at something on a page and copy what you want changed. Only under npm run dev: a build leaves it out.
+// Point at something on a page and copy what you want changed, or send it to your agent (README.md). Only under npm run dev: a build leaves it out.
 const Agentation = import.meta.env.DEV ? lazy(() => import('agentation').then((module) => ({ default: module.Agentation }))) : null
 
 createRoot(document.getElementById('root')!).render(
@@ -11,7 +11,7 @@ createRoot(document.getElementById('root')!).render(
     <App />
     {Agentation && (
       <Suspense>
-        <Agentation />
+        <Agentation endpoint={import.meta.env.VITE_AGENTATION_ENDPOINT} />
       </Suspense>
     )}
   </StrictMode>,

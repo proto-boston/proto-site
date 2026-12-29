@@ -190,7 +190,7 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 **Email.** Through Resend ([`worker/lib/teamMail.ts`](worker/lib/teamMail.ts)): someone asks you to team up, says yes, joins, leaves or takes you off a team. The notes people write to each other are left out.
 
-**Marking up a page.** Under `npm run dev` there's an [Agentation](https://www.agentation.com) toolbar in the corner: point at something, write what you'd change, and copy it for a coding agent. Notes stay in your browser, and builds leave it out ([`src/main.tsx`](src/main.tsx)).
+**Marking up a page.** Under `npm run dev` there's an [Agentation](https://www.agentation.com) toolbar in the corner: point at something, write what you'd change, and copy it for a coding agent. Notes stay in your browser, and builds leave it out ([`src/main.tsx`](src/main.tsx)). To have the agent read them itself, add its server (`claude mcp add agentation -- npx -y agentation-mcp server`) and put `VITE_AGENTATION_ENDPOINT=http://localhost:4747` in `.env.development.local`.
 
 **Locally.** Under `npm run dev`, open `/api/auth/google?next=/home&as=maya@bu.edu` to sign in as anyone allowed in (without `as`, `you@bu.edu`), so both sides of an ask can be tried. `dev@bu.edu` has a draft, and `kai@bu.edu` hasn't started. `npm run seed:home` loads sample students into the **local** database, and clears its announcements.
 
