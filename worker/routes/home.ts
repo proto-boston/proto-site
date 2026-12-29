@@ -335,8 +335,7 @@ app.get('/api/home/hackathons/:slug', async (c) => {
       ? (hackathons.find(({ id }) => (entryAt(id)?.application ?? 'rejected') !== 'rejected') ?? hackathons[0])
       : hackathons.find((item) => slugOf(item.name) === slug)
   if (!hackathon) throw new ApiError(404, 'That hackathon isn’t on the list.')
-  const [events, team, people] = await Promise.all([
-    upcomingEvents(c.env.DB, me.email),
+  const [team, people] = await Promise.all([
     teamFor(c.env.DB, hackathon.id, me.id),
     directory(c.env.DB, hackathon.id, me.id),
   ])
@@ -344,7 +343,6 @@ app.get('/api/home/hackathons/:slug', async (c) => {
   const data: HackathonHomeData = {
     me,
     hackathon,
-    prep: prepNightFor(hackathon, events),
     hackathons: hackathons.map(({ id, name, starts, ends }) => ({ id, name, starts, ends, going: entryAt(id) !== undefined })),
     entry: entry ? toEntry(entry) : null,
     team,

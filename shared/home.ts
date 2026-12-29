@@ -275,7 +275,6 @@ export interface HackathonChoice {
 export interface HackathonHomeData {
   me: Student
   hackathon: Hackathon
-  prep: HomeEvent | null
   /** Every one still to come, soonest first. */
   hackathons: HackathonChoice[]
   entry: Entry | null

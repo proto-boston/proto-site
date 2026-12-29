@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useLoaderData, useLocation, useNavigationType, useParams, useRouteError, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HackathonHomeData, Person, Team } from '../../shared/home'
-import { applyFilters, DOMAINS, filterToDrop, matchOf, NO_FILTERS, PACES, SORTS, sortPeople, sponsorOf, yearName, type FilterKey, type Filters, type Match, type Pace, type Sort } from '../../shared/match'
+import { applyFilters, DOMAINS, filterToDrop, matchOf, NO_FILTERS, PACES, SORTS, sortPeople, yearName, type FilterKey, type Filters, type Match, type Pace, type Sort } from '../../shared/match'
 import { CloseIcon } from '../components/icons'
 import { PageIntro } from '../components/PageIntro'
 import { LoadError } from '../components/RouteStates'
@@ -12,12 +12,10 @@ import ui from '../components/ui.module.css'
 import { MODE_LABEL } from '../content/hackathons'
 import { DIRECTORY, FACTS, HACKATHON, HOME_PATH, PACE_COPY, PLANS, TEAM } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
-import { eventPath } from '../lib/paths'
-import { dateParts, formatDay, formatRange } from '../lib/dates'
+import { formatDay, formatRange } from '../lib/dates'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
 import { FilterMenu, PILLS, Ticks, type FilterChoice } from './FilterMenu'
-import { GoButton } from './GoButton'
 import { Going } from './Going'
 import { CheckIcon, SearchIcon, SparkIcon } from './icons'
 import { MajorFilter } from './MajorFilter'
@@ -32,51 +30,6 @@ type ListKey = Exclude<FilterKey, 'q'>
 type Fitted = Person & { match: Match | null }
 
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
-
-/** The night to plan it at and who's sponsoring. Linked from the top, since the people come first. */
-function About({ data }: { data: HackathonHomeData }) {
-  const { hackathon, prep } = data
-  const day = prep && dateParts(prep.date)
-  return (
-    <div id="plan" className={styles.about}>
-      <section>
-        <h2 className={ui.name}>{FACTS.prep}</h2>
-        {prep && day ? (
-          <>
-            <p>
-              <Link className={ui.textLink} to={eventPath(prep)}>
-                {day.weekdayLong}, {day.monthLong} {day.day}
-              </Link>
-              {prep.placeholder && <SampleTag />}
-            </p>
-            <p className={ui.small}>
-              <Facts items={[prep.time, prep.place]} />
-            </p>
-            {prep.text && <p className={ui.small}>{prep.text}</p>}
-            <GoButton event={prep} />
-          </>
-        ) : (
-          <p className={ui.small}>{FACTS.noPrep}</p>
-        )}
-      </section>
-      <section>
-        <h2 className={ui.name}>{FACTS.sponsors}</h2>
-        {hackathon.sponsors.length === 0 ? (
-          <p className={ui.small}>{FACTS.noSponsors}</p>
-        ) : (
-          <ul className={styles.sponsors}>
-            {hackathon.sponsors.map(sponsorOf).map(({ name, offer }) => (
-              <li key={`${name}${offer}`}>
-                {name}
-                {offer && <span className={ui.small}>{offer}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  )
-}
 
 /** Your team, once someone has said yes. Each name opens their profile, with how to reach them. */
 function TeamStrip({ team, me, act, openHref }: { team: Team; me: number; act: Act; openHref: (id: number) => string }) {
@@ -375,7 +328,6 @@ function People({ data }: { data: HackathonHomeData }) {
         </section>
       )}
 
-      <About data={data} />
 
       {open && <PersonDialog key={open.id} person={open} match={open.match} data={data} act={act} onClose={close} />}
     </Shell>
