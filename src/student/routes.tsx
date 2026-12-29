@@ -1,5 +1,6 @@
-import type { RouteObject, ShouldRevalidateFunction } from 'react-router'
+import { redirect, type RouteObject, type ShouldRevalidateFunction } from 'react-router'
 import { LoadError, PageLoading } from '../components/RouteStates'
+import { DIRECTORY_PATH } from '../content/studentHome'
 import { loadHackathon, loadHome } from './data'
 import { StudentHome } from './StudentHome'
 
@@ -65,6 +66,8 @@ export const studentRoute: RouteObject = {
       lazy: { Component: async () => (await import('./Inbox')).Inbox },
       ...page,
     },
+    // Where a hackathon's directory was, for links people kept.
+    { path: 'hackathons/:slug/*', loader: ({ params, request }) => redirect(`${DIRECTORY_PATH}/${params.slug}${new URL(request.url).search}`) },
     {
       path: 'directory/:slug?',
       loader: ({ request, params }) => loadHackathon(request, params.slug),

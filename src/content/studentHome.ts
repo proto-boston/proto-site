@@ -237,7 +237,7 @@ export const CARD = {
 } as const
 
 export const HACKATHON = {
-  site: 'Hackathon’s own site',
+  site: 'Website',
   notFound: { title: 'Not on Our List', text: 'This hackathon has ended, or it isn’t on our list yet.', back: 'Back to your home' },
 } as const
 
@@ -275,11 +275,11 @@ export const PLANS = {
 
 export const DIRECTORY = {
   title: 'Directory',
-  /** Under the title: who, where and when. */
-  lede: (when: string, place: string) => `${when}, ${place}`,
-  switch: 'Hackathon',
+  lede: 'See who’s going, and find your team.',
+  switch: 'Hackathons',
   going: 'I’m Going',
   goingYes: 'You’re going ✓',
+  onTeam: 'You’re on a team here. Leave it before you say you’re not going.',
   goingSaving: 'Saving…',
   goingTag: 'Going',
   /** What you can change about being there. */

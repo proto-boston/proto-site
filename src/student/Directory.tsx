@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useLoaderData, useLocation, useNavigationType, useRouteError, useSearchParams } from 'react-router'
+import { Link, useLoaderData, useLocation, useNavigationType, useParams, useRouteError, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HackathonHomeData, Person, Team } from '../../shared/home'
 import { applyFilters, DOMAINS, filterToDrop, matchOf, NO_FILTERS, PACES, SORTS, sortPeople, sponsorOf, yearName, type FilterKey, type Filters, type Match, type Pace, type Sort } from '../../shared/match'
@@ -10,15 +10,16 @@ import { SampleTag } from '../components/SampleTag'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { MODE_LABEL } from '../content/hackathons'
-import { DIRECTORY, FACTS, HACKATHON, HOME_PATH, PACE_COPY, TEAM } from '../content/studentHome'
+import { DIRECTORY, FACTS, HACKATHON, HOME_PATH, PACE_COPY, PLANS, TEAM } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { eventPath } from '../lib/paths'
 import { dateParts, formatDay, formatRange } from '../lib/dates'
-import { useAct, useFreshOnReturn } from './data'
+import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
 import { FilterMenu, PILLS, Ticks, type FilterChoice } from './FilterMenu'
 import { GoButton } from './GoButton'
-import { SearchIcon, SparkIcon } from './icons'
+import { Going } from './Going'
+import { CheckIcon, SearchIcon, SparkIcon } from './icons'
 import { MajorFilter } from './MajorFilter'
 import { Badge, Choices, Confirm, Facts, PaceChoice, PaceMark, Problem, SpotsChoice, TeamMark, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
@@ -224,9 +225,59 @@ function useView() {
   }
 }
 
-/** /home/hackathons/:name: who's going to one hackathon, and who among them fits you. */
+/** Every hackathon still to come, to look at another one's people. Yours have a tick. */
+function Switcher({ data: { hackathon, hackathons } }: { data: HackathonHomeData }) {
+  return (
+    <nav className={styles.which} aria-label={DIRECTORY.switch}>
+      {hackathons.map((one) => (
+        <Link key={one.id} to={hackathonPath(one)} aria-current={one.id === hackathon.id ? 'page' : undefined}>
+          {one.name}
+          {one.going && (
+            <>
+              <CheckIcon />
+              <span className={ui.srOnly}> ({DIRECTORY.goingTag})</span>
+            </>
+          )}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+/** Which one this is, when and where, and whether you'll be there. */
+function Here({ data, act }: { data: HackathonHomeData; act: Act }) {
+  const { hackathon } = data
+  const place = hackathon.mode === 'online' ? MODE_LABEL.online : hackathon.location
+  return (
+    <header className={styles.here}>
+      <div>
+        <h2>
+          {hackathon.name}
+          {hackathon.placeholder && <SampleTag />}
+        </h2>
+        <p className={ui.small}>
+          <Facts items={[formatRange(hackathon.starts, hackathon.ends), place, hackathon.applyBy < hackathon.starts && `${FACTS.apply} ${formatDay(hackathon.applyBy)}`]} />
+          {hackathon.href && (
+            <a className={ui.textLink} href={hackathon.href} target="_blank" rel="noopener noreferrer">
+              {HACKATHON.site} <span aria-hidden="true">↗</span>
+              <span className={ui.srOnly}> (opens in a new tab)</span>
+            </a>
+          )}
+        </p>
+      </div>
+      <Going data={data} act={act} />
+    </header>
+  )
+}
+
+/** /home/directory/:name: who's going to one hackathon, and who among them fits you. Without a name, your next one's. */
 export function Directory() {
   const data = useLoaderData<HackathonHomeData>()
+  // Another hackathon starts over: its own search, and nothing half changed.
+  return <People key={data.hackathon.id} data={data} />
+}
+
+function People({ data }: { data: HackathonHomeData }) {
   const { me, hackathon, entry, team, people } = data
   const { view, change, who, openHref, close } = useView()
   const act = useAct()
@@ -249,35 +300,10 @@ export function Directory() {
     next.set('sort', value)
     change(next)
   }
-  const place = hackathon.mode === 'online' ? MODE_LABEL.online : hackathon.location
-  const apply = hackathon.applyBy < hackathon.starts ? ` ${FACTS.apply} ${formatDay(hackathon.applyBy)}.` : ''
-
   return (
-    <Shell
-      me={me}
-      title={hackathon.name}
-      lede={`${formatRange(hackathon.starts, hackathon.ends)}, ${place}.${apply}`}
-      actions={
-        <>
-          {!entry && (
-            <button
-              type="button"
-              className={ui.primary}
-              disabled={act.busy !== null || me.stage !== 'published'}
-              onClick={() => act.act('go', () => api(`/home/hackathons/${hackathon.id}/entry`, { method: 'PUT', body: { looking: null, visible: true } }))}
-            >
-              {DIRECTORY.going}
-            </button>
-          )}
-          {hackathon.href && (
-            <a className={ui.textLink} href={hackathon.href} target="_blank" rel="noopener noreferrer">
-              {HACKATHON.site} <span aria-hidden="true">↗</span>
-              <span className={ui.srOnly}> (opens in a new tab)</span>
-            </a>
-          )}
-        </>
-      }
-    >
+    <Shell me={me} title={DIRECTORY.title} lede={DIRECTORY.lede}>
+      <Switcher data={data} />
+      <Here data={data} act={act} />
       {!open && <Problem>{act.error}</Problem>}
       {me.stage === 'published' && !entry?.visible && (
         <p className={styles.note}>
@@ -359,11 +385,12 @@ export function Directory() {
 /** A hackathon that's over, unpublished or misspelt; anything else gets the site's own error. */
 export function DirectoryError() {
   const error = useRouteError()
+  const { slug } = useParams()
   if (!(error instanceof ApiError && error.status === 404)) return <LoadError />
   const { title, text, back } = HACKATHON.notFound
   return (
     <div className={ui.page}>
-      <PageIntro intro={{ path: '~/proto/home', title, lede: text }}>
+      <PageIntro intro={{ path: '~/proto/home', title, lede: slug ? text : PLANS.none }}>
         <Link className={ui.primary} to={HOME_PATH}>
           {back}
         </Link>
