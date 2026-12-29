@@ -84,7 +84,6 @@ export const DASHBOARD = {
   /** After a no. */
   cardDown: 'Your card is out of the directory',
   others: 'See other hackathons',
-  notYours: 'The next one you could go to',
   makeCard: 'Make your card',
   roster: 'Your Team',
   you: '(you)',

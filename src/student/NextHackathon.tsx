@@ -216,9 +216,9 @@ export function NextHackathon({ items, asked, me, act }: { items: readonly HomeH
               {hackathon.placeholder && <SampleTag />}
             </h2>
             <p className={ui.small}>
-              <Facts items={[formatRange(hackathon.starts, hackathon.ends), hackathon.location, hackathon.travelCovered && CARD.travelCovered]} />
+              <Facts items={[formatRange(hackathon.starts, hackathon.ends), hackathon.location]} />
             </p>
-            {entry ? <Pace goal={entry.goal} label /> : <p className={ui.small}>{DASHBOARD.notYours}</p>}
+            {entry && <Pace goal={entry.goal} label />}
           </div>
         </header>
         <Route item={item} act={stay} />
