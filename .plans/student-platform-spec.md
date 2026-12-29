@@ -1,0 +1,211 @@
+# Proto student platform, first iteration
+
+This is the specification for the signed-in part of proto.boston, under `/home`. It comes from the
+three low-fidelity wireframes (account setup, profile card and onboarding, home dashboard) and an
+interview on 2026-12-29. It replaces the parts of the current student home that it describes.
+
+**Status words.** *Decided* means the product owner chose it. *Default* means the build picked it
+because nobody had a preference, and it is cheap to change.
+
+## 1. Purpose
+
+A BU student signs in with Google, says who they are, says which hackathons they are going to, and
+finds teammates. The platform then shows them what is coming next. The Proto board uses the same
+platform to reach those students with announcements.
+
+### Words used here
+
+| Word | Meaning |
+| --- | --- |
+| Profile | What a student says about themselves. One per student, the same at every hackathon. |
+| Draft | A saved profile that has never been published. Only its owner sees it. |
+| Published | Other signed-in students can see the profile. |
+| Going | The student ticked a hackathon. This puts their published profile in its directory. |
+| Pace | How competitive the student is: Up for Anything, Mild, Medium or All In. |
+| Portal | The board's own tool at `/admin`. |
+
+## 2. First visit
+
+Setup has three steps, shown as a checked list: **Profile, Hackathons, Social**.
+
+1. A student signs in with Google. With nothing saved, `/home` sends them to setup.
+2. **Profile.** They fill it in, then *Preview Profile*, *Publish Profile* or *Save as Draft*.
+3. **Hackathons.** They tick hackathons, listed by month. Under that they pick a pace, how many
+   teammates they want, and who they are looking for. *None for Now* is allowed.
+4. **Social.** *Join Our Discord* opens the invite and completes the step. *I'm Already In* and
+   *Skip for Now* also let them continue. Nothing checks whether they joined.
+5. They arrive on Home.
+
+### What is locked (decided)
+
+| State | Can look at | Cannot do |
+| --- | --- | --- |
+| Nothing saved | Setup only | Anything else |
+| Draft | Home, Events, Directory, How It Works | Appear in a directory, mark themselves going, send or answer invites |
+| Published | Everything | Nothing is locked |
+
+A draft shows a bar at the top of every page with what is left and a button back to setup. The
+server enforces every row of this table. The pages only explain it.
+
+## 3. The profile
+
+| Part | Field | Rule |
+| --- | --- | --- |
+| About You | Preferred name | Required. Filled in with their Google first name. Others see exactly what is typed. |
+| | Headshot | Required, and must be uploaded. The Google picture does not count. |
+| | Pronouns | Optional |
+| | Year, Major | Required (default: they were required before) |
+| | Introduce yourself | Required, 200 characters |
+| | Break the Ice | Optional: pick a line and finish it |
+| Skills & Interests | Top 3 strongest skills | At least one, 50 characters each, in order |
+| | Interests | 1 to 5, from the existing list of 14 |
+| | What are you hoping to get out of Proto? | Optional, 200 characters |
+| Gallery | Up to 3 projects | Picture and title needed, link optional |
+| Contact | Discord, Instagram, X, GitHub, LinkedIn | All optional |
+
+- **Pictures:** JPEG, PNG or WebP, and HEIC where the browser can read it. The page makes each one
+  smaller before sending it. That also removes where and when it was taken.
+- **Draft:** any field may be empty. Limits still apply.
+- **After publishing:** there is one *Save Changes* button, and changes are live at once. A
+  published profile cannot be saved without its required fields.
+- **Removed:** "Why I'm going" and "My idea", which were asked for each hackathon.
+
+### The card
+
+The card opens over the directory, with a close button. It has two columns, and one on a phone.
+
+- **Left:** name, pace with its face, pronouns, year, major, introduction, the finished icebreaker,
+  numbered skills, interests, what they hope to get out of Proto, who they are looking for.
+- **Right:** headshot, *Send Invite*, "Looking for 2", contact icons, gallery, teammates.
+- Clicking a project opens its picture larger, with its title and *View Project* when it has a link.
+- A small *Report* button is at the foot.
+
+## 4. Pace and matching
+
+- **One pace for everything (decided).** It belongs to the profile, not to a hackathon.
+- Similar paces go together. **Up for Anything fits everyone**, a little below an exact match.
+
+| Pair | Points, out of 45 |
+| --- | --- |
+| Same pace | 45 |
+| Either one is Up for Anything | 36 |
+| One step apart (Mild and Medium, Medium and All In) | 17 |
+| Mild and All In | 0 |
+
+The other 55 points stay as they are: jobs they can do that you cannot (35), and subjects you share
+(20). Students are shown reasons, never the number.
+
+The four faces are drawn for Proto. They are not emoji, so they look the same on every device.
+
+## 5. Navigation
+
+The sidebar is the same on every page. On a phone it opens from *Menu*.
+
+- Home, Events
+- **Platform:** How It Works, Directory, My Profile
+- At the foot: headshot, name, and a sign-out button
+
+This replaces the group of links for each hackathon.
+
+## 6. Home
+
+From the top:
+
+1. **Announcement banner**, when there is one: picture, title, *Read More*, and a close button.
+2. **"Welcome, Name"**, with the mail icon at the right.
+3. **"PennApps is in 52 days."** Days only, then hours on the last day. A small menu switches to
+   another hackathon the student is going to. It opens on the soonest, and is hidden with only one.
+   *Website* opens the hackathon's own site.
+4. **Agenda:** Apply, Decision, Team, Build Night, The Big Day.
+5. **Team Roster**, with "10 people looking for a team" and *Find Teammates*.
+6. **Next 3 Major Events:** picture, name, date, a short text. Major means every hackathon, and
+   every event that is not a weekly build night.
+7. **Later Events:** the next five after those, with All, Hackathons and Events. Build nights
+   can appear here. Each choice shows the next five of that kind.
+
+That is nine in total: one, three and five. Events the student is not going to are included. *See
+all events* opens the Events page.
+
+- **Going to nothing:** the top shows the next hackathon with *I'm Going* in place of the agenda.
+- **No picture:** a drawn cover in Proto's shapes and colours, different for each kind of event. A
+  photo or logo added by the board replaces it.
+
+## 7. Events
+
+`/home/events` lists every upcoming hackathon and event by month, with All, Hackathons and Events.
+A hackathon has *I'm Going*. An event keeps its RSVP. Each one opens as it does on the rest of the
+site: its own page, Luma, or the hackathon's site.
+
+## 8. Directory
+
+One page with a hackathon switcher, open on the student's next hackathon. Each hackathon can be
+marked going or not going here, so this is where plans change. How many teammates they want can be
+changed for one hackathon. Search, filters, ordering and Auto-Suggest stay as they are. The pace
+filter has the four new choices.
+
+Leaving a hackathon withdraws open invites. A student on a team leaves the team first.
+
+## 9. Mail
+
+`/home/inbox` has invites first, then announcements, newest first. The red dot shows while an
+invite is unanswered or an announcement is unread.
+
+## 10. Announcements
+
+- **Who writes:** the board, in the portal. Title and text, with an optional picture, link and end
+  date.
+- **Who receives:** every student with an account, or only those going to one hackathon.
+- **Email:** *Also email it* is off by default. The confirmation says how many people it goes to.
+- **The banner** shows the newest unread one. It goes when the student closes it, opens *Read
+  More*, a newer one is sent, or its end date passes. It is in the mail page from the start.
+
+## 11. Reports and takedown
+
+A student reports a card with a reason and an optional note. The report goes to a list in the
+portal. From there the board can hide one picture, or unpublish the whole profile. The student sees
+that it was taken down and can write to Proto. The person who reported is never shown to them.
+
+## 12. How It Works
+
+One short page: publish a profile, pick hackathons, find teammates, go to build night, compete. It
+ends with links to the existing guides on first hackathons and teams.
+
+## 13. What changes in the code
+
+| Area | Change |
+| --- | --- |
+| `students` | Add pace, teammates wanted, who they want, hopes, Instagram, X, when it was published, which setup steps are done, whether it was taken down |
+| `hackathon_entries` | Remove goal, building, why and wants. Teammates wanted becomes an optional exception to the profile's number |
+| New tables | Projects, announcements, announcements read, reports |
+| Pages | New: setup, Events, How It Works. Rebuilt: Home, Directory's head, card, profile form, sidebar, mail |
+| Portal | New: Announcements, Student Reports |
+
+Deleting an account deletes its projects, pictures, reads and reports about it.
+
+**Build order**, one commit for each: data and API; setup; card and profile; sidebar, Events and How
+It Works; Home; Directory; announcements and mail; reports and takedown.
+
+## 14. Risks
+
+- **Setup is long.** Requiring a headshot will lose some students on the first visit. Drafts and the
+  "what is left" list are the answer. Watch how many drafts are never published.
+- **Pictures are stored in the database.** Each student can store four. At about 300 KB each, 1,000
+  students is about 1.2 GB, and D1 allows 10 GB for one database. Move them to R2 before that matters.
+- **The Discord step is trust only.** The check mark does not prove someone joined.
+- **Merging deploys.** A merge to `main` publishes the site and runs the migrations.
+
+## 15. Not in this version
+
+The page where a team plans its weekend, linking a Discord account, a gallery of everybody's
+projects, a Waitlisted answer, and announcements copied from Discord.
+
+## 16. Done when
+
+1. A new student can go from Google sign-in to Home, and can stop and return at any step.
+2. A draft cannot be found, invited, or used to invite, including by calling the API directly.
+3. Home shows one, three and five without repeating an event.
+4. Changing pace on the profile changes it in every directory.
+5. An announcement to one hackathon reaches only students going to it.
+6. A picture the board hides is gone for everyone at once.
+7. Every page works at 360px wide, by keyboard, and with reduced motion.
+8. Type check, lint, build and all tests pass.
