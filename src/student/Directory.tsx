@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useLoaderData, useLocation, useNavigationType, useParams, useRouteError, useSearchParams } from 'react-router'
+import { Link, useLoaderData, useLocation, useNavigate, useNavigationType, useParams, useRouteError, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HackathonHomeData, Person, Team } from '../../shared/home'
 import { applyFilters, DOMAINS, filterToDrop, matchOf, NO_FILTERS, PACES, SORTS, sortPeople, yearName, type FilterKey, type Filters, type Match, type Pace, type Sort } from '../../shared/match'
@@ -13,11 +13,12 @@ import { MODE_LABEL } from '../content/hackathons'
 import { DIRECTORY, FACTS, HACKATHON, HOME_PATH, PACE_COPY, PLANS, TEAM } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { formatDay, formatRange } from '../lib/dates'
+import { Before } from './Before'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
 import { FilterMenu, PILLS, Ticks, type FilterChoice } from './FilterMenu'
 import { Going } from './Going'
-import { CheckIcon, SearchIcon, SparkIcon } from './icons'
+import { SearchIcon, SparkIcon } from './icons'
 import { MajorFilter } from './MajorFilter'
 import { Badge, Choices, Confirm, Facts, PaceChoice, PaceMark, Problem, SpotsChoice, TeamMark, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
@@ -178,22 +179,25 @@ function useView() {
   }
 }
 
-/** Every hackathon still to come, to look at another one's people. Yours have a tick. */
+/** Every hackathon still to come, to look at another one's people. It says which are yours. */
 function Switcher({ data: { hackathon, hackathons } }: { data: HackathonHomeData }) {
+  const navigate = useNavigate()
   return (
-    <nav className={styles.which} aria-label={DIRECTORY.switch}>
-      {hackathons.map((one) => (
-        <Link key={one.id} to={hackathonPath(one)} aria-current={one.id === hackathon.id ? 'page' : undefined}>
-          {one.name}
-          {one.going && (
-            <>
-              <CheckIcon />
-              <span className={ui.srOnly}> ({DIRECTORY.goingTag})</span>
-            </>
-          )}
-        </Link>
-      ))}
-    </nav>
+    <div className={styles.which}>
+      <span id="which-label">{DIRECTORY.switch}</span>
+      <Select
+        name="which"
+        aria-labelledby="which-label"
+        className={styles.box}
+        listClassName={styles.menu}
+        options={hackathons.map(({ id, name, going }) => ({ value: String(id), label: going ? DIRECTORY.switchGoing(name) : name }))}
+        value={String(hackathon.id)}
+        onChange={(id) => {
+          const one = hackathons.find((item) => String(item.id) === id)
+          if (one && one.id !== hackathon.id) void navigate(hackathonPath(one))
+        }}
+      />
+    </div>
   )
 }
 
@@ -226,8 +230,13 @@ function Here({ data, act }: { data: HackathonHomeData; act: Act }) {
 /** /home/directory/:name: who's going to one hackathon, and who among them fits you. Without a name, your next one's. */
 export function Directory() {
   const data = useLoaderData<HackathonHomeData>()
-  // Another hackathon starts over: its own search, and nothing half changed.
-  return <People key={data.hackathon.id} data={data} />
+  // Another hackathon starts over: its own search, and nothing half changed. The dropdown stays, and keeps the focus.
+  return (
+    <Shell me={data.me} title={DIRECTORY.title} lede={DIRECTORY.lede}>
+      <Switcher data={data} />
+      <People key={data.hackathon.id} data={data} />
+    </Shell>
+  )
 }
 
 function People({ data }: { data: HackathonHomeData }) {
@@ -254,8 +263,7 @@ function People({ data }: { data: HackathonHomeData }) {
     change(next)
   }
   return (
-    <Shell me={me} title={DIRECTORY.title} lede={DIRECTORY.lede}>
-      <Switcher data={data} />
+    <>
       <Here data={data} act={act} />
       {!open && <Problem>{act.error}</Problem>}
       {me.stage === 'published' && !entry?.visible && (
@@ -264,6 +272,7 @@ function People({ data }: { data: HackathonHomeData }) {
         </p>
       )}
       {team && <TeamStrip team={team} me={me.id} act={act} openHref={openHref} />}
+      <Before data={data} act={act} openHref={openHref} />
 
       {people.length === 0 ? (
         <p>{entry ? DIRECTORY.emptyMine : DIRECTORY.empty}</p>
@@ -328,9 +337,8 @@ function People({ data }: { data: HackathonHomeData }) {
         </section>
       )}
 
-
       {open && <PersonDialog key={open.id} person={open} match={open.match} data={data} act={act} onClose={close} />}
-    </Shell>
+    </>
   )
 }
 

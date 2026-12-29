@@ -1362,46 +1362,81 @@ textarea.box:focus-visible {
   padding: 0;
 }
 
-/* Which hackathon it's for, when you're going to more than one. */
+/* Which hackathon this is, to pick another. */
 .which {
   display: flex;
-  gap: 4px 24px;
-  border-bottom: 1px solid var(--rule);
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
 }
 
-.which a {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding-block: 12px;
-  border-bottom: 2px solid transparent;
+.which > span:first-child {
   color: var(--ink-soft);
   font-size: var(--small-size);
   font-weight: 500;
-  text-decoration: none;
 }
 
-.which svg {
-  color: var(--sun);
+/* Wide enough for the longest name with whether you're going. */
+.which > :has([role='combobox']) {
+  width: 252px;
+  max-width: 100%;
 }
 
-@media (hover: hover) {
-  .which a:hover {
-    color: var(--ink);
-  }
+/* Old teammates: a hackathon over each team, then its people in columns that line up. */
+.before {
+  display: grid;
+  gap: 16px;
+  padding-block: 20px;
+  border-block: 1px solid var(--rule);
 }
 
-.which a[aria-current] {
-  border-color: var(--sun);
-  color: var(--ink);
+.before h2 {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: 20px;
+  font-weight: 400;
 }
 
-.which a:focus-visible {
-  outline: 2px solid var(--frost);
-  outline-offset: -2px;
+.before p,
+.before h3 {
+  margin: 0;
+}
+
+.beforeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  min-height: 44px;
+}
+
+.beforeHead p > span {
+  margin-inline-start: 0.5em;
+}
+
+.before ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 8px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.before li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+}
+
+.before h3 {
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 /* The name with their pace level with it at the edge, then who they are. */

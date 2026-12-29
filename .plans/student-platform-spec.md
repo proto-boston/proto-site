@@ -138,12 +138,21 @@ site: its own page, Luma, or the hackathon's site.
 
 ## 8. Directory
 
-One page with a hackathon switcher, open on the student's next hackathon. Each hackathon can be
+One page with a dropdown to pick the hackathon, open on the student's next hackathon. Each hackathon can be
 marked going or not going here, so this is where plans change. How many teammates they want can be
 changed for one hackathon. Search, filters, ordering and Auto-Suggest stay as they are. The pace
 filter has the four new choices.
 
 Leaving a hackathon withdraws open invites. A student on a team leaves the team first.
+
+**Teamed Up Before** lists the people a student was on a team with at hackathons that are over, by
+hackathon, latest first, and each person once.
+
+- Someone who is going can be invited in one click. Someone who is not can be asked to join, and
+  saying yes marks them going.
+- The whole old team can be invited at once while there is room for all of them. The student's own
+  number of teammates for that hackathon goes up to fit.
+- Everyone still has to accept. Unpublished, taken down and hidden cards are not listed.
 
 ## 9. Mail
 

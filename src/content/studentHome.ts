@@ -184,6 +184,8 @@ export const INBOX = {
   accepting: 'Teaming up…',
   decline: 'Not this time',
   see: 'See their card',
+  /** They asked you to one you haven't said you're going to. */
+  joins: 'You’re not going yet. Teaming up says you are.',
 } as const
 
 /** What the board announces: over Home until it's read, and in the inbox. */
@@ -298,12 +300,13 @@ export const PLANS = {
 export const DIRECTORY = {
   title: 'Directory',
   lede: 'See who’s going, and find your team.',
-  switch: 'Hackathons',
+  switch: 'Hackathon',
+  /** One you're going to, in the dropdown. */
+  switchGoing: (name: string) => `${name}, going`,
   going: 'I’m Going',
   goingYes: 'You’re going ✓',
   onTeam: 'You’re on a team here. Leave it before you say you’re not going.',
   goingSaving: 'Saving…',
-  goingTag: 'Going',
   /** What you can change about being there. */
   options: 'Change',
   looking: 'Teammates you want here',
@@ -351,6 +354,20 @@ export const FIT = {
   any: 'One of you is up for anything',
   theyBring: (parts: string) => `They’re into ${parts}, which you aren’t`,
   shared: (interests: string) => `You’re both into ${interests}`,
+} as const
+
+/** People you've been on a team with, over the directory. */
+export const BEFORE = {
+  title: 'Teamed Up Before',
+  all: (count: number) => (count === 2 ? 'Invite Both' : `Invite All ${count}`),
+  invite: 'Invite',
+  ask: 'Ask to Join',
+  busy: 'One moment…',
+  going: 'Going',
+  notGoing: 'Not going yet',
+  teamed: 'On a team',
+  full: 'Not looking',
+  standing: { teammate: 'On your team', sent: 'Invited', received: 'Invited you', declined: 'Not this time' },
 } as const
 
 export const PERSON = {

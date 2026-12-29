@@ -5,7 +5,7 @@ import ui from '../components/ui.module.css'
 import { INBOX, PERSON } from '../content/studentHome'
 import { api } from '../lib/api'
 import type { useAct } from './data'
-import { reasonsFor } from './fit'
+import { blockedBy, reasonsFor } from './fit'
 import { Sheet } from './Gallery'
 import { Count, Problem } from './parts'
 import { ProfileSheet } from './ProfileSheet'
@@ -14,7 +14,7 @@ import styles from './student.module.css'
 
 /** What you can do about this person: ask, answer them, or see why you can't. */
 function Actions({ person, data, act }: { person: Person; data: HackathonHomeData; act: ReturnType<typeof useAct> }) {
-  const { entry, team, hackathon } = data
+  const { entry, hackathon } = data
   const { standing } = person
   const [note, setNote] = useState('')
   const [writing, setWriting] = useState(false)
@@ -36,6 +36,7 @@ function Actions({ person, data, act }: { person: Person; data: HackathonHomeDat
     return (
       <>
         <p className={styles.yours}>{PERSON.received(person.name)}</p>
+        {!entry && <p className={ui.small}>{INBOX.joins}</p>}
         {standing.note && <p className={styles.said}>“{standing.note}”</p>}
         <div className={styles.buttons}>
           <button type="button" className={ui.primary} disabled={off} onClick={() => answer(standing.requestId, 'accept')}>
@@ -48,18 +49,7 @@ function Actions({ person, data, act }: { person: Person; data: HackathonHomeDat
       </>
     )
   }
-  if (data.me.stage !== 'published') return <p className={ui.small}>{PERSON.draft}</p>
-  if (!entry) return <p className={ui.small}>{PERSON.notGoing}</p>
-  const blocked =
-    standing.state === 'declined'
-      ? PERSON.declined
-      : team && person.teamSize > 1
-        ? PERSON.bothTeamed
-        : team && team.members.length >= team.sizeGoal
-          ? PERSON.yourFull
-          : person.room === 0
-            ? PERSON.full
-            : null
+  const blocked = blockedBy(person, data)
   if (blocked) return <p className={ui.small}>{blocked}</p>
   if (!writing) {
     return (

@@ -58,6 +58,7 @@ export function Inbox() {
                     <Facts items={[INBOX.wants(hackathon.name), yearName(from.year), from.major]} />
                   </p>
                   <PaceMark pace={from.pace} label />
+                  {!request.going && <p className={ui.small}>{INBOX.joins}</p>}
                   {request.note && <p className={styles.said}>“{request.note}”</p>}
                 </div>
                 <div className={styles.buttons}>
