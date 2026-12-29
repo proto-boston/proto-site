@@ -8,9 +8,9 @@
   gap: 10px 16px;
   min-width: 0;
   margin: 16px max(var(--edge-in), calc(100% - 1560px + var(--edge-in))) 0 var(--edge-in);
-  padding: 8px 8px 8px 12px;
+  padding: 8px;
   border: 1px solid rgb(var(--iris-rgb) / 0.55);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-media);
   background: var(--navy);
 }
 
@@ -18,8 +18,15 @@
   flex: none;
   width: 72px;
   height: 48px;
+  outline: 1px solid rgb(var(--frost-rgb) / 0.1);
+  outline-offset: -1px;
   border-radius: var(--radius-sm);
   object-fit: cover;
+}
+
+/* Without a picture the title starts where one would have left it room to. */
+.banner p:first-child {
+  padding-inline-start: 8px;
 }
 
 .banner p {

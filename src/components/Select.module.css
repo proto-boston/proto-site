@@ -93,7 +93,8 @@
   gap: 10px;
   min-height: 44px;
   padding: 8px 12px;
-  border-radius: var(--radius-sm);
+  /* The list's corner, less its padding and border, so the two run side by side. */
+  border-radius: calc(var(--radius-media) - 5px);
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;

@@ -143,9 +143,11 @@
 }
 
 /* Pressing toward it turns it the colour of acting, --act (iris; the Founders Circle's is yellow). */
-.primary:not(:disabled):hover {
-  border-color: var(--act, var(--sun));
-  background: var(--act, var(--sun));
+@media (hover: hover) {
+  .primary:not(:disabled):hover {
+    border-color: var(--act, var(--sun));
+    background: var(--act, var(--sun));
+  }
 }
 
 .secondary {
@@ -153,8 +155,22 @@
   background: none;
 }
 
-.secondary:hover {
+@media (hover: hover) {
+  .secondary:hover {
+    background: var(--glass-strong);
+  }
+}
+
+/* Pressed. A frame can have its buttons give a little too, with --press (the student home does). */
+.primary:not(:disabled):active {
+  border-color: var(--act, var(--sun));
+  background: var(--act, var(--sun));
+  scale: var(--press, 1);
+}
+
+.secondary:not(:disabled, [aria-disabled='true']):active {
   background: var(--glass-strong);
+  scale: var(--press, 1);
 }
 
 .primary:disabled,
@@ -198,8 +214,10 @@
   }
 }
 
-.textLink:hover {
-  border-bottom-color: var(--hue, var(--act, var(--sun)));
+@media (hover: hover) {
+  .textLink:hover {
+    border-bottom-color: var(--hue, var(--act, var(--sun)));
+  }
 }
 
 /*
@@ -275,8 +293,10 @@
   text-shadow: var(--on-field-shadow);
 }
 
-.introCrumb:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .introCrumb:hover {
+    color: var(--ink);
+  }
 }
 
 .introTitle {

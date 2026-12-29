@@ -39,10 +39,12 @@ li:has(> * .rowLink:focus-visible) {
   outline-offset: -2px;
 }
 
-li:has(.rowLink):hover .rowLink {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.16em;
+@media (hover: hover) {
+  li:has(.rowLink):hover .rowLink {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
 }
 
 .facts {
@@ -79,6 +81,9 @@ li:has(.rowLink):hover .rowLink {
 .avatar img {
   width: 100%;
   height: 100%;
+  outline: 1px solid rgb(var(--frost-rgb) / 0.1);
+  outline-offset: -1px;
+  border-radius: inherit;
   object-fit: cover;
 }
 
@@ -162,10 +167,12 @@ li:has(.rowLink):hover .rowLink {
   cursor: pointer;
 }
 
-.quiet:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
+@media (hover: hover) {
+  .quiet:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
 }
 
 .quiet:focus-visible {
@@ -278,8 +285,10 @@ textarea.box {
   transition: background-color 99999s;
 }
 
-.box:hover {
-  border-color: var(--frost);
+@media (hover: hover) {
+  .box:hover {
+    border-color: var(--frost);
+  }
 }
 
 .box:is(:focus-visible, [aria-expanded='true']) {
@@ -323,8 +332,10 @@ textarea.box:focus-visible {
   font-size: var(--small-size);
 }
 
-.chip:hover {
-  border-color: var(--frost);
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--frost);
+  }
 }
 
 .chip:has(:checked) {
@@ -364,8 +375,10 @@ textarea.box:focus-visible {
   letter-spacing: 0;
 }
 
-.option:hover > span:nth-of-type(2) {
-  color: var(--ink);
+@media (hover: hover) {
+  .option:hover > span:nth-of-type(2) {
+    color: var(--ink);
+  }
 }
 
 .option:has(:checked) > span:first-of-type {
@@ -553,6 +566,7 @@ textarea.box:focus-visible {
     top: 28px;
     max-height: calc(100dvh - 56px);
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -645,7 +659,7 @@ textarea.box:focus-visible {
   gap: 12px;
   padding: 18px;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-media);
   background: var(--navy);
 }
 
@@ -715,8 +729,21 @@ textarea.box:focus-visible {
   cursor: pointer;
 }
 
-.tool:hover {
-  border-color: var(--frost);
+@media (hover: hover) {
+  .tool:hover {
+    border-color: var(--frost);
+  }
+}
+
+/* An icon beside the word, on either side: a little nearer the edge than words are, and as heavy as they are. */
+.tool:has(> .chevron) {
+  padding-inline-end: 14px;
+}
+
+.tool > svg:not(.chevron) {
+  margin-inline-start: -2px;
+  font-size: 18px;
+  stroke-width: 2.6;
 }
 
 .tool[aria-pressed='true'] {
@@ -781,8 +808,10 @@ textarea.box:focus-visible {
   line-height: 1.3;
 }
 
-.personCard:hover .tile {
-  border-color: var(--hue);
+@media (hover: hover) {
+  .personCard:hover .tile {
+    border-color: var(--hue);
+  }
 }
 
 /* A square picture, or initials on the dark end of the colour their pace has. */
@@ -931,8 +960,10 @@ textarea.box:focus-visible {
   padding: 7px 12px;
 }
 
-.tags li:has(a:hover) {
-  border-color: var(--frost);
+@media (hover: hover) {
+  .tags li:has(a:hover) {
+    border-color: var(--frost);
+  }
 }
 
 /* The filters, in a row over the people; on a phone the row slides. */
@@ -948,6 +979,10 @@ textarea.box:focus-visible {
   flex: none;
   height: 44px;
   padding: 0 14px;
+}
+
+.filterRow .tool:has(> .chevron) {
+  padding-inline-end: 12px;
 }
 
 /* A toggle that's on looks as a menu with something picked does. */
@@ -972,14 +1007,14 @@ textarea.box:focus-visible {
   height: 14px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.2;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .tool:has(+ :popover-open) .chevron,
 .tool[aria-expanded='true'] .chevron {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 
 /* Set as a dropdown's list is (Select.module.css). */
@@ -1124,8 +1159,10 @@ textarea.box:focus-visible {
   color: var(--ink-soft);
 }
 
-.pick:hover svg {
-  color: var(--ink);
+@media (hover: hover) {
+  .pick:hover svg {
+    color: var(--ink);
+  }
 }
 
 .pick:focus-visible {
@@ -1185,6 +1222,37 @@ textarea.box:focus-visible {
 
 .nobody p {
   margin: 0;
+}
+
+/* It comes down from its button as a dropdown's list does. */
+.filterMenu:popover-open {
+  opacity: 1;
+  translate: 0;
+  transition: opacity 140ms ease-out;
+}
+
+@starting-style {
+  .filterMenu:popover-open {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .filterMenu:popover-open {
+    transition:
+      opacity 140ms ease-out,
+      translate 140ms ease-out;
+  }
+
+  .chevron {
+    transition: rotate 160ms ease;
+  }
+
+  @starting-style {
+    .filterMenu:popover-open {
+      translate: 0 -4px;
+    }
+  }
 }
 
 /* ---- Someone's profile: what they say, and beside it their picture and what you can do ---- */
@@ -1298,8 +1366,10 @@ textarea.box:focus-visible {
   font-size: 20px;
 }
 
-.iconLink:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .iconLink:hover {
+    color: var(--ink);
+  }
 }
 
 .iconLink:focus-visible {
@@ -1354,8 +1424,10 @@ textarea.box:focus-visible {
   color: var(--sun);
 }
 
-.which a:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .which a:hover {
+    color: var(--ink);
+  }
 }
 
 .which a[aria-current] {
@@ -1496,6 +1568,26 @@ textarea.box:focus-visible {
   min-height: 100dvh;
 }
 
+/* What's pressed gives a little, unless pressing it opens a menu that's placed by where it stands. */
+@media (prefers-reduced-motion: no-preference) {
+  .shell {
+    --press: 0.96;
+  }
+
+  .shell :is(a, button) {
+    transition: scale 150ms ease-out;
+  }
+
+  :is(.tool:not([popovertarget], [aria-controls]), .pick, .mail):not(:disabled):active {
+    scale: var(--press);
+  }
+}
+
+:is(.tool, .pick, .mail):not(:disabled):active {
+  border-color: var(--frost);
+  background-color: rgb(var(--frost-rgb) / 0.16);
+}
+
 .nav {
   position: sticky;
   top: 0;
@@ -1578,10 +1670,14 @@ textarea.box:focus-visible {
 .navItem svg {
   flex: none;
   font-size: 18px;
+  /* Two pixels, as heavy as the word. */
+  stroke-width: 2.6;
 }
 
-.navItem:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .navItem:hover {
+    color: var(--ink);
+  }
 }
 
 /* You, at its foot, with the way out beside your name. */
@@ -1728,8 +1824,10 @@ textarea.box:focus-visible {
   font-size: 24px;
 }
 
-.mail:hover {
-  border-color: var(--frost);
+@media (hover: hover) {
+  .mail:hover {
+    border-color: var(--frost);
+  }
 }
 
 .mail:focus-visible {
