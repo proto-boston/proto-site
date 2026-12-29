@@ -56,6 +56,19 @@ export const HouseIcon = (props: IconProps) => (
   </Line>
 )
 
+export const CalendarIcon = (props: IconProps) => (
+  <Line {...props}>
+    <path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7" />
+  </Line>
+)
+
+export const HelpIcon = (props: IconProps) => (
+  <Line {...props}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M9.7 9.8c.2-3 4.8-2.9 4.7.1 0 1.9-2.3 1.9-2.4 3.7M12 16.7v.1" />
+  </Line>
+)
+
 export const GridIcon = (props: IconProps) => (
   <Line {...props}>
     <path d="M4 5h9v6H4zM4 15h9v4H4zM17 5h3v14h-3z" />

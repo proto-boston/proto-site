@@ -47,6 +47,19 @@ export const studentRoute: RouteObject = {
       ...page,
     })),
     {
+      path: 'events',
+      loader: ({ request }) => loadHome(request),
+      shouldRevalidate: unlessOnlySearch,
+      lazy: { Component: async () => (await import('./Events')).Events },
+      ...page,
+    },
+    {
+      path: 'how-it-works',
+      loader: ({ request }) => loadHome(request),
+      lazy: { Component: async () => (await import('./HowItWorks')).HowItWorks },
+      ...page,
+    },
+    {
       path: 'inbox',
       loader: ({ request }) => loadHome(request),
       lazy: { Component: async () => (await import('./Inbox')).Inbox },

@@ -4,10 +4,10 @@ import type { Student } from '../../shared/home'
 import { setupLeft } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { BRAND } from '../content/site'
-import { DIRECTORY_PATH, HOME_PATH, PLANS_PATH, PROFILE_PATH, SETUP, SETUP_PATH, SHELL, SOCIAL_PATH } from '../content/studentHome'
+import { DIRECTORY_PATH, EVENTS_PATH, HOME_PATH, HOW_PATH, PLANS_PATH, PROFILE_PATH, SETUP, SETUP_PATH, SHELL, SOCIAL_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
 import { useAct } from './data'
-import { DoorIcon, GridIcon, HouseIcon, MenuIcon, PersonIcon } from './icons'
+import { CalendarIcon, DoorIcon, GridIcon, HelpIcon, HouseIcon, MenuIcon, PersonIcon } from './icons'
 import { NightStreet } from './NightStreet'
 import { Avatar } from './parts'
 import { rememberSignedIn } from './signedIn'
@@ -112,11 +112,17 @@ export function Shell({ me, title, lede, actions, children }: { me: Student; tit
           <Item to={HOME_PATH} icon={<HouseIcon />}>
             {SHELL.home}
           </Item>
+          <Item to={EVENTS_PATH} icon={<CalendarIcon />}>
+            {SHELL.events}
+          </Item>
           <li>
             <p id="places-platform" className={styles.navLabel}>
               {SHELL.platform}
             </p>
             <ul aria-labelledby="places-platform">
+              <Item to={HOW_PATH} icon={<HelpIcon />}>
+                {SHELL.how}
+              </Item>
               <Item to={DIRECTORY_PATH} icon={<GridIcon />}>
                 {SHELL.directory}
               </Item>
