@@ -81,6 +81,20 @@ export const NightIcon = (props: IconProps) => (
   </Line>
 )
 
+/** Two people, for a team. */
+export const TeamIcon = (props: IconProps) => (
+  <Line {...props}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20c0-4 2.700-6 6.500-6s6.500 2 6.500 6zM15.500 4.700a3.500 3.500 0 0 1 0 6.600M18 14.500c2.200.8 3.500 2.700 3.500 5.500h-2" />
+  </Line>
+)
+
+export const MenuIcon = (props: IconProps) => (
+  <Line {...props}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </Line>
+)
+
 export const DoorIcon = (props: IconProps) => (
   <Line {...props}>
     <path d="M13 4H5v16h8M10 12h10M16.5 8.5 20 12l-3.5 3.5" />

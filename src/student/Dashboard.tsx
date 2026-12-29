@@ -1,4 +1,4 @@
-import { Link, useLoaderData } from 'react-router'
+import { Link, useLoaderData, useSearchParams } from 'react-router'
 import type { HomeData, IncomingRequest } from '../../shared/home'
 import ui from '../components/ui.module.css'
 import { DASHBOARD, INBOX, INBOX_PATH, PROFILE_PATH } from '../content/studentHome'
@@ -36,11 +36,12 @@ function Mail({ requests }: { requests: readonly IncomingRequest[] }) {
   )
 }
 
-/** /home: your next hackathon and what's left to do for it, who's going with you, and what's on. */
+/** /home: your next hackathon, or the one ?for names, and what's left to do for it, who's going with you, and what's on. */
 export function Dashboard() {
   const data = useLoaderData<HomeData>()
   const { me, requests, hackathons, events } = data
   const act = useAct()
+  const asked = useSearchParams()[0].get('for')
   useFreshOnReturn()
 
   const items = countdownTo(hackathons)
@@ -50,7 +51,7 @@ export function Dashboard() {
     <Shell
       title={DASHBOARD.title(me.name.split(/\s+/)[0])}
       lede={me.ready ? `${today.weekdayLong}, ${today.monthLong} ${today.day}` : DASHBOARD.start}
-      places={placesHome(data)}
+      places={placesHome(data, asked)}
       actions={
         // Without a profile you have no card, so nobody can have asked.
         me.ready ? (
@@ -63,7 +64,7 @@ export function Dashboard() {
       }
     >
       <Problem>{act.error}</Problem>
-      {items.length > 0 ? <NextHackathon items={items} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}
+      {items.length > 0 ? <NextHackathon items={items} asked={asked} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}
       <NextUp things={next} />
       <MoreToCome things={rest} />
     </Shell>

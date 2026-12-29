@@ -1,12 +1,13 @@
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import type { HomeData, HomeHackathon } from '../../shared/home'
-import type { Application } from '../../shared/match'
+import { teamSpots, type Application } from '../../shared/match'
+import { slugOf } from '../../shared/slug'
 import { CloseIcon } from '../components/icons'
 import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
-import { DASHBOARD, ROUTE, TEAM } from '../content/studentHome'
+import { DASHBOARD, ROUTE, TEAM, YOUR_TEAM } from '../content/studentHome'
 import { api } from '../lib/api'
 import { dateParts, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
@@ -113,11 +114,17 @@ function Route({ item, act }: { item: HomeHackathon; act: Act }) {
 function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
   const { hackathon, entry, team, looking } = item
   const members = team?.members ?? [{ id: me.id, name: me.name, photo: me.showPhoto ? me.avatarUrl : null, brings: me.brings }]
-  const size = team?.sizeGoal ?? (entry?.looking ? entry.looking + 1 : entry ? 1 : hackathon.teamMax)
+  const size = entry ? teamSpots(team && { members: members.length, goal: team.sizeGoal }, entry.looking).goal : hackathon.teamMax
   const places = Math.max(0, size - members.length)
   const directory = hackathonPath(hackathon)
+  const ref = useRef<HTMLElement>(null)
+  const { hash, key } = useLocation()
+  // Your Team in the sidebar comes here, and it lights up, since it may have been in view all along.
+  useEffect(() => {
+    if (hash === `#${YOUR_TEAM}`) ref.current?.focus({ preventScroll: true })
+  }, [hash, key])
   return (
-    <section className={look.roster} aria-labelledby="roster">
+    <section ref={ref} id={YOUR_TEAM} tabIndex={-1} className={look.roster} aria-labelledby="roster">
       <header>
         <h2 id="roster" className={ui.name}>
           {DASHBOARD.roster}
@@ -174,17 +181,18 @@ function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
 
 /**
  * The top of the dashboard: the time to your next hackathon, the way there as stops on a line, and
- * your team beside it. Going to more than one, you pick which.
+ * your team beside it. Going to more than one, you pick which, and the address says so (?for).
  */
-export function NextHackathon({ items, me, act }: { items: readonly HomeHackathon[]; me: HomeData['me']; act: Act }) {
-  const [picked, setPicked] = useState<number | null>(null)
-  const item = items.find(({ hackathon }) => hackathon.id === picked) ?? items[0]
+export function NextHackathon({ items, asked, me, act }: { items: readonly HomeHackathon[]; asked: string | null; me: HomeData['me']; act: Act }) {
+  const setParams = useSearchParams()[1]
+  const item = items.find(({ hackathon }) => slugOf(hackathon.name) === asked) ?? items[0]
+  const pick = (name: string) => setParams({ for: slugOf(name) }, { replace: true, preventScrollReset: true })
   const { hackathon, entry } = item
   // Being turned down moves it to the end of the list; the page stays on it until they look away.
   const stay: Act = {
     ...act,
     act: (name, change) => {
-      setPicked(hackathon.id)
+      if (slugOf(hackathon.name) !== asked) pick(hackathon.name)
       return act.act(name, change)
     },
   }
@@ -193,7 +201,7 @@ export function NextHackathon({ items, me, act }: { items: readonly HomeHackatho
       {items.length > 1 && (
         <div className={`${styles.which} ${look.which}`} role="group" aria-label={DASHBOARD.which}>
           {items.map(({ hackathon: { id, name } }) => (
-            <button key={id} type="button" aria-pressed={id === hackathon.id} onClick={() => setPicked(id)}>
+            <button key={id} type="button" aria-pressed={id === hackathon.id} onClick={() => pick(name)}>
               {name}
             </button>
           ))}

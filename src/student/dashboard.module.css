@@ -101,7 +101,7 @@
 
 .count,
 .today {
-  --digits: clamp(46px, 9.4cqi, 76px);
+  --digits: clamp(min(46px, 15.5cqi), 9.4cqi, 76px);
 }
 
 .count b,
@@ -255,6 +255,11 @@ li[data-state='no'] > .stop {
 .roster {
   grid-template-rows: auto 1fr auto;
   gap: 18px;
+}
+
+.roster:focus {
+  border-color: var(--sun);
+  outline: 0;
 }
 
 .roster > header,

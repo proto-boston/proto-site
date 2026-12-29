@@ -1414,11 +1414,22 @@ textarea.box:focus-visible {
   display: grid;
   align-content: start;
   gap: 28px;
+  /* On a phone it's a popover, so this undoes what browsers give one. */
+  inset: 0 auto auto;
+  width: auto;
   height: 100dvh;
+  margin: 0;
   padding: 28px 14px;
-  overflow-y: auto;
+  overflow: hidden auto;
+  border: 0;
   border-right: 1px solid var(--rule);
   background: var(--navy);
+  color: var(--ink);
+}
+
+/* The way to it on a phone. */
+.strip {
+  display: none;
 }
 
 .nav ul {
@@ -1449,6 +1460,7 @@ textarea.box:focus-visible {
 }
 
 .navLabel {
+  margin: 0;
   padding: 20px 12px 6px;
   overflow: hidden;
   color: var(--ink-soft);
@@ -1461,7 +1473,7 @@ textarea.box:focus-visible {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -1470,6 +1482,7 @@ textarea.box:focus-visible {
   font-size: 15px;
   font-weight: 500;
   text-align: start;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -1480,6 +1493,18 @@ textarea.box:focus-visible {
 
 .navItem:hover {
   color: var(--ink);
+}
+
+/* Who's on the team so far, at the row's end. */
+.navTeam {
+  display: flex;
+  gap: 1px;
+  margin-left: auto;
+  color: var(--sun);
+}
+
+.navTeam svg {
+  font-size: 13px;
 }
 
 .navItem[aria-current='page'] {
@@ -1651,71 +1676,67 @@ textarea.box:focus-visible {
   }
 }
 
-/* Less room: the sidebar keeps its place and shows its icons, each with its name on hover. */
-@media (min-width: 601px) and (max-width: 1000px) {
+@media (max-width: 1000px) {
   .shell {
-    grid-template-columns: 68px minmax(0, 1fr);
+    grid-template-columns: 212px minmax(0, 1fr);
   }
 
   .nav {
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
 
-  .logo,
   .navItem {
-    gap: 0;
-    justify-content: center;
-    padding: 0;
-    font-size: 0;
-  }
-
-  .logo {
-    justify-self: center;
-  }
-
-  .seal {
-    font-size: 19px;
-  }
-
-  .navLabel {
-    height: 1px;
-    margin: 10px 8px;
-    padding: 0;
-    background: var(--rule);
-    font-size: 0;
+    gap: 10px;
   }
 }
 
-/* A phone has no side to spare: the places lie along the top. */
-@media (max-width: 600px) {
+/* No side to spare: the same sidebar, opened from a button. */
+@media (max-width: 760px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
 
-  .nav {
+  .strip {
+    position: sticky;
     z-index: 2;
+    top: 0;
     display: flex;
     align-items: center;
-    gap: 4px;
-    height: auto;
-    padding: 8px 10px;
-    overflow-x: auto;
-    border-right: 0;
+    justify-content: space-between;
+    padding: 8px 4px;
     border-bottom: 1px solid var(--rule);
-    scrollbar-width: none;
+    background: var(--navy);
   }
 
-  .nav ul {
-    display: flex;
+  /* Clear of the strip when a link lands on a part of the page. */
+  .body [id] {
+    scroll-margin-top: 80px;
   }
 
-  .navLabel {
+  .strip .navItem {
+    width: auto;
+    min-height: 44px;
+    color: var(--ink);
+  }
+
+  .nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(300px, 86vw);
+    padding-inline: 14px;
+  }
+
+  .nav:not(:popover-open) {
     display: none;
   }
 
-  .navItem {
-    white-space: nowrap;
+  .nav::backdrop {
+    background: rgb(var(--harbor-rgb) / 0.7);
+  }
+
+  .nav .navItem {
+    min-height: 44px;
   }
 }
 

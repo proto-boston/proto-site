@@ -1,35 +1,54 @@
-// What the sidebar lists. It's the same on every page: the pages of the hackathon you're on, or were
-// last on, then the others you have a card for.
+// What the sidebar lists. It's the same on every page: every hackathon you're going to, each with all
+// of its pages, and one you're only looking around if there is one.
 
-import type { HackathonHomeData, HomeData, HomeEvent } from '../../shared/home.ts'
-import type { Application } from '../../shared/match.ts'
+import type { GoingTo, HackathonHomeData, HomeData, HomeEvent, HomeHackathon } from '../../shared/home.ts'
+import { teamSpots, type Application } from '../../shared/match.ts'
 import { slugOf } from '../../shared/slug.ts'
+import { countdownTo } from './agenda.ts'
 
-interface Place {
+export interface Place {
   id: number
   name: string
+  /** The night to plan it at. */
+  prep: HomeEvent | null
+  /** How full your team is; null without a card there. */
+  team: GoingTo['team'] | null
 }
 
 export interface Places {
-  /** The one whose pages are listed, and the night to plan it at. */
-  open: (Place & { prep: HomeEvent | null }) | null
-  others: Place[]
+  /** The one you're on, or were last on, or else your next. */
+  at: Pick<Place, 'id' | 'name'> | null
+  list: Place[]
 }
 
-/** On a hackathon's own pages, that's the one that's open. */
-export const placesAt = ({ hackathon, prep, mine }: Pick<HackathonHomeData, 'prep' | 'mine'> & { hackathon: Place }): Places => ({
-  open: { id: hackathon.id, name: hackathon.name, prep },
-  others: mine.filter((item) => item.id !== hackathon.id),
+/** Yours, soonest first and any that turned you down last, then `other` if it isn't one of them. */
+function listOf(mine: readonly (Place & { application: Application })[], other: Place | null): Place[] {
+  const list = mine.toSorted((a, b) => Number(a.application === 'rejected') - Number(b.application === 'rejected')).map(({ id, name, prep, team }): Place => ({ id, name, prep, team }))
+  return other && !list.some(({ id }) => id === other.id) ? [...list, other] : list
+}
+
+/** On a hackathon's own pages. */
+export const placesAt = ({ hackathon: { id, name }, prep, mine }: Pick<HackathonHomeData, 'prep' | 'mine'> & { hackathon: Pick<Place, 'id' | 'name'> }): Places => ({
+  at: { id, name },
+  list: listOf(mine, { id, name, prep, team: null }),
 })
 
-/** On the dashboard and your profile it's the last one you were on, or else your next one. */
-export function placesFrom(hackathons: readonly { hackathon: Place; entry: { application?: Application } | null; prep: HomeEvent | null }[], last: string | null): Places {
-  const mine = hackathons.filter((item) => item.entry)
-  const open = hackathons.find((item) => slugOf(item.hackathon.name) === last) ?? mine.find((item) => item.entry?.application !== 'rejected') ?? mine[0]
-  return {
-    open: open ? { id: open.hackathon.id, name: open.hackathon.name, prep: open.prep } : null,
-    others: mine.filter((item) => item !== open).map(({ hackathon }) => ({ id: hackathon.id, name: hackathon.name })),
-  }
+const placeOf = ({ hackathon: { id, name }, prep, entry, team }: HomeHackathon): Place => ({
+  id,
+  name,
+  prep,
+  team: entry && teamSpots(team && { members: team.members.length, goal: team.sizeGoal }, entry.looking),
+})
+
+/** On the dashboard and the rest. `last` is the one you were last on. With none of yours, the next you could go to is listed. */
+export function placesFrom(hackathons: readonly HomeHackathon[], last: string | null): Places {
+  const mine = hackathons.flatMap((item) => (item.entry ? { ...placeOf(item), application: item.entry.application } : []))
+  const seen = hackathons.find(({ hackathon }) => slugOf(hackathon.name) === last)
+  const next = mine.length ? undefined : countdownTo(hackathons)[0]
+  const other = seen ?? next
+  const list = listOf(mine, other ? placeOf(other) : null)
+  const at = seen?.hackathon ?? (mine.length ? list[0] : null)
+  return { at: at && { id: at.id, name: at.name }, list }
 }
 
 const KEY = 'proto:home:hackathon'

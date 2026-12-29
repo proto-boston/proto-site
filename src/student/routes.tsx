@@ -15,7 +15,7 @@ export const signInRoute: RouteObject = {
 
 const page = { HydrateFallback: PageLoading, ErrorBoundary: LoadError }
 
-/** The directory keeps its search, filters and open card in the address; none of them needs new data. */
+/** The directory keeps its search, filters and open card in the address, and the dashboard which hackathon; none of them needs new data. */
 const unlessOnlySearch: ShouldRevalidateFunction = ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
   currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate
 
@@ -26,6 +26,7 @@ export const studentRoute: RouteObject = {
     {
       index: true,
       loader: ({ request }) => loadHome(request),
+      shouldRevalidate: unlessOnlySearch,
       lazy: { Component: async () => (await import('./Dashboard')).Dashboard },
       ...page,
     },

@@ -17,7 +17,7 @@ import {
   type HomeEvent,
   type IncomingRequest,
 } from '../../shared/home'
-import { prepNightFor, type Application, type Goal } from '../../shared/match'
+import { prepNightFor, teamSpots, type Application, type Goal } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
 import { bostonToday } from '../lib/dates'
@@ -247,15 +247,32 @@ app.get('/api/home/hackathons/:slug', async (c) => {
   const hackathons = await upcomingHackathons(c.env.DB)
   const hackathon = hackathons.find((item) => slugOf(item.name) === slug)
   if (!hackathon) throw new ApiError(404, 'That hackathon isn’t on the list.')
-  const [events, entries, team, people] = await Promise.all([
+  const [events, entries, teams, team, people] = await Promise.all([
     upcomingEvents(c.env.DB, me.email),
     c.env.DB.prepare('SELECT * FROM hackathon_entries WHERE student_id = ?').bind(me.id).all<EntryRow & { hackathon_id: number }>(),
+    c.env.DB.prepare(
+      `SELECT m.hackathon_id, t.size_goal AS goal, (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS members
+       FROM team_members m JOIN teams t ON t.id = m.team_id WHERE m.student_id = ?`,
+    )
+      .bind(me.id)
+      .all<{ hackathon_id: number; goal: number; members: number }>(),
     teamFor(c.env.DB, hackathon.id, me.id),
     directory(c.env.DB, hackathon.id, me.id),
   ])
   const entryAt = (id: number) => entries.results.find((row) => row.hackathon_id === id)
   const entry = entryAt(hackathon.id)
-  const mine = hackathons.filter((item) => entryAt(item.id)).map(({ id, name }) => ({ id, name }))
+  const mine = hackathons.flatMap((item) => {
+    const card = entryAt(item.id)
+    if (!card) return []
+    const on = teams.results.find((row) => row.hackathon_id === item.id)
+    return {
+      id: item.id,
+      name: item.name,
+      application: card.application,
+      prep: prepNightFor(item, events),
+      team: teamSpots(on ? { members: on.members, goal: on.goal } : null, card.looking),
+    }
+  })
   const data: HackathonHomeData = { me, hackathon, prep: prepNightFor(hackathon, events), mine, entry: entry ? toEntry(entry) : null, team, people }
   return c.json(data)
 })

@@ -13,12 +13,16 @@ export const SIGN_IN_PATH = '/home/sign-in'
 export const HOME_LINK = { signedOut: 'Sign in', signedIn: 'Your home' } as const
 
 /** The places down the side of every signed-in page. */
+/** Where Your Team is on the dashboard. */
+export const YOUR_TEAM = 'your-team'
+
 export const SHELL = {
   label: 'Your home',
   home: 'Home',
   directory: 'Directory',
+  team: 'Your Team',
   plan: 'Planning Night',
-  others: 'Your Other Hackathons',
+  menu: 'Menu',
   you: 'You',
   profile: 'Your Profile',
   signOut: 'Sign Out',

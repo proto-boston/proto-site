@@ -208,13 +208,22 @@ export interface HomeData {
   events: HomeEvent[]
 }
 
+/** A hackathon they have a card for, as the sidebar lists it on every page. */
+export interface GoingTo {
+  id: number
+  name: string
+  application: Application
+  prep: HomeEvent | null
+  team: { members: number; goal: number }
+}
+
 /** GET /api/home/hackathons/:slug */
 export interface HackathonHomeData {
   me: Student
   hackathon: Hackathon
   prep: HomeEvent | null
   /** The hackathons they have a card for, soonest first, for the sidebar. */
-  mine: Pick<Hackathon, 'id' | 'name'>[]
+  mine: GoingTo[]
   entry: Entry | null
   team: Team | null
   /** Everyone in the directory but you. */

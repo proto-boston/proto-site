@@ -85,7 +85,7 @@ export function Profile() {
   const [params] = useSearchParams()
   const asked = params.get('for')
   const places = placesHome(data, asked)
-  const item = data.hackathons.find(({ hackathon }) => hackathon.id === places.open?.id) ?? null
+  const item = data.hackathons.find(({ hackathon }) => hackathon.id === places.at?.id) ?? null
   if (data.me.ready && !params.has('edit')) return <YourCard data={data} item={item} places={places} />
   const forIt = item && (item.entry || slugOf(item.hackathon.name) === asked) ? item : null
   return <ProfileForm key={forIt?.hackathon.id} data={data} item={forIt} places={places} />
