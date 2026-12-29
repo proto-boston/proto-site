@@ -1,6 +1,7 @@
 // What the dashboard shows and in what order: the hackathon it counts down to, the steps to being
 // ready for it, the next three things on, and the rest.
 
+import type { Announcement } from '../../shared/announcements.ts'
 import type { HomeEvent, HomeHackathon } from '../../shared/home.ts'
 import { standingOf } from '../lib/nextHackathons.ts'
 
@@ -35,6 +36,12 @@ export function timeLeft(starts: string, now: number): { unit: 'days' | 'hours';
   const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86_400_000)
   if (days === 1) return { unit: 'hours', count: Math.max(1, Math.ceil((new Date(year, month - 1, day).getTime() - now) / 3_600_000)) }
   return days > 1 ? { unit: 'days', count: days } : days === 0 ? 'today' : 'now'
+}
+
+/** The announcement to put over the page: only ever the newest, until it's read or its last day is over. */
+export function bannerOf(news: readonly Announcement[], today: string): Announcement | null {
+  const [newest] = news
+  return newest && !newest.read && (!newest.ends || newest.ends >= today) ? newest : null
 }
 
 /** Everything coming up, in date order. */

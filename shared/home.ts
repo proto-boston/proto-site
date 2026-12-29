@@ -2,6 +2,7 @@
 // /home read it with types only, so zod stays out of the public bundle.
 
 import { z } from 'zod'
+import type { Announcement } from './announcements.ts'
 import type { Hackathon, ProtoEvent } from './api.ts'
 import { YEARS } from './constants.ts'
 import { MAJORS } from './majors.ts'
@@ -250,6 +251,8 @@ export interface IncomingRequest {
 /** GET /api/home */
 export interface HomeData {
   me: Student
+  /** What the board has told them, newest first. */
+  announcements: Announcement[]
   requests: IncomingRequest[]
   hackathons: HomeHackathon[]
   events: HomeEvent[]

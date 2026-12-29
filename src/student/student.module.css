@@ -1630,8 +1630,13 @@ textarea.box:focus-visible {
 }
 
 /* The page. Only its head has the picture behind it; the rest stands on plain harbor. */
+.page,
 .body {
   --edge-in: clamp(16px, 3.4vw, 56px);
+  min-width: 0;
+}
+
+.body {
   position: relative;
   isolation: isolate;
   display: grid;
@@ -1775,7 +1780,20 @@ textarea.box:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.invite h2 {
+.mailPart {
+  display: grid;
+  gap: 18px;
+}
+
+.mailPart > h2 {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: var(--name-size);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.invite h3 {
   margin: 0;
   font-family: var(--font-ui);
   font-size: var(--lede-size);

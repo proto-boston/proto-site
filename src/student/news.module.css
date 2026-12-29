@@ -1,0 +1,100 @@
+/* Announcements (News.tsx): the banner over Home, and each one in the inbox. */
+
+/* Over the page's name and its street, as wide as what's under them. */
+.banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  min-width: 0;
+  margin: 16px max(var(--edge-in), calc(100% - 1560px + var(--edge-in))) 0 var(--edge-in);
+  padding: 8px 8px 8px 12px;
+  border: 1px solid rgb(var(--iris-rgb) / 0.55);
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+}
+
+.banner img {
+  flex: none;
+  width: 72px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.banner p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.banner > a,
+.banner > button {
+  flex: none;
+}
+
+@media (max-width: 600px) {
+  .banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .banner p:first-child {
+    grid-column: 1 / 3;
+  }
+
+  .banner > a {
+    grid-row: 2;
+    grid-column: 1 / 3;
+    justify-self: start;
+  }
+
+  .banner > button {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px clamp(16px, 3vw, 40px);
+  scroll-margin-top: 96px;
+}
+
+.item > div {
+  display: grid;
+  flex: 1 1 320px;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.item > img {
+  width: min(100%, 264px);
+  aspect-ratio: 8 / 5;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.item :is(h3, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.item h3 {
+  font-family: var(--font-ui);
+  font-size: var(--lede-size);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.new {
+  margin-inline-start: 10px;
+  color: var(--sun);
+  font-size: var(--small-size);
+}

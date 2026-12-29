@@ -2,8 +2,9 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { Announcement } from '../../shared/announcements.ts'
 import type { HomeEvent, HomeHackathon } from '../../shared/home.ts'
-import { agenda, calendar, countdownTo, routeTo, timeLeft, type Thing } from './agenda.ts'
+import { agenda, bannerOf, calendar, countdownTo, routeTo, timeLeft, type Thing } from './agenda.ts'
 
 const day = (days: number) => {
   const now = new Date()
@@ -65,4 +66,15 @@ test('one that turned you down ends there, and the page moves on to the next', (
   assert.deepEqual(countdownTo(list).map((item) => item.hackathon.name), ['Mine', 'No'])
   assert.deepEqual(countdownTo(list.slice(0, 2)).map((item) => item.hackathon.name), ['Open', 'No'])
   assert.deepEqual(names(agenda(calendar(list, []), list[2]).major), ['Open'])
+})
+
+test('the banner is only ever the newest announcement, until it’s read or over', () => {
+  const news = (id: number, over = {}) => ({ id, read: false, ends: '', ...over }) as Announcement
+  const banner = (...list: Announcement[]) => bannerOf(list, '2027-01-10')?.id ?? null
+  assert.equal(banner(), null)
+  assert.equal(banner(news(2), news(1)), 2)
+  // An older one that was never read doesn't come back.
+  assert.equal(banner(news(2, { read: true }), news(1)), null)
+  assert.equal(banner(news(2, { ends: '2027-01-10' })), 2)
+  assert.equal(banner(news(2, { ends: '2027-01-09' })), null)
 })

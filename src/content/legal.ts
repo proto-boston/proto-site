@@ -112,7 +112,7 @@ export const PRIVACY: LegalDoc = {
             'Fund interest sign-ups tell us how much demand there is, which we show sponsors as totals, and let us email you when the fund opens or changes.',
             'Applications for a role or a board seat are read by the students who run Proto, to decide who takes it on and to write to you about it.',
             'RSVPs let us plan food and space, and email you about that event (a room change, a reminder).',
-            'Your profile and the hackathons you pick run the teammate directory: showing you to other students, putting likely matches first, carrying asks and showing your team how to reach each other.',
+            'Your profile and the hackathons you pick run the teammate directory: showing you to other students, putting likely matches first, carrying asks and showing your team how to reach each other. We also use your account to show you our announcements, to note which ones you’ve read, and to email you some of them. Each of those emails has a link that stops them.',
             'Request details keep the site running and safe: rate limiting, spotting abuse and fixing errors.',
           ],
         },
@@ -161,7 +161,7 @@ export const PRIVACY: LegalDoc = {
             ],
             [
               { strong: 'How we use it.' },
-              ' To confirm who you are and check that you’re allowed in: a bu.edu account or our list of admins for the student home, the list of admins for the portal. In the student home, your first name starts your profile off, and you can change it. We don’t use or keep your Google picture there. Your email address is where we send team emails and what your teammates see. In the portal, we show your name and picture and record which admin made a change or sent an email. Nothing else: not for advertising, not for profiling, and not to train any AI or machine-learning model.',
+              ' To confirm who you are and check that you’re allowed in: a bu.edu account or our list of admins for the student home, the list of admins for the portal. In the student home, your first name starts your profile off, and you can change it. We don’t use or keep your Google picture there. Your email address is where we send team emails and announcements, and what your teammates see. In the portal, we show your name and picture and record which admin made a change or sent an email. Nothing else: not for advertising, not for profiling, and not to train any AI or machine-learning model.',
             ],
             [
               { strong: 'Sharing.' },
@@ -207,7 +207,7 @@ export const PRIVACY: LegalDoc = {
       id: 'keep',
       title: 'How long we keep it',
       body: [
-        'Member, fund interest, application and RSVP records stay until you ask us to delete them, or until we clear out old records ourselves. Unsubscribing stops the emails but keeps your record so we know not to email you. Your student profile, pictures, hackathons, asks and teams stay until you delete your account, or until we clear out old records ourselves; a hackathon ending doesn’t delete them. Student sign-ins end after 30 days and admin sign-ins after 14. Cloudflare’s request logs are kept only for a short time.',
+        'Member, fund interest, application and RSVP records stay until you ask us to delete them, or until we clear out old records ourselves. Unsubscribing stops the emails but keeps your record so we know not to email you. Your student profile, pictures, hackathons, asks, teams and which announcements you’ve read stay until you delete your account, or until we clear out old records ourselves; a hackathon ending doesn’t delete them. Student sign-ins end after 30 days and admin sign-ins after 14. Cloudflare’s request logs are kept only for a short time.',
       ],
     },
     {

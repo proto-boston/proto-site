@@ -107,3 +107,14 @@ WHERE name = 'MakeMIT' AND sponsors = '[]';
 INSERT INTO events (kind, title, date, time, place, text, placeholder)
 SELECT 'Prep night', 'MakeMIT prep night', '2027-02-18', '6:00–8:00 PM', 'Spark!, 665 Commonwealth Ave', 'Who’s sponsoring, what wins, and a table for anyone still looking for a team.', 1
 WHERE NOT EXISTS (SELECT 1 FROM events WHERE title = 'MakeMIT prep night');
+
+-- News from the board: one for everyone, read by nobody yet, and one only for people going to MakeMIT.
+DELETE FROM announcements;
+INSERT INTO announcements (title, body, link, hackathon_id, created_by)
+SELECT 'MakeMIT’s hardware list is out', 'Sample announcement.
+
+Look through it before the prep night, so your team knows what it can borrow.', '/hackathons', id, 'sample' FROM hackathons WHERE name = 'MakeMIT';
+INSERT INTO announcements (title, body, picture, link, created_by) VALUES
+  ('Pick your spring hackathons', 'Sample announcement.
+
+Applications for the spring ones close soon. Say which ones you’re going to in the directory, and find a team while there’s still room.', '/wins/pixx-ar.jpg', '/home/directory', 'sample');

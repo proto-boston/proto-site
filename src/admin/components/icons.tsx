@@ -156,6 +156,14 @@ export function CoinIcon(props: IconProps) {
   )
 }
 
+export function MegaphoneIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 10v4h3.5L17 18.5v-13L7.5 10zM8 14.5l1 5h2.5l-1-4M20 10v4" />
+    </Svg>
+  )
+}
+
 export function MailIcon(props: IconProps) {
   return (
     <Svg {...props}>

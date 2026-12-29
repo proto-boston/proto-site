@@ -159,8 +159,18 @@ export const ROUTE = {
 /** Invites from others, on a page of their own behind the mail icon on the dashboard. */
 export const INBOX = {
   title: 'Inbox',
-  open: (count: number, last?: string) => (count === 0 ? 'Inbox, nothing new' : `Inbox, ${count} ${count === 1 ? 'invite' : 'invites'} waiting${last ? `, the latest from ${last}` : ''}`),
-  waiting: (count: number) => (count === 1 ? 'Someone wants to team up with you.' : `${count} people want to team up with you.`),
+  lede: 'Invites from other students, and news from Proto.',
+  /** What a screen reader says for the icon. */
+  open: (invites: number, unread: number, last?: string) =>
+    [
+      'Inbox',
+      invites > 0 && `${invites} ${invites === 1 ? 'invite' : 'invites'} waiting${last ? `, the latest from ${last}` : ''}`,
+      unread > 0 && `${unread} unread ${unread === 1 ? 'announcement' : 'announcements'}`,
+      !invites && !unread && 'nothing new',
+    ]
+      .filter(Boolean)
+      .join(', '),
+  invites: 'Invites',
   /** Beside the icon while an invite waits. */
   asks: (name: string) => `${name} wants to team up`,
   about: (hackathon: string, more: number) => (more > 0 ? `for ${hackathon}, and ${more} more` : `for ${hackathon}`),
@@ -172,6 +182,19 @@ export const INBOX = {
   accepting: 'Teaming up…',
   decline: 'Not this time',
   see: 'See their card',
+} as const
+
+/** What the board announces: over Home until it's read, and in the inbox. */
+export const NEWS = {
+  title: 'Announcements',
+  none: 'Nothing announced yet.',
+  /** The banner, for a screen reader. */
+  label: 'Announcement',
+  more: 'Read More',
+  close: 'Close',
+  fresh: 'New',
+  about: (hackathon: string) => `For ${hackathon}`,
+  open: 'Open Link',
 } as const
 
 /** What a screen reader says for a field's count. */

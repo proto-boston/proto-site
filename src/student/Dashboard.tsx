@@ -4,21 +4,22 @@ import { slugOf } from '../../shared/slug'
 import ui from '../components/ui.module.css'
 import { DASHBOARD, INBOX, INBOX_PATH } from '../content/studentHome'
 import { dateParts, isoToday } from '../lib/dates'
-import { agenda, calendar, countdownTo } from './agenda'
+import { agenda, bannerOf, calendar, countdownTo } from './agenda'
 import look from './dashboard.module.css'
 import { useAct, useFreshOnReturn } from './data'
 import { MailIcon } from './icons'
+import { Banner } from './News'
 import { NextHackathon } from './NextHackathon'
 import { Avatar, Problem } from './parts'
 import { Shell } from './Shell'
 import styles from './student.module.css'
 import { LaterEvents, MajorEvents } from './WhatsOn'
 
-/** The way to the inbox. When someone's waiting it opens out to say who asked last. */
-function Mail({ requests }: { requests: readonly IncomingRequest[] }) {
+/** The way to the inbox, with a dot while anything in it is new. When someone's waiting it opens out to say who asked last. */
+function Mail({ requests, unread }: { requests: readonly IncomingRequest[]; unread: number }) {
   const last = requests.at(-1)
   return (
-    <Link className={`${styles.mail} ${last ? look.news : ''}`} to={INBOX_PATH} title={INBOX.title} aria-label={INBOX.open(requests.length, last?.from.name)}>
+    <Link className={`${styles.mail} ${last ? look.news : ''}`} to={INBOX_PATH} title={INBOX.title} aria-label={INBOX.open(requests.length, unread, last?.from.name)}>
       {last && (
         <span className={look.newsText}>
           <Avatar name={last.from.name} photo={last.from.photo} />
@@ -30,7 +31,7 @@ function Mail({ requests }: { requests: readonly IncomingRequest[] }) {
       )}
       <span className={look.icon}>
         <MailIcon />
-        {last && <span className={styles.dot} />}
+        {(last || unread > 0) && <span className={styles.dot} />}
       </span>
     </Link>
   )
@@ -38,7 +39,7 @@ function Mail({ requests }: { requests: readonly IncomingRequest[] }) {
 
 /** /home: your next hackathon, or the one ?for names, with your agenda and your team; then the next three major events, and what's after. */
 export function Dashboard() {
-  const { me, requests, hackathons, events } = useLoaderData<HomeData>()
+  const { me, announcements, requests, hackathons, events } = useLoaderData<HomeData>()
   const act = useAct()
   const asked = useSearchParams()[0].get('for')
   useFreshOnReturn()
@@ -47,8 +48,9 @@ export function Dashboard() {
   const top = items.find(({ hackathon }) => slugOf(hackathon.name) === asked) ?? items[0]
   const { major, later } = agenda(calendar(hackathons, events), top)
   const today = dateParts(isoToday())
+  const news = bannerOf(announcements, isoToday())
   return (
-    <Shell me={me} title={DASHBOARD.title(me.name.split(/\s+/)[0])} lede={`${today.weekdayLong}, ${today.monthLong} ${today.day}`} actions={<Mail requests={requests} />}>
+    <Shell me={me} title={DASHBOARD.title(me.name.split(/\s+/)[0])} lede={`${today.weekdayLong}, ${today.monthLong} ${today.day}`} actions={<Mail requests={requests} unread={announcements.filter((item) => !item.read).length} />} banner={news && <Banner key={news.id} news={news} />}>
       <Problem>{act.error}</Problem>
       {top ? <NextHackathon items={items} item={top} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}
       <MajorEvents things={major} />

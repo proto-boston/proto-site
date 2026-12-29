@@ -3,14 +3,15 @@ import { Link, useLoaderData } from 'react-router'
 import type { HomeData, IncomingRequest } from '../../shared/home'
 import { yearName } from '../../shared/match'
 import ui from '../components/ui.module.css'
-import { INBOX } from '../content/studentHome'
+import { INBOX, NEWS } from '../content/studentHome'
 import { api } from '../lib/api'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
+import { NewsList } from './News'
 import { Avatar, Facts, PaceMark, Problem } from './parts'
 import { Shell } from './Shell'
 import styles from './student.module.css'
 
-/** /home/inbox: the invites other people have sent you, to accept or pass on. */
+/** /home/inbox: the invites other people have sent you, to accept or pass on, then what Proto has announced. */
 export function Inbox() {
   const data = useLoaderData<HomeData>()
   const act = useAct()
@@ -35,22 +36,24 @@ export function Inbox() {
   }
 
   return (
-    <Shell me={data.me} title={INBOX.title} lede={requests.length ? INBOX.waiting(requests.length) : INBOX.none}>
+    <Shell me={data.me} title={INBOX.title} lede={INBOX.lede}>
       <Problem>{act.error}</Problem>
       {said && (
         <p ref={note} className={styles.note} tabIndex={-1}>
           {said}
         </p>
       )}
-      {requests.length > 0 && (
-        <ul className={ui.rows} role="list">
+      <section className={styles.mailPart} aria-labelledby="invites">
+        <h2 id="invites">{INBOX.invites}</h2>
+        {!requests.length && <p className={styles.note}>{INBOX.none}</p>}
+        <ul className={ui.rows} role="list" hidden={!requests.length}>
           {requests.map((request) => {
             const { from, hackathon } = request
             return (
               <li key={request.id} className={styles.invite}>
                 <Avatar name={from.name} photo={from.photo} />
                 <div className={styles.personText}>
-                  <h2>{from.name}</h2>
+                  <h3>{from.name}</h3>
                   <p className={ui.small}>
                     <Facts items={[INBOX.wants(hackathon.name), yearName(from.year), from.major]} />
                   </p>
@@ -74,7 +77,11 @@ export function Inbox() {
             )
           })}
         </ul>
-      )}
+      </section>
+      <section className={styles.mailPart} aria-labelledby="news">
+        <h2 id="news">{NEWS.title}</h2>
+        {data.announcements.length ? <NewsList items={data.announcements} /> : <p className={styles.note}>{NEWS.none}</p>}
+      </section>
     </Shell>
   )
 }

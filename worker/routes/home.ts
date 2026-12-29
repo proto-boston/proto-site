@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono'
+import { readInput } from '../../shared/announcements'
 import { RESOURCE_SPECS, type Hackathon, type ProtoEvent } from '../../shared/api'
 import {
   applicationInput,
@@ -24,6 +25,7 @@ import {
 } from '../../shared/home'
 import { prepNightFor, type Application, type Pace } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
+import { mailOf, markRead } from '../lib/announcements'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
 import { bostonToday } from '../lib/dates'
 import { ApiError, bodyFields, idParam, issuesOf, parseInput, readBody } from '../lib/http'
@@ -109,7 +111,8 @@ async function openHackathon(c: Context<AppEnv>, id: number): Promise<{ id: numb
 app.get('/api/home', async (c) => {
   const { DB } = c.env
   const me = c.var.student
-  const [hackathons, events, counts, entries, teams, requests] = await Promise.all([
+  const [announcements, hackathons, events, counts, entries, teams, requests] = await Promise.all([
+    mailOf(DB, me.id, bostonToday()),
     upcomingHackathons(DB),
     upcomingEvents(DB, me.email),
     DB.prepare(
@@ -142,6 +145,7 @@ app.get('/api/home', async (c) => {
 
   const data: HomeData = {
     me,
+    announcements,
     events,
     requests: requests.results.map(
       (row): IncomingRequest => ({
@@ -173,6 +177,13 @@ app.get('/api/home', async (c) => {
     }),
   }
   return c.json(data)
+})
+
+/** They've closed the banner, or had these open in their mail. */
+app.post('/api/home/announcements/read', async (c) => {
+  const { ids } = await readBody(c, readInput)
+  await markRead(c.env.DB, c.var.student.id, ids)
+  return c.body(null, 204)
 })
 
 // ---- You -----------------------------------------------------------------------------------------

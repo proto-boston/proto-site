@@ -89,7 +89,7 @@ export const Head = ({ title, lede, actions }: { title: string; lede?: ReactNode
  * and the page. No top bar, so the sidebar carries the way back to the site too. On a narrow screen
  * the same sidebar opens from a button.
  */
-export function Shell({ me, title, lede, actions, children }: { me: Student; title: string; lede?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+export function Shell({ me, title, lede, actions, banner, children }: { me: Student; title: string; lede?: ReactNode; actions?: ReactNode; /** Goes over the page's name. */ banner?: ReactNode; children: ReactNode }) {
   const sidebar = useRef<HTMLElement>(null)
   // Some of its links stay on the same page, where nothing else would close it.
   const { key } = useLocation()
@@ -134,10 +134,13 @@ export function Shell({ me, title, lede, actions, children }: { me: Student; tit
         </ul>
         <Account me={me} />
       </nav>
-      <main className={styles.body}>
-        <Head title={title} lede={lede} actions={actions} />
-        <SetupLeft me={me} />
-        {children}
+      <main className={styles.page}>
+        {banner}
+        <div className={styles.body}>
+          <Head title={title} lede={lede} actions={actions} />
+          <SetupLeft me={me} />
+          {children}
+        </div>
       </main>
     </div>
   )

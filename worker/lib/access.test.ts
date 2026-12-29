@@ -114,6 +114,8 @@ test('every other existing write has its gate', () => {
 test('a trailing slash changes nothing', () => {
   assert.equal(gateFor('PATCH', '/api/admin/fund/3/'), 'fund')
   assert.equal(gateFor('POST', '/api/admin/email/send//'), 'community')
+  assert.equal(gateFor('POST', '/api/admin/announcements'), 'community')
+  assert.equal(gateFor('DELETE', '/api/admin/announcements/4'), 'community')
 })
 
 test('the CRM routes are left to gate themselves', () => {

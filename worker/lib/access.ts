@@ -49,6 +49,8 @@ const WRITE_GATES: readonly [RegExp, Gate | ((match: RegExpExecArray) => Gate)][
   // nothing to anyone but one address, which the Inbox lets anyone do already.
   [/^\/api\/admin\/email\/send$/, 'community'],
   [/^\/api\/admin\/email\/.+$/, 'shared'],
+  // Announcements go to every student with a home, by email too when that's ticked.
+  [/^\/api\/admin\/announcements(?:\/[^/]+)?$/, 'community'],
   [/^\/api\/admin\/hackathon-imports\/.+$/, 'community'],
   [/^\/api\/admin\/event-import\/import$/, 'community'],
   [/^\/api\/admin\/devpost\/import$/, 'scouting'],
