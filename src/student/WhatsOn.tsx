@@ -41,7 +41,7 @@ export function MajorEvents({ things }: { things: readonly Thing[] }) {
             const { month, day } = dateParts(thing.date)
             return (
               <li key={it.key} data-hue={it.hue}>
-                <Cover kind={it.kind} name={it.name} photo={it.photo} logo={it.logo} />
+                <Cover kind={it.kind} of={it.of} photo={it.photo} logo={it.logo} />
                 <div className={look.told}>
                   <p className={look.date}>
                     {month}
@@ -95,7 +95,7 @@ export function LaterEvents({ things }: { things: readonly Thing[] }): ReactNode
             const it = said(thing)
             return (
               <li key={it.key} data-hue={it.hue}>
-                <Cover kind={it.kind} name={it.name} photo={it.photo} logo={it.logo} />
+                <Cover kind={it.kind} of={it.of} photo={it.photo} logo={it.logo} />
                 <Name of={it} />
                 <p className={ui.small}>{it.dates}</p>
               </li>

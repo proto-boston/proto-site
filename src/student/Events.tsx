@@ -35,7 +35,7 @@ function Row({ thing }: { thing: Thing }) {
         {weekday}
         <b>{day}</b>
       </p>
-      <Cover kind={it.kind} name={it.name} photo={it.photo} logo={it.logo} />
+      <Cover kind={it.kind} of={it.of} photo={it.photo} logo={it.logo} />
       <div>
         <Name of={it} />
         <p className={ui.small}>

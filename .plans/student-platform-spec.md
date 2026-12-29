@@ -127,7 +127,7 @@ That is nine in total: one, three and five. Events the student is not going to a
 all events* opens the Events page.
 
 - **Going to nothing:** the top shows the next hackathon with *I'm Going* in place of the agenda.
-- **No picture:** a drawn cover in Proto's shapes and colours, different for each kind of event. A
+- **No picture:** a pixel night scene in the style of the page background, different for each kind of event. A
   photo or logo added by the board replaces it.
 
 ## 7. Events

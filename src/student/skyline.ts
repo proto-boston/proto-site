@@ -29,10 +29,10 @@ const threshold = (x: number, y: number) => {
   return (value + 0.5) / 64
 }
 const DITHER = Float32Array.from({ length: 64 }, (_, at) => threshold(at % 8, at >> 3))
-const dither = (x: number, y: number) => DITHER[(y % 8) * 8 + (x % 8)]
+export const dither = (x: number, y: number) => DITHER[(y % 8) * 8 + (x % 8)]
 
 /** The same street every time. */
-function seeded(seed: number) {
+export function seeded(seed: number) {
   let state = seed
   return () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0

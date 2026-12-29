@@ -1,4 +1,4 @@
-/* The picture for something on the calendar (Cover.tsx), in the colour of what it is (data-hue). */
+/* The picture for something on the calendar (Cover.tsx). */
 
 .cover {
   position: relative;
@@ -6,10 +6,10 @@
   overflow: hidden;
   border: 1px solid var(--slab-edge);
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--hue) 20%, var(--harbor));
+  background: var(--harbor);
 }
 
-.cover > svg,
+.cover > canvas,
 .cover > img {
   position: absolute;
   inset: 0;
@@ -18,63 +18,13 @@
   object-fit: cover;
 }
 
+.cover > canvas {
+  image-rendering: pixelated;
+}
+
 .cover > .logo {
   inset: 22%;
   width: 56%;
   height: 56%;
   object-fit: contain;
-}
-
-.hue {
-  fill: var(--hue);
-}
-
-.mid {
-  fill: color-mix(in srgb, var(--hue) 52%, var(--harbor));
-}
-
-.ground {
-  fill: var(--harbor);
-}
-
-.sun {
-  fill: var(--sun);
-}
-
-.pale {
-  fill: var(--paper);
-}
-
-.glow {
-  fill: var(--sun);
-  opacity: 0.16;
-}
-
-.line,
-.log,
-.code,
-.shout,
-.ask {
-  fill: none;
-  stroke: color-mix(in srgb, var(--hue) 52%, var(--harbor));
-  stroke-width: 7;
-}
-
-.log {
-  stroke: color-mix(in srgb, var(--amber) 55%, var(--harbor));
-  stroke-width: 14;
-}
-
-.code {
-  stroke: var(--hue);
-}
-
-.shout {
-  stroke: var(--sun);
-  stroke-width: 11;
-}
-
-.ask {
-  stroke: var(--hue);
-  stroke-width: 26;
 }
