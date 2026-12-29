@@ -91,21 +91,6 @@ li:has(.rowLink):hover .rowLink {
   margin: 0;
 }
 
-.photoRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 20px;
-}
-
-.photoRow .avatar {
-  width: 96px;
-  height: 96px;
-  border: 1px solid var(--slab-edge);
-  background: color-mix(in srgb, var(--hue) 20%, var(--harbor));
-  font-size: 36px;
-}
-
 /* How much of an answer's room is used: level with a long answer's label, after a short one's line. */
 .counted {
   position: relative;
@@ -141,7 +126,7 @@ li:has(.rowLink):hover .rowLink {
 .bio,
 .quote p,
 .said,
-.card dd {
+.written {
   white-space: pre-wrap;
 }
 
@@ -235,7 +220,7 @@ li:has(.rowLink):hover .rowLink {
   max-width: 720px;
 }
 
-:is(.form, .part, .counted, .reach) > div > label {
+:is(.form, .part, .counted, .reach, .beside) > div > label {
   margin-bottom: 4px;
   color: var(--ink);
   font-weight: 500;
@@ -300,7 +285,7 @@ textarea.box:focus-visible {
   border-color: var(--coral);
 }
 
-.dialog .box {
+.dialog textarea.box {
   background: var(--harbor);
 }
 
@@ -402,7 +387,7 @@ textarea.box:focus-visible {
   display: block;
 }
 
-.tick > span:has(> .pace, > .spots, > .tally) {
+.tick > span:has(> .face, > .spots, > .tally) {
   gap: 12px;
   display: flex;
   flex: 1;
@@ -410,7 +395,6 @@ textarea.box:focus-visible {
   justify-content: space-between;
 }
 
-.tick .pace,
 .tick .spots {
   display: inline-flex;
 }
@@ -453,9 +437,23 @@ textarea.box:focus-visible {
   border-top: 1px solid var(--rule);
 }
 
-.part > h2,
-.part > .photo {
+.part > h2 {
   grid-column: 1 / -1;
+}
+
+/* Your headshot, with who you are beside it: a line each. */
+.who {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 24px 32px;
+  align-items: start;
+}
+
+.beside {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
 }
 
 /* A way to reach someone, its site's mark before its name. */
@@ -525,13 +523,6 @@ textarea.box:focus-visible {
   flex-wrap: wrap;
 }
 
-.previewPart h3 {
-  color: var(--ink-soft);
-  font-family: var(--font-ui);
-  font-size: var(--small-size);
-  font-weight: 400;
-}
-
 .blank {
   color: var(--ink-dim);
 }
@@ -555,8 +546,14 @@ textarea.box:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .part {
+  .part,
+  .who {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* It would cover half of what's being filled in. */
+  .profile .form > :last-child {
+    position: static;
   }
 }
 
@@ -730,7 +727,7 @@ textarea.box:focus-visible {
   border-color: var(--hue);
 }
 
-/* A square picture, or initials on the dark end of the colour their goal has. */
+/* A square picture, or initials on the dark end of the colour their pace has. */
 .tile {
   position: relative;
   display: grid;
@@ -793,18 +790,31 @@ textarea.box:focus-visible {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 1px;
-  color: var(--hue);
+  gap: 8px;
   font-size: var(--small-size);
   font-weight: 500;
 }
 
-.pace > span {
-  margin-inline-start: 6px;
+.face {
+  flex: none;
+  font-size: 24px;
 }
 
-.pace svg[fill='none'] {
-  opacity: 0.4;
+/* Each pace has a colour, on its face and behind initials. */
+[data-pace='any'] {
+  --hue: var(--sun);
+}
+
+[data-pace='mild'] {
+  --hue: var(--sky);
+}
+
+[data-pace='medium'] {
+  --hue: var(--iris);
+}
+
+[data-pace='all-in'] {
+  --hue: var(--rose);
 }
 
 .teamMark,
@@ -1183,14 +1193,6 @@ textarea.box:focus-visible {
   min-width: 0;
 }
 
-.dialogWho {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .bio {
   max-width: 62ch;
   overflow-wrap: anywhere;
@@ -1215,11 +1217,6 @@ textarea.box:focus-visible {
   border-color: rgb(var(--iris-rgb) / 0.7);
 }
 
-.sideName {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
 /* Pronouns, year and major, each on a line of its own. */
 .whoLines {
   display: grid;
@@ -1227,18 +1224,9 @@ textarea.box:focus-visible {
   min-width: 0;
 }
 
-/* Who they are, with their links held to the right however far that runs. */
-.dialogReach {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
 .iconLinks {
   display: flex;
-  flex: none;
-  margin: -10px;
+  margin: -6px -12px;
 }
 
 .iconLink {
@@ -1314,37 +1302,76 @@ textarea.box:focus-visible {
   outline-offset: -2px;
 }
 
-/* Words, then flames at the edge. */
-.dialogHead .pace > span {
-  order: -1;
-  margin-inline: 0 8px;
+/* The name with their pace level with it at the edge, then who they are. */
+.dialogHead > :last-child {
+  flex-basis: 100%;
+}
+
+.dialogHead .pace {
+  font-size: 16px;
+}
+
+.dialogHead .face {
+  font-size: 34px;
+}
+
+.sheetPart {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sheetPart h3,
+.previewPart h3 {
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+.written {
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+}
+
+.reasons {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.reasons li::marker {
+  color: var(--sun);
+}
+
+.mates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--small-size);
+  list-style: none;
+}
+
+.mates li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.mates .avatar {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .skills input {
   flex: 1;
   min-width: 0;
-}
-
-.card {
-  margin: 0;
-}
-
-.card > div {
-  display: grid;
-  grid-template-columns: 9em minmax(0, 1fr);
-  gap: 6px 16px;
-  align-items: baseline;
-  padding-block: 11px;
-}
-
-.card dt {
-  color: var(--ink-soft);
-  font-size: var(--small-size);
-}
-
-.card dd {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .skills {
@@ -1388,11 +1415,6 @@ textarea.box:focus-visible {
   justify-self: stretch;
 }
 
-.actions {
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
-}
-
 /* ---- The frame: a sidebar, then the page ---- */
 
 /* A tool is read up close, so its type is a small fixed scale, not the site's, which grows with the
@@ -1412,7 +1434,7 @@ textarea.box:focus-visible {
   position: sticky;
   top: 0;
   display: grid;
-  align-content: start;
+  grid-template-rows: auto 1fr auto;
   gap: 28px;
   /* On a phone it's a popover, so this undoes what browsers give one. */
   inset: 0 auto auto;
@@ -1434,6 +1456,7 @@ textarea.box:focus-visible {
 
 .nav ul {
   display: grid;
+  align-content: start;
   gap: 2px;
   margin: 0;
   padding: 0;
@@ -1495,16 +1518,55 @@ textarea.box:focus-visible {
   color: var(--ink);
 }
 
-/* Who's on the team so far, at the row's end. */
-.navTeam {
+/* You, at its foot, with the way out beside your name. */
+.account {
   display: flex;
-  gap: 1px;
-  margin-left: auto;
-  color: var(--sun);
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0 0 12px;
+  border-top: 1px solid var(--rule);
 }
 
-.navTeam svg {
-  font-size: 13px;
+.account .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.account p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account button {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* What's left of setting up, over the page. */
+.left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 12px 12px 18px;
+  border: 1px solid rgb(var(--amber-rgb) / 0.6);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--amber-rgb) / 0.1);
+}
+
+.left p {
+  margin: 0;
 }
 
 .navItem[aria-current='page'] {
@@ -1771,8 +1833,7 @@ textarea.box:focus-visible {
 
 @media (max-width: 680px) {
   .about,
-  .option,
-  .card > div {
+  .option {
     grid-template-columns: minmax(0, 1fr);
   }
 

@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import type { ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import type { HomeData, HomeHackathon } from '../../shared/home'
 import { teamSpots, type Application } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
@@ -7,17 +7,17 @@ import { CloseIcon } from '../components/icons'
 import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
-import { DASHBOARD, ROUTE, TEAM, YOUR_TEAM } from '../content/studentHome'
+import { DASHBOARD, ROUTE, TEAM } from '../content/studentHome'
 import { api } from '../lib/api'
 import { dateParts, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
 import { routeTo, type Stop } from './agenda'
 import { Countdown } from './Countdown'
 import look from './dashboard.module.css'
-import { deadlineOf, goingTo, hackathonPath, profilePath, type useAct } from './data'
+import { deadlineOf, goingTo, hackathonPath, type useAct } from './data'
 import { GoButton } from './GoButton'
 import { CheckIcon, PersonIcon, TrolleyIcon } from './icons'
-import { Avatar, Facts, Pace, TeamMark, Tick } from './parts'
+import { Avatar, Facts, PaceMark, TeamMark, Tick } from './parts'
 import styles from './student.module.css'
 
 type Act = ReturnType<typeof useAct>
@@ -35,16 +35,6 @@ function stopOf(stop: Stop, item: HomeHackathon, act: Act): { title: string; tex
       </a>
     )
   switch (stop) {
-    case 'card':
-      return {
-        title: ROUTE.card,
-        text: entry ? (entry.visible && application !== 'rejected' ? ROUTE.cardUp : ROUTE.cardHidden) : ROUTE.cardNone,
-        todo: !entry && (
-          <Link className={ui.textLink} to={profilePath(hackathon, 'edit')}>
-            {DASHBOARD.makeCard}
-          </Link>
-        ),
-      }
     case 'apply':
       return {
         title: ROUTE.apply,
@@ -113,18 +103,12 @@ function Route({ item, act }: { item: HomeHackathon; act: Act }) {
 /** Who's going with you, and how many places are still open. */
 function Roster({ item, me }: { item: HomeHackathon; me: HomeData['me'] }) {
   const { hackathon, entry, team, looking } = item
-  const members = team?.members ?? [{ id: me.id, name: me.name, photo: me.showPhoto ? me.avatarUrl : null, brings: me.brings }]
+  const members = team?.members ?? [{ id: me.id, name: me.name, photo: me.photo, brings: me.brings }]
   const size = entry ? teamSpots(team && { members: members.length, goal: team.sizeGoal }, entry.looking).goal : hackathon.teamMax
   const places = Math.max(0, size - members.length)
   const directory = hackathonPath(hackathon)
-  const ref = useRef<HTMLElement>(null)
-  const { hash, key } = useLocation()
-  // Your Team in the sidebar comes here, and it lights up, since it may have been in view all along.
-  useEffect(() => {
-    if (hash === `#${YOUR_TEAM}`) ref.current?.focus({ preventScroll: true })
-  }, [hash, key])
   return (
-    <section ref={ref} id={YOUR_TEAM} tabIndex={-1} className={look.roster} aria-labelledby="roster">
+    <section className={look.roster} aria-labelledby="roster">
       <header>
         <h2 id="roster" className={ui.name}>
           {DASHBOARD.roster}
@@ -218,7 +202,7 @@ export function NextHackathon({ items, asked, me, act }: { items: readonly HomeH
             <p className={ui.small}>
               <Facts items={[formatRange(hackathon.starts, hackathon.ends), hackathon.location]} />
             </p>
-            {entry && <Pace goal={entry.goal} label />}
+            {entry && <PaceMark pace={me.pace} label />}
           </div>
         </header>
         <Route item={item} act={stay} />

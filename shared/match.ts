@@ -3,11 +3,11 @@
 
 import { YEARS } from './constants.ts'
 
-/** How hard someone is going at one hackathon, gentlest first. */
-export const GOALS = ['learn', 'compete', 'win'] as const
-export type Goal = (typeof GOALS)[number]
+/** How hard someone goes at a hackathon: up for anything, or one of three, gentlest first. */
+export const PACES = ['any', 'mild', 'medium', 'all-in'] as const
+export type Pace = (typeof PACES)[number]
 
-/** What people have experience in, for a profile and for the directory's filter. */
+/** What people are into, for a profile and for the directory's filter. */
 export const DOMAINS = ['AI', 'Data Science', 'Game Dev', 'Hardware', 'Design/UI', 'Marketing/Business', 'Education', 'Health', 'Climate', 'Finance', 'AR/VR', 'Security', 'Frontend', 'Backend'] as const
 
 /** The ones that are a subject to build for rather than a job on the team. Two people sharing one fit better for it. */
@@ -19,15 +19,17 @@ export type Prompt = (typeof PROMPTS)[number]
 
 /** Skills in their own words, and picks from DOMAINS. */
 export const MAX_SKILLS = 3
-export const MAX_BRINGS = 3
+export const MAX_BRINGS = 5
+/** Things they've made, on their card. */
+export const MAX_PROJECTS = 3
 
 /** How many are on their team and how many it's for; without a team it's them and whoever they're after. */
 export const teamSpots = (team: { members: number; goal: number } | null, looking: number) => team ?? { members: 1, goal: looking + 1 }
 
 /** The parts of a student's card that matching reads. */
 export interface Seeker {
-  goal: Goal
-  /** What they have experience in, from DOMAINS. */
+  pace: Pace
+  /** What they're into, from DOMAINS. */
   brings: readonly string[]
 }
 
@@ -35,7 +37,7 @@ export interface Seeker {
 export interface Match {
   /** 0 to 100. Only for ordering: people are shown the reasons, never the number. */
   score: number
-  sameGoal: boolean
+  samePace: boolean
   /** SUBJECTS both picked. */
   shared: string[]
   /** Jobs on the team they can do and you can't. */
@@ -44,23 +46,29 @@ export interface Match {
 
 const both = (a: readonly string[], b: readonly string[]) => a.filter((item) => b.includes(item))
 
+/** For one pace apart, two apart, and one of them being up for anything, which goes with everyone nearly as well as the same. */
+const PACE_POINTS = { same: 45, any: 36, apart: [45, 17, 0] } as const
+const pacePoints = (a: Pace, b: Pace) => {
+  if (a === b) return PACE_POINTS.same
+  return a === 'any' || b === 'any' ? PACE_POINTS.any : PACE_POINTS.apart[Math.abs(PACES.indexOf(a) - PACES.indexOf(b))]
+}
+
 /**
- * How well `them` fits `me`. The goal counts most, since a team split between "here to learn" and
- * "all in to win" is the one that falls out at 3 AM. Then whether they can do a job
+ * How well `them` fits `me`. The pace counts most, since a team split between Mild and All In is the
+ * one that falls out at 3 AM. Then whether they can do a job
  * I can't, two being as good as more, then what we're both into. Two people who'd do the same job don't
  * fit better for it, so that isn't counted.
  */
 export function matchOf(me: Seeker, them: Seeker): Match {
-  const apart = Math.abs(GOALS.indexOf(me.goal) - GOALS.indexOf(them.goal))
   const into = (seeker: Seeker) => both(seeker.brings, SUBJECTS)
   const shared = both(into(me), into(them))
   const theyBring = them.brings.filter((item) => !SUBJECTS.includes(item) && !me.brings.includes(item))
   const share = (found: readonly string[], of: number) => (of === 0 ? 0 : found.length / of)
   const score =
-    [45, 17, 0][apart] +
+    pacePoints(me.pace, them.pace) +
     (35 * Math.min(2, theyBring.length)) / 2 +
     20 * share(shared, Math.min(into(me).length, into(them).length))
-  return { score: Math.round(score), sameGoal: apart === 0, shared, theyBring }
+  return { score: Math.round(score), samePace: me.pace === them.pace, shared, theyBring }
 }
 
 /** What the filters read of someone in the directory. */
@@ -69,20 +77,22 @@ export interface Listed {
   year: string
   major: string
   bio: string
-  building: string
+  /** What they hope to get out of Proto, and who they're looking for. */
+  hopes: string
+  wants: string
   /** In their own words. */
   skills: readonly string[]
-  goal: Goal
+  pace: Pace
   brings: readonly string[]
-  /** The names of the people already on it. */
-  teammates: readonly string[]
+  /** The people already on it. */
+  teammates: readonly { name: string }[]
   /** How many more people they, or their team, have room for. */
   room: number
 }
 
 export interface Filters {
   q: string
-  goal: string[]
+  pace: string[]
   brings: string[]
   year: string[]
   major: string[]
@@ -90,15 +100,15 @@ export interface Filters {
   room: string[]
 }
 
-export const NO_FILTERS: Filters = { q: '', goal: [], brings: [], year: [], major: [], room: [] }
+export const NO_FILTERS: Filters = { q: '', pace: [], brings: [], year: [], major: [], room: [] }
 export type FilterKey = keyof Filters
 
 const TESTS: Record<FilterKey, (person: Listed, filters: Filters) => boolean> = {
   q: (person, { q }) => {
-    const text = [person.name, person.major, person.year, yearName(person.year), person.bio, person.building, ...person.skills, ...person.brings, ...person.teammates].join(' ').toLowerCase()
+    const text = [person.name, person.major, person.year, yearName(person.year), person.bio, person.hopes, person.wants, ...person.skills, ...person.brings, ...person.teammates.map(({ name }) => name)].join(' ').toLowerCase()
     return q.toLowerCase().split(/\s+/).every((word) => text.includes(word))
   },
-  goal: (person, { goal }) => goal.length === 0 || goal.includes(person.goal),
+  pace: (person, { pace }) => pace.length === 0 || pace.includes(person.pace),
   brings: (person, { brings }) => brings.length === 0 || brings.some((item) => person.brings.includes(item)),
   year: (person, { year }) => year.length === 0 || year.includes(person.year),
   major: (person, { major }) => major.length === 0 || major.includes(person.major),
@@ -130,7 +140,7 @@ export function filterToDrop(people: readonly Listed[], filters: Filters): { key
 }
 
 /** The most characters each answer takes. The forms count towards them and the server holds to them. */
-export const LIMITS = { bio: 240, answer: 240, skill: 50, why: 160, wants: 160, building: 240, note: 240 } as const
+export const LIMITS = { bio: 200, answer: 240, hopes: 200, skill: 50, wants: 200, title: 60, note: 240 } as const
 
 /** A long answer as it's kept and shown: its line breaks stay, with at most one blank line in a row. */
 export const paragraphs = (text: string) =>
@@ -196,29 +206,17 @@ export function sponsorOf(line: string): { name: string; offer: string } {
 export const APPLICATIONS = ['', 'sent', 'accepted', 'rejected'] as const
 export type Application = (typeof APPLICATIONS)[number]
 
-/** The steps to being ready for a hackathon, in the order they come up. */
-export const STEPS = ['card', 'apply', 'team', 'prep', 'plan'] as const
-export type Step = (typeof STEPS)[number]
+/** The steps of setting up an account, in order. */
+export const SETUP_STEPS = ['profile', 'hackathons', 'social'] as const
+export type SetupStep = (typeof SETUP_STEPS)[number]
 
-export interface Progress {
-  hasCard: boolean
-  applied: boolean
-  /** People on their team, them included; 0 without one. */
-  teamSize: number
-  confirmed: number
-  /** There's a prep night still to come that they haven't said they're going to. */
-  prepOpen: boolean
-}
+/** How they finished the last one, if they have. */
+export const SOCIALS = ['joined', 'already', 'skipped'] as const
+export type Social = (typeof SOCIALS)[number]
 
-export function stepsDone(progress: Progress): Record<Step, boolean> {
-  return {
-    card: progress.hasCard,
-    apply: progress.applied,
-    team: progress.teamSize > 1,
-    prep: !progress.prepOpen,
-    plan: progress.teamSize > 1 && progress.confirmed === progress.teamSize,
-  }
-}
+/** Where a profile stands: nothing saved, saved but only theirs to see, seen by others, or taken down by Proto. */
+export type Stage = 'new' | 'draft' | 'published' | 'down'
 
-/** What to do next, or null when they're ready. */
-export const nextStep = (progress: Progress): Step | null => STEPS.find((step) => !stepsDone(progress)[step]) ?? null
+/** What's left of setting up. */
+export const setupLeft = (me: { stage: Stage; planned: boolean; social: Social | '' }): SetupStep[] =>
+  SETUP_STEPS.filter((step) => !{ profile: me.stage === 'published', hackathons: me.planned, social: me.social !== '' }[step])

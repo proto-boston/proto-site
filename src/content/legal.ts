@@ -7,7 +7,7 @@
 import type { PageIntro } from './types'
 
 export const CONTACT_EMAIL = 'hello@proto.boston'
-export const EFFECTIVE_DATE = 'December 25, 2026'
+export const EFFECTIVE_DATE = 'December 29, 2026'
 
 /** A link inside legal copy. `/…` routes inside the site; anything else opens as a plain link. */
 export interface LegalLink {
@@ -79,11 +79,11 @@ export const PRIVACY: LegalDoc = {
             [{ strong: 'Event RSVPs.' }, ' Your name and an email address (any address works, not just BU).'],
             [
               { strong: 'The student home.' },
-              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address, Google account ID and profile picture address. On your profile you add your name, year, major, what you have experience in and, if you want, your pronouns, a short bio, an icebreaker, your skills, and your Discord, LinkedIn and GitHub. You can upload a photo of your own, which only people signed in to the student home can open, and take it down whenever you like. You can also show no photo at all. If you’d already joined Proto, we fill in the year you gave then.',
+              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address and Google account ID. We don’t keep your Google picture. On your profile you add the name you go by, a photo of yourself, your year and major, an introduction, up to three skills and your interests and, if you want, your pronouns, an icebreaker, what you hope to get out of Proto, up to three projects (a picture, a name and a link each), and your Discord, Instagram, X, LinkedIn and GitHub. Only people signed in to the student home can open your pictures. Until you publish it, your profile is a draft that other students can’t see. If you’d already joined Proto, we fill in the year you gave then.',
             ],
             [
               { strong: 'Hackathon cards and teams.' },
-              ' For each hackathon: your goal, why you’re going, who you’re looking for, what you want to build, how many teammates you want, whether you’ve applied and what you heard back, and whether your card shows in the directory. Also who you ask to team up, the notes and answers that go with it, and which team you’re on.',
+              ' How hard you go at a hackathon, how many teammates you want and who you’re looking for. Then which hackathons you’re going to and, for each, whether you’ve applied and what you heard back, and whether your card shows in its directory. We also note what you picked when we asked you to join our Discord; we don’t check it. Also who you ask to team up, the notes and answers that go with it, and which team you’re on.',
             ],
             [
               { strong: 'Visiting the site.' },
@@ -112,7 +112,7 @@ export const PRIVACY: LegalDoc = {
             'Fund interest sign-ups tell us how much demand there is, which we show sponsors as totals, and let us email you when the fund opens or changes.',
             'Applications for a role or a board seat are read by the students who run Proto, to decide who takes it on and to write to you about it.',
             'RSVPs let us plan food and space, and email you about that event (a room change, a reminder).',
-            'Your profile and cards run the teammate directory: showing you to other students, putting likely matches first, carrying asks and showing your team how to reach each other.',
+            'Your profile and the hackathons you pick run the teammate directory: showing you to other students, putting likely matches first, carrying asks and showing your team how to reach each other.',
             'Request details keep the site running and safe: rate limiting, spotting abuse and fixing errors.',
           ],
         },
@@ -129,7 +129,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             [
               { strong: 'Other students.' },
-              ' Anyone signed in to the student home can see your name, photo (unless you switched it off), year, major, pronouns, bio, icebreaker, skills, experience, your card and, if you gave them, your Discord, LinkedIn and GitHub, in that hackathon’s directory. They can also see how big your team is. If you hide your card, only your teammates and people with an open ask between you still see it. A note you send with an ask is for the person you asked.',
+              ' Once you publish your profile, anyone signed in to the student home can see all of it in the directory of each hackathon you’re going to: your photo, what you wrote, your projects, your pace, who you’re looking for and any accounts you listed. They can also see who’s on your team. If you hide your card, only your teammates and people with an open ask between you still see it. A note you send with an ask is for the person you asked.',
             ],
             [{ strong: 'Your teammates.' }, ' Once you’re on a team together, they can see your email address. Nobody else in the directory can.'],
             [
@@ -141,7 +141,7 @@ export const PRIVACY: LegalDoc = {
             [{ strong: 'Resend' }, ' sends our emails, so it receives your name, email address and the message.'],
             [
               { strong: 'Google' },
-              ' serves the site’s fonts, so your browser asks Google for them and Google sees your IP address and browser. Our emails load the same fonts when your mail app shows images. Google also handles sign-in, and Google profile photos in the student home load from Google’s servers.',
+              ' serves the site’s fonts, so your browser asks Google for them and Google sees your IP address and browser. Our emails load the same fonts when your mail app shows images. Google also handles sign-in.',
             ],
           ],
         },
@@ -161,19 +161,19 @@ export const PRIVACY: LegalDoc = {
             ],
             [
               { strong: 'How we use it.' },
-              ' To confirm who you are and check that you’re allowed in: a bu.edu account or our list of admins for the student home, the list of admins for the portal. In the student home, your name and picture go on your profile, other students see them in the directory, and your email address is where we send team emails and what your teammates see. In the portal, we show your name and picture and record which admin made a change or sent an email. Nothing else: not for advertising, not for profiling, and not to train any AI or machine-learning model.',
+              ' To confirm who you are and check that you’re allowed in: a bu.edu account or our list of admins for the student home, the list of admins for the portal. In the student home, your first name starts your profile off, and you can change it. We don’t use or keep your Google picture there. Your email address is where we send team emails and what your teammates see. In the portal, we show your name and picture and record which admin made a change or sent an email. Nothing else: not for advertising, not for profiling, and not to train any AI or machine-learning model.',
             ],
             [
               { strong: 'Sharing.' },
-              ' We don’t sell Google user data. In the student home, other signed-in students see your name and photo, and your teammates see your email address, as described above. Resend receives your name and email address to send you our emails. It’s stored in our own database on Cloudflare, which hosts the site for us.',
+              ' We don’t sell Google user data. In the student home, other signed-in students see the name on your profile, and your teammates see your email address, as described above. Resend receives your name and email address to send you our emails. It’s stored in our own database on Cloudflare, which hosts the site for us.',
             ],
             [
               { strong: 'Storage and retention.' },
-              ' Google’s access and ID tokens are used once, during sign-in, and then thrown away. In the student home, your name, email, Google account ID and picture address stay with your profile until you delete your account, and a sign-in lasts up to 30 days. In the portal, we keep a session record (your email, name, picture and Google account ID) for up to 14 days; it’s deleted when an admin removes you. Either sign-in stops working when it expires or you sign out. An admin’s email address stays on the admin list until they’re removed.',
+              ' Google’s access and ID tokens are used once, during sign-in, and then thrown away. In the student home, your name, email and Google account ID stay with your profile until you delete your account, and a sign-in lasts up to 30 days. In the portal, we keep a session record (your email, name, picture and Google account ID) for up to 14 days; it’s deleted when an admin removes you. Either sign-in stops working when it expires or you sign out. An admin’s email address stays on the admin list until they’re removed.',
             ],
             [
               { strong: 'Deleting it.' },
-              ' In the student home, “Delete my account”, under Edit profile on your profile page, does it at once. Admins can ask any admin to remove them. Or email ',
+              ' In the student home, “Delete my account”, at the foot of My Profile, does it at once. Admins can ask any admin to remove them. Or email ',
               email,
               ' and we’ll delete your account or admin record and its sessions. You can also revoke Proto’s access at any time from ',
               { label: 'your Google Account permissions', href: 'https://myaccount.google.com/permissions' },
@@ -198,7 +198,7 @@ export const PRIVACY: LegalDoc = {
           cloudflarePrivacy,
           '.',
         ],
-        'In the student home, your browser remembers which hackathon you looked at last until you close the tab. When you RSVP, your browser remembers it in local storage, on your own device, so the button still says you’re going after a reload. It holds only the event’s number, never your name or email. Clearing your browser’s site data removes it.',
+        'When you RSVP, your browser remembers it in local storage, on your own device, so the button still says you’re going after a reload. It holds only the event’s number, never your name or email. Clearing your browser’s site data removes it.',
         'Signing in to the student home sets a cookie that keeps you signed in for up to 30 days. Scripts on the page can’t read it, and signing out clears it. Your browser also notes in local storage that you’ve signed in here before, so the top bar can say “Your home”.',
         'Admins get a cookie of their own for the portal, which works the same way and lasts up to 14 days. Another cookie lasts only a few minutes while a Google sign-in is in progress.',
       ],
@@ -207,7 +207,7 @@ export const PRIVACY: LegalDoc = {
       id: 'keep',
       title: 'How long we keep it',
       body: [
-        'Member, fund interest, application and RSVP records stay until you ask us to delete them, or until we clear out old records ourselves. Unsubscribing stops the emails but keeps your record so we know not to email you. Your student profile, cards, asks and teams stay until you delete your account, or until we clear out old records ourselves; a hackathon ending doesn’t delete them. Student sign-ins end after 30 days and admin sign-ins after 14. Cloudflare’s request logs are kept only for a short time.',
+        'Member, fund interest, application and RSVP records stay until you ask us to delete them, or until we clear out old records ourselves. Unsubscribing stops the emails but keeps your record so we know not to email you. Your student profile, pictures, hackathons, asks and teams stay until you delete your account, or until we clear out old records ourselves; a hackathon ending doesn’t delete them. Student sign-ins end after 30 days and admin sign-ins after 14. Cloudflare’s request logs are kept only for a short time.',
       ],
     },
     {
@@ -222,7 +222,7 @@ export const PRIVACY: LegalDoc = {
             ],
             [
               { strong: 'Your card.' },
-              ' Edit your profile or a card whenever you like. Hide a card to leave that directory and stop new asks. Your teammates and anyone with an open ask between you still see it.',
+              ' Edit your profile and your hackathons whenever you like. Hide your card to leave a directory and stop new asks. Your teammates and anyone with an open ask between you still see it.',
             ],
             [
               { strong: 'Delete your account.' },

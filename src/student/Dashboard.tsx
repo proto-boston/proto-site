@@ -1,7 +1,7 @@
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import type { HomeData, IncomingRequest } from '../../shared/home'
 import ui from '../components/ui.module.css'
-import { DASHBOARD, INBOX, INBOX_PATH, PROFILE_PATH } from '../content/studentHome'
+import { DASHBOARD, INBOX, INBOX_PATH } from '../content/studentHome'
 import { dateParts, isoToday } from '../lib/dates'
 import { agenda, countdownTo } from './agenda'
 import { MoreToCome, NextUp } from './WhatsOn'
@@ -11,7 +11,6 @@ import { MailIcon } from './icons'
 import { NextHackathon } from './NextHackathon'
 import { Avatar, Problem } from './parts'
 import { Shell } from './Shell'
-import { placesHome } from './sidebar'
 import styles from './student.module.css'
 
 /** The way to the inbox. When someone's waiting it opens out to say who asked last. */
@@ -49,19 +48,10 @@ export function Dashboard() {
   const today = dateParts(isoToday())
   return (
     <Shell
+      me={me}
       title={DASHBOARD.title(me.name.split(/\s+/)[0])}
-      lede={me.ready ? `${today.weekdayLong}, ${today.monthLong} ${today.day}` : DASHBOARD.start}
-      places={placesHome(data, asked)}
-      actions={
-        // Without a profile you have no card, so nobody can have asked.
-        me.ready ? (
-          <Mail requests={requests} />
-        ) : (
-          <Link className={ui.primary} to={PROFILE_PATH}>
-            {DASHBOARD.fillProfile}
-          </Link>
-        )
-      }
+      lede={`${today.weekdayLong}, ${today.monthLong} ${today.day}`}
+      actions={<Mail requests={requests} />}
     >
       <Problem>{act.error}</Problem>
       {items.length > 0 ? <NextHackathon items={items} asked={asked} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}

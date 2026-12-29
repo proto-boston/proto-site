@@ -1,45 +1,34 @@
-import { useId, useRef } from 'react'
 import type { Student } from '../../shared/home'
-import ui from '../components/ui.module.css'
-import { PROFILE } from '../content/studentHome'
+import { FieldIssue } from '../components/Form'
+import { DROP, PROFILE } from '../content/studentHome'
 import { useAct } from './data'
-import { Avatar, Problem, Tick } from './parts'
-import { PHOTO_ACCEPT, removePhoto, uploadPhoto } from './photo'
+import { Problem } from './parts'
+import { removePhoto, uploadPhoto } from './photo'
+import { PictureDrop } from './PictureDrop'
 import styles from './student.module.css'
 
-/** Your photo, with a button to put one up or take it down. Each saves by itself, at once. */
-export function PhotoField({ me, shown, onShow }: { me: Student; shown: boolean; onShow: (shown: boolean) => void }) {
+/** Your headshot. It saves by itself, at once. Others keep seeing one, so once you're published it's swapped, not taken down. */
+export function PhotoField({ me }: { me: Student }) {
   const { act, busy, error } = useAct()
-  const picker = useRef<HTMLInputElement>(null)
-  const labelId = useId()
-  const send = async (file: File | undefined) => {
-    if (file && (await act('upload', () => uploadPhoto(file)))) onShow(true)
-    // So choosing the same file again counts as a change.
-    if (picker.current) picker.current.value = ''
-  }
   return (
-    <div className={styles.photo} role="group" aria-labelledby={labelId}>
-      <p id={labelId} className={styles.legend}>
-        {PROFILE.photo}
-      </p>
-      <div className={styles.photoRow}>
-        <Avatar name={me.name} photo={shown ? me.avatarUrl : null} />
-        <div>
-          <div className={styles.buttons}>
-            <button type="button" className={ui.secondary} disabled={busy !== null} onClick={() => picker.current?.click()}>
-              {busy === 'upload' ? PROFILE.photoSending : me.uploadedPhoto ? PROFILE.photoChange : PROFILE.photoUpload}
+    <FieldIssue name="photo">
+      {(issue, issueId) => (
+        <div className={styles.photo}>
+          <p className={styles.legend}>{PROFILE.photo}</p>
+          <PictureDrop name="photo" label={DROP.headshot} src={me.photo} shape="square" busy={busy === 'upload'} issue={me.photo ? undefined : issue} issueId={issueId} onFile={(file) => void act('upload', () => uploadPhoto(file))} />
+          {me.photo && me.stage !== 'published' && (
+            <button type="button" className={styles.quiet} disabled={busy !== null} onClick={() => void act('remove', removePhoto)}>
+              {DROP.remove}
             </button>
-            {me.uploadedPhoto && (
-              <button type="button" className={styles.quiet} disabled={busy !== null} onClick={() => void act('remove', removePhoto)}>
-                {PROFILE.photoRemove}
-              </button>
-            )}
-          </div>
-          {me.avatarUrl && <Tick label={PROFILE.photoShow} on={shown} onChange={onShow} />}
+          )}
+          {issue && !me.photo && (
+            <p id={issueId} className={styles.error}>
+              {issue}
+            </p>
+          )}
+          <Problem>{error}</Problem>
         </div>
-        <input ref={picker} type="file" hidden accept={PHOTO_ACCEPT} aria-labelledby={labelId} onChange={(event) => void send(event.target.files?.[0])} />
-      </div>
-      <Problem>{error}</Problem>
-    </div>
+      )}
+    </FieldIssue>
   )
 }

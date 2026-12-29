@@ -5,28 +5,22 @@
 // Imports carry their .ts extension so `npm test` can load this file straight from Node.
 
 import type { Person, Standing, Team } from '../../shared/home.ts'
-import type { Goal, Prompt } from '../../shared/match.ts'
 import { PHOTO_SQL } from './studentPhotos.ts'
+import { listOf, PROFILE_SQL, profileOf, type ProfileRow } from './studentProfile.ts'
 import { ApiError } from './http.ts'
 
 /** The most asks one person can have waiting at one hackathon, so nobody asks the whole room. */
 export const MAX_OPEN_REQUESTS = 12
 
-/** A JSON list column. A hand-edited row with bad JSON reads as empty. */
-export function listOf(value: unknown): string[] {
-  try {
-    const parsed: unknown = JSON.parse(String(value))
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
-  } catch {
-    return []
-  }
-}
-
 /**
- * For a query on `hackathon_entries e`: whether the directory shows this card. Off when they've hidden
- * it, and when the hackathon turned them down, so nobody plans on someone who can't go.
+ * For a query on `hackathon_entries e JOIN students s`: whether the directory shows this card. Off
+ * until their profile is published, when they've hidden it, and when the hackathon turned them down,
+ * so nobody plans on someone who can't go.
  */
-export const SHOWN_SQL = `(e.visible AND e.application <> 'rejected')`
+export const SHOWN_SQL = `(e.visible AND e.application <> 'rejected' AND s.published_at IS NOT NULL)`
+
+/** For the same: how many teammates they want at that hackathon, inside its own limit. */
+export const LOOKING_SQL = `MIN(COALESCE(e.looking, s.looking), (SELECT team_max - 1 FROM hackathons WHERE id = e.hackathon_id))`
 
 /** Where one person stands at one hackathon: their card, and their team if they have one. */
 interface Place {
@@ -40,9 +34,9 @@ interface Place {
 async function placeOf(db: D1Database, hackathonId: number, studentId: number): Promise<Place | null> {
   return db
     .prepare(
-      `SELECT e.looking, ${SHOWN_SQL} AS visible, t.id AS team_id, t.size_goal,
+      `SELECT ${LOOKING_SQL} AS looking, ${SHOWN_SQL} AS visible, t.id AS team_id, t.size_goal,
          (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size
-       FROM hackathon_entries e
+       FROM hackathon_entries e JOIN students s ON s.id = e.student_id
        LEFT JOIN team_members m ON m.hackathon_id = e.hackathon_id AND m.student_id = e.student_id
        LEFT JOIN teams t ON t.id = m.team_id
        WHERE e.hackathon_id = ? AND e.student_id = ?`,
@@ -74,7 +68,7 @@ export async function ask(db: D1Database, input: { hackathonId: number; from: nu
   const { hackathonId, from, to, note } = input
   if (from === to) throw new ApiError(400, 'That’s you.')
   const [mine, theirs] = await Promise.all([placeOf(db, hackathonId, from), placeOf(db, hackathonId, to)])
-  if (!mine) throw new ApiError(409, 'Add your card for this hackathon first, so they can see who’s asking.')
+  if (!mine) throw new ApiError(409, 'Say you’re going to this hackathon first, so they can see who’s asking.')
 
   const theirAsk = await db
     .prepare(`SELECT id FROM team_requests WHERE hackathon_id = ? AND from_id = ? AND to_id = ? AND status = 'pending'`)
@@ -149,7 +143,7 @@ export async function accept(db: D1Database, requestId: number, studentId: numbe
 
   const [asker, answerer] = await Promise.all([placeOf(db, hackathonId, from), placeOf(db, hackathonId, to)])
   if (!asker) throw new ApiError(409, 'They’re not going to this one any more.')
-  if (!answerer) throw new ApiError(409, 'Add your card for this hackathon first.')
+  if (!answerer) throw new ApiError(409, 'Say you’re going to this hackathon first.')
   if (asker.team_id !== null && answerer.team_id !== null) {
     if (asker.team_id !== answerer.team_id) throw new ApiError(409, BOTH_TEAMED)
   }
@@ -298,15 +292,12 @@ interface MemberRow {
   id: number
   name: string
   email: string
-  avatar_url: string | null
-  show_photo: number
+  photo: string | null
   discord: string
   brings: string
   part: string
   confirmed: number
 }
-
-const photoOf = (row: { avatar_url: string | null; show_photo: number }) => (row.show_photo ? row.avatar_url : null)
 
 /** Someone's team at a hackathon in full, teammates' emails included, or null. */
 export async function teamFor(db: D1Database, hackathonId: number, studentId: number): Promise<Team | null> {
@@ -321,7 +312,7 @@ export async function teamFor(db: D1Database, hackathonId: number, studentId: nu
   const [members, tasks] = await Promise.all([
     db
       .prepare(
-        `SELECT s.id, s.name, s.email, ${PHOTO_SQL}, s.show_photo, s.discord, s.brings, m.part, m.confirmed
+        `SELECT s.id, s.name, s.email, ${PHOTO_SQL}, s.discord, s.brings, m.part, m.confirmed
          FROM team_members m JOIN students s ON s.id = m.student_id WHERE m.team_id = ? ORDER BY m.joined_at, s.id`,
       )
       .bind(team.id)
@@ -340,7 +331,7 @@ export async function teamFor(db: D1Database, hackathonId: number, studentId: nu
     members: members.results.map((row) => ({
       id: row.id,
       name: row.name,
-      photo: photoOf(row),
+      photo: row.photo,
       email: row.email,
       discord: row.discord,
       brings: listOf(row.brings),
@@ -351,26 +342,8 @@ export async function teamFor(db: D1Database, hackathonId: number, studentId: nu
   }
 }
 
-interface PersonRow {
+interface PersonRow extends ProfileRow {
   id: number
-  name: string
-  avatar_url: string | null
-  show_photo: number
-  year: string
-  major: string
-  pronouns: string
-  bio: string
-  icebreaker: Prompt | ''
-  answer: string
-  skills: string
-  brings: string
-  discord: string
-  linkedin: string
-  github: string
-  goal: Goal
-  building: string
-  why: string
-  wants: string
   looking: number
   visible: number
   team_id: number | null
@@ -387,8 +360,7 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
   const [people, asks, mine] = await Promise.all([
     db
       .prepare(
-        `SELECT s.id, s.name, ${PHOTO_SQL}, s.show_photo, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github,
-           e.goal, e.building, e.why, e.wants, e.looking, ${SHOWN_SQL} AS visible, t.id AS team_id, t.size_goal,
+        `SELECT s.id, ${PROFILE_SQL}, ${LOOKING_SQL} AS looking, ${SHOWN_SQL} AS visible, t.id AS team_id, t.size_goal,
            (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size
          FROM hackathon_entries e JOIN students s ON s.id = e.student_id
          LEFT JOIN team_members m ON m.hackathon_id = e.hackathon_id AND m.student_id = e.student_id
@@ -423,25 +395,9 @@ export async function directory(db: D1Database, hackathonId: number, studentId: 
     return [
       {
         id: row.id,
-        name: row.name,
-        photo: photoOf(row),
-        year: row.year,
-        major: row.major,
-        pronouns: row.pronouns,
-        icebreaker: row.icebreaker,
-        answer: row.answer,
-        bio: row.bio,
-        skills: listOf(row.skills),
-        brings: listOf(row.brings),
-        discord: row.discord,
-        linkedin: row.linkedin,
-        github: row.github,
-        goal: row.goal,
-        building: row.building,
-        why: row.why,
-        wants: row.wants,
+        ...profileOf(row),
         teamSize: row.team_id === null ? 1 : row.size,
-        teammates: row.team_id === null ? [] : people.results.filter((other) => other.team_id === row.team_id && other.id !== row.id && other.visible).map((other) => other.name),
+        teammates: row.team_id === null ? [] : people.results.filter((other) => other.team_id === row.team_id && other.id !== row.id && other.visible).map(({ id, name, photo }) => ({ id, name, photo })),
         room: roomOf(row),
         standing,
       },

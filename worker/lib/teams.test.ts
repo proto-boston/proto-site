@@ -12,8 +12,8 @@ function hall(names: string[], { max = 4, looking = 3 } = {}) {
   const db = testDb()
   db.exec(`INSERT INTO hackathons (id, name, starts, ends, location, apply_by, team_max) VALUES (${H}, 'TestHacks', '2027-02-20', '2027-02-21', 'Boston', '2027-01-10', ${max})`)
   names.forEach((name, index) => {
-    db.exec(`INSERT INTO students (id, email, google_sub, name, avatar_url, year, major, brings) VALUES (${index + 1}, '${name}@bu.edu', 'g${index}', '${name}', 'https://x/${name}', 'First year', 'Physics', '["Design"]')`)
-    db.exec(`INSERT INTO hackathon_entries (hackathon_id, student_id, goal, looking) VALUES (${H}, ${index + 1}, 'learn', ${looking})`)
+    db.exec(`INSERT INTO students (id, email, google_sub, name, year, major, brings, looking, published_at) VALUES (${index + 1}, '${name}@bu.edu', 'g${index}', '${name}', 'First year', 'Physics', '["Design"]', ${looking}, datetime('now'))`)
+    db.exec(`INSERT INTO hackathon_entries (hackathon_id, student_id) VALUES (${H}, ${index + 1})`)
   })
   return { ...db, ask: (from: number, to: number, note = '') => ask(db.d1, { hackathonId: H, from, to, note }) }
 }
@@ -163,12 +163,11 @@ test('only someone who hasn’t confirmed can be taken off, and only by a teamma
   assert.deepEqual(await ids(db, 1), [1, 2])
 })
 
-test('the directory never carries an email, and a hidden card or photo stays hidden', async () => {
+test('the directory never carries an email, and a hidden card stays hidden', async () => {
   const db = hall(['ana', 'ben', 'cy'])
-  db.exec(`UPDATE hackathon_entries SET visible = 0 WHERE student_id = 2; UPDATE students SET show_photo = 0 WHERE id = 3`)
+  db.exec(`UPDATE hackathon_entries SET visible = 0 WHERE student_id = 2`)
   const seen = await directory(db.d1, H, 1)
   assert.deepEqual(seen.map((person) => person.name), ['cy'])
-  assert.equal(seen[0].photo, null)
   assert.ok(!JSON.stringify(seen).includes('@bu.edu'))
   await assert.rejects(db.ask(1, 2), says(/not in this directory/))
   // Hidden, they can still ask, and then the person asked can see who it is.
@@ -184,4 +183,18 @@ test('someone the hackathon turned down leaves the directory, and nobody is told
   assert.deepEqual(seen.map((person) => person.name), ['cy'])
   assert.ok(!/accepted|application/.test(JSON.stringify(seen)))
   await assert.rejects(db.ask(1, 2), says(/not in this directory/))
+})
+
+test('a draft is nowhere to be found and can’t be asked, whoever knows its number', async () => {
+  const db = hall(['ana', 'ben'])
+  db.exec('UPDATE students SET published_at = NULL WHERE id = 2')
+  assert.deepEqual(await directory(db.d1, H, 1), [])
+  await assert.rejects(db.ask(1, 2), says(/not in this directory/))
+})
+
+test('how many they want is their profile’s number, unless this hackathon has its own, and never past its limit', async () => {
+  const db = hall(['ana', 'ben', 'cy', 'dee'], { max: 4, looking: 2 })
+  db.exec('UPDATE hackathon_entries SET looking = 0 WHERE student_id = 2; UPDATE hackathon_entries SET looking = 1 WHERE student_id = 3; UPDATE students SET looking = 9 WHERE id = 4')
+  assert.deepEqual((await directory(db.d1, H, 1)).map(({ name, room }) => [name, room]), [['ben', 0], ['cy', 1], ['dee', 3]])
+  await assert.rejects(db.ask(1, 2), says(/not looking/))
 })

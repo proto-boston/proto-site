@@ -1,0 +1,581 @@
+/* Setting up an account (Setup.tsx), and the parts of a profile that hold pictures (PictureDrop.tsx,
+   Gallery.tsx). Set as the rest of the student home is (student.module.css, DESIGN.md). */
+
+/* ---- The frame: three steps where the sidebar will be ---- */
+
+.shell {
+  grid-template-columns: 264px minmax(0, 1fr);
+}
+
+.steps {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 20px;
+  height: 100dvh;
+  padding: 28px 14px;
+  overflow: hidden auto;
+  border-right: 1px solid var(--rule);
+  background: var(--navy);
+}
+
+.steps ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.steps li > a:hover {
+  color: var(--ink);
+}
+
+.steps a:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: -2px;
+}
+
+.steps li > [aria-current] {
+  background: rgb(var(--frost-rgb) / 0.1);
+  color: var(--ink);
+}
+
+.stepsName {
+  margin: 0;
+  padding: 8px 12px 0;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid rgb(var(--frost-rgb) / 0.45);
+  border-radius: 50%;
+  font-size: 14px;
+}
+
+[aria-current] > .mark {
+  border-color: var(--ink);
+}
+
+[data-done] .mark {
+  border-color: var(--sun);
+  background: var(--sun);
+  color: var(--harbor);
+}
+
+.look {
+  align-self: start;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline: 12px;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.look:hover {
+  color: var(--ink);
+}
+
+.steps > :last-child {
+  align-self: end;
+  grid-row: 5;
+}
+
+/* ---- A place for a picture ---- */
+
+.drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 190px;
+  padding: 20px;
+  border: 2px dashed rgb(var(--frost-rgb) / 0.42);
+  border-radius: var(--radius-media);
+  color: var(--ink-soft);
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop:hover,
+.drop[data-over] {
+  border-color: var(--frost);
+  color: var(--ink);
+}
+
+.drop[data-over] {
+  background: rgb(var(--frost-rgb) / 0.08);
+}
+
+.drop[data-wrong] {
+  border-color: var(--coral);
+}
+
+.drop:has(:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: 3px;
+}
+
+.drop:has(:disabled) {
+  cursor: progress;
+}
+
+/* Over the lines of the snapshots behind it. */
+.snap > rect,
+.view > rect {
+  fill: var(--harbor);
+}
+
+.dropText {
+  display: grid;
+  gap: 2px;
+}
+
+.dropText > :first-child {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.drop[data-full] {
+  overflow: hidden;
+  border-style: solid;
+  border-color: var(--slab-edge);
+}
+
+.drop[data-shape='square'] {
+  max-width: 230px;
+  min-height: 230px;
+}
+
+.drop[data-shape='wide'][data-full] {
+  aspect-ratio: 16 / 10;
+  min-height: 0;
+}
+
+.drop > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.drop[data-full] > .dropText {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(var(--harbor-rgb) / 0.86);
+  font-size: var(--small-size);
+}
+
+/* ---- What they've made ---- */
+
+/* Three across on the form, each a picture with its name. */
+.gallery {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+}
+
+.gallery p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  overflow-wrap: anywhere;
+}
+
+.gallery ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gallery li > p {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.gallery li > img,
+.strip img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.addProject {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 2px dashed rgb(var(--frost-rgb) / 0.42);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font-size: var(--small-size);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.addProject svg {
+  font-size: 22px;
+}
+
+.addProject:hover {
+  border-color: var(--frost);
+}
+
+.addProject:focus-visible,
+.strip button:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+/* On a card they're a row that slides, the next one showing at the edge. */
+.strip {
+  display: grid;
+  grid-auto-columns: 78%;
+  grid-auto-flow: column;
+  gap: 10px;
+  margin: 0;
+  padding: 3px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--frost-rgb) / 0.4) transparent;
+  list-style: none;
+}
+
+.strip > li {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.strip > :only-child {
+  grid-column: 1;
+}
+
+.strip:has(> :only-child) {
+  grid-auto-columns: 100%;
+}
+
+.strip button {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font-size: var(--small-size);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.strip button:hover img {
+  border-color: var(--frost);
+}
+
+/* One of them, large. */
+.project > div {
+  clear: both;
+  display: grid;
+  gap: 18px;
+  padding: 0 clamp(18px, 3.4vw, 40px) clamp(18px, 3.4vw, 36px);
+}
+
+.project img {
+  width: 100%;
+  max-height: 66dvh;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+.project > div > div {
+  justify-content: space-between;
+}
+
+.projectForm {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.projectForm > h2 {
+  padding: 22px 20px 0;
+}
+
+.projectForm > form {
+  clear: both;
+  gap: 18px;
+  padding: 18px 20px 22px;
+}
+
+.projectForm form > div {
+  grid-column: 1 / -1;
+}
+
+/* ---- Which hackathons, and how ---- */
+
+/* Twice, to outweigh a form's own (student.module.css). */
+.plans.plans {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+}
+
+.plans > div {
+  grid-column: 1 / -1;
+}
+
+/* How you go at one stands beside which ones, where there's a side to stand on. */
+@media (min-width: 1200px) {
+  .plans.plans {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 36px 64px;
+    max-width: none;
+  }
+}
+
+.how {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+  min-width: 0;
+}
+
+.plans > .months,
+.plans > .how {
+  grid-column: auto;
+}
+
+.months {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+}
+
+.months > fieldset {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.months legend,
+.paces legend {
+  margin-bottom: 10px;
+  padding: 0;
+}
+
+.months label {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 14px;
+  min-height: 60px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.months label:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.months label > :not(input) {
+  grid-column: 2;
+}
+
+.months label > :not(:nth-child(2), input) {
+  font-weight: 400;
+}
+
+.months input {
+  grid-row: 1 / span 2;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--sun);
+}
+
+.months label:hover > :nth-child(2) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.months label:has(:disabled) {
+  cursor: default;
+}
+
+.months input:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+/* Four faces, side by side while they fit. */
+.paces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.paces > label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 18px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-media);
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.paces svg {
+  margin-bottom: 4px;
+  font-size: 60px;
+}
+
+.paces label > :last-child {
+  font-weight: 400;
+}
+
+.paces > label:hover {
+  border-color: var(--frost);
+}
+
+.paces > label:has(:checked) {
+  border-color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 12%, var(--harbor));
+  box-shadow: inset 0 0 0 1px var(--hue);
+}
+
+.paces > label:has(:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.paces > p {
+  grid-column: 1 / -1;
+}
+
+/* ---- The Discord ---- */
+
+.discord {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  padding-block: 12px;
+}
+
+.discord > svg {
+  color: var(--iris);
+  font-size: 72px;
+}
+
+@media (max-width: 1000px) {
+  .shell {
+    grid-template-columns: 224px minmax(0, 1fr);
+  }
+
+  .paces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* No side to spare: the steps go across the top. */
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .steps {
+    position: static;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: none;
+    gap: 8px;
+    height: auto;
+    padding: 12px 4px;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .stepsName,
+  .steps > :last-child p {
+    display: none;
+  }
+
+  .steps > :last-child {
+    grid-area: 1 / 2;
+    align-self: center;
+    padding: 0;
+    border: 0;
+  }
+
+  .steps ol {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+  }
+
+  .steps li > * {
+    min-height: 44px;
+    padding: 0 8px;
+    gap: 8px;
+    font-size: var(--small-size);
+  }
+
+  .mark {
+    width: 24px;
+    height: 24px;
+  }
+}

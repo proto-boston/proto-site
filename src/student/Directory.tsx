@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useLoaderData, useLocation, useNavigationType, useRouteError, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { HackathonHomeData, Person, Team } from '../../shared/home'
-import { applyFilters, DOMAINS, filterToDrop, GOALS, matchOf, NO_FILTERS, SORTS, sortPeople, sponsorOf, yearName, type FilterKey, type Filters, type Goal, type Match, type Sort } from '../../shared/match'
+import { applyFilters, DOMAINS, filterToDrop, matchOf, NO_FILTERS, PACES, SORTS, sortPeople, sponsorOf, yearName, type FilterKey, type Filters, type Match, type Pace, type Sort } from '../../shared/match'
 import { CloseIcon } from '../components/icons'
 import { PageIntro } from '../components/PageIntro'
 import { LoadError } from '../components/RouteStates'
@@ -10,21 +10,20 @@ import { SampleTag } from '../components/SampleTag'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { MODE_LABEL } from '../content/hackathons'
-import { DIRECTORY, FACTS, GOAL_COPY, HACKATHON, HOME_PATH, TEAM } from '../content/studentHome'
+import { DIRECTORY, FACTS, HACKATHON, HOME_PATH, PACE_COPY, TEAM } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { eventPath } from '../lib/paths'
 import { dateParts, formatDay, formatRange } from '../lib/dates'
-import { profilePath, useAct, useFreshOnReturn } from './data'
+import { useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
 import { FilterMenu, PILLS, Ticks, type FilterChoice } from './FilterMenu'
 import { GoButton } from './GoButton'
 import { SearchIcon, SparkIcon } from './icons'
 import { MajorFilter } from './MajorFilter'
-import { Badge, Choices, Confirm, Facts, Pace, PaceChoice, Problem, SpotsChoice, TeamMark, Tile } from './parts'
+import { Badge, Choices, Confirm, Facts, PaceChoice, PaceMark, Problem, SpotsChoice, TeamMark, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
 import { WhoLines } from './ProfileSheet'
 import { Shell } from './Shell'
-import { placesAt } from './sidebar'
 import styles from './student.module.css'
 
 type Act = ReturnType<typeof useAct>
@@ -108,7 +107,7 @@ function TeamStrip({ team, me, act, openHref }: { team: Team; me: number; act: A
   )
 }
 
-const GOAL_CHOICES = GOALS.map((value) => ({ value, label: <PaceChoice goal={value} /> }))
+const PACE_CHOICES = PACES.map((value) => ({ value, label: <PaceChoice pace={value} /> }))
 
 /**
  * The filters in a row over the people: whether there's a place for you, how they mean to spend the
@@ -128,7 +127,7 @@ function FilterRow({ people, teamMax, filters, set }: { people: readonly Person[
   return (
     <div className={styles.filterRow} role="group" aria-label={DIRECTORY.filters}>
       {ticks('room', spots.map((count) => ({ value: String(count), label: <SpotsChoice count={count} /> })))}
-      {ticks('goal', GOAL_CHOICES)}
+      {ticks('pace', PACE_CHOICES)}
       <FilterMenu label={DIRECTORY.brings} count={filters.brings.length} width={PILLS}>
         <Choices name="brings" legend={DIRECTORY.brings} choices={plain(DOMAINS)} picked={filters.brings} onPick={(brings) => set({ brings })} />
       </FilterMenu>
@@ -138,8 +137,8 @@ function FilterRow({ people, teamMax, filters, set }: { people: readonly Person[
   )
 }
 
-const LISTS: ListKey[] = ['room', 'goal', 'brings', 'year', 'major']
-const wordFor = (key: ListKey, value: string) => (key === 'goal' ? GOAL_COPY[value as Goal].label : key === 'year' ? yearName(value) : value)
+const LISTS: ListKey[] = ['room', 'pace', 'brings', 'year', 'major']
+const wordFor = (key: ListKey, value: string) => (key === 'pace' ? PACE_COPY[value as Pace].label : key === 'year' ? yearName(value) : value)
 
 /** What's picked, each to take off by itself. The same words can be a major and experience, so each says which. */
 function Picked({ filters, set, onClear }: { filters: Filters; set: (change: Partial<Filters>) => void; onClear: () => void }) {
@@ -168,7 +167,7 @@ function Picked({ filters, set, onClear }: { filters: Filters; set: (change: Par
 function PersonCard({ person, href }: { person: Person; href: string }) {
   return (
     <li className={styles.personCard}>
-      <Tile name={person.name} photo={person.photo} goal={person.goal}>
+      <Tile name={person.name} photo={person.photo} pace={person.pace}>
         <Badge person={person} />
       </Tile>
       <div className={styles.cardName}>
@@ -177,7 +176,7 @@ function PersonCard({ person, href }: { person: Person; href: string }) {
             {person.name}
           </Link>
         </h2>
-        <Pace goal={person.goal} />
+        <PaceMark pace={person.pace} />
       </div>
       <WhoLines year={person.year} major={person.major} />
       <p>
@@ -238,8 +237,8 @@ export function Directory() {
   const set = (some: Partial<Filters>) => change(writeFilters(view, some))
 
   const fitted = useMemo<Fitted[]>(
-    () => people.map((person) => ({ ...person, match: entry && matchOf({ ...entry, brings: me.brings }, person) })),
-    [people, entry, me.brings],
+    () => people.map((person) => ({ ...person, match: entry && matchOf(me, person) })),
+    [people, entry, me],
   )
   const shown = sortPeople(applyFilters(fitted, filters), sort)
   const drop = shown.length === 0 ? filterToDrop(people, filters) : null
@@ -255,15 +254,20 @@ export function Directory() {
 
   return (
     <Shell
+      me={me}
       title={hackathon.name}
       lede={`${formatRange(hackathon.starts, hackathon.ends)}, ${place}.${apply}`}
-      places={placesAt(data)}
       actions={
         <>
           {!entry && (
-            <Link className={ui.primary} to={profilePath(hackathon, 'edit')}>
-              {DIRECTORY.makeCard}
-            </Link>
+            <button
+              type="button"
+              className={ui.primary}
+              disabled={act.busy !== null || me.stage !== 'published'}
+              onClick={() => act.act('go', () => api(`/home/hackathons/${hackathon.id}/entry`, { method: 'PUT', body: { looking: null, visible: true } }))}
+            >
+              {DIRECTORY.going}
+            </button>
           )}
           {hackathon.href && (
             <a className={ui.textLink} href={hackathon.href} target="_blank" rel="noopener noreferrer">
@@ -275,9 +279,9 @@ export function Directory() {
       }
     >
       {!open && <Problem>{act.error}</Problem>}
-      {(!entry || !entry.visible) && (
+      {me.stage === 'published' && !entry?.visible && (
         <p className={styles.note}>
-          {entry ? DIRECTORY.hidden : DIRECTORY.noCard}
+          {entry ? DIRECTORY.hidden : DIRECTORY.notGoing}
         </p>
       )}
       {team && <TeamStrip team={team} me={me.id} act={act} openHref={openHref} />}

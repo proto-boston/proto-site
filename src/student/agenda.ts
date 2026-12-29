@@ -2,7 +2,6 @@
 // ready for it, the next three things on, and the rest.
 
 import type { HomeEvent, HomeHackathon } from '../../shared/home.ts'
-import { stepsDone } from '../../shared/match.ts'
 import { standingOf } from '../lib/nextHackathons.ts'
 
 /** Something on the calendar: a hackathon, or a night of Proto's. `mine` is one you're going to. */
@@ -52,18 +51,18 @@ export function agenda(hackathons: readonly HomeHackathon[], events: readonly Ho
   return { next, rest: rest.toSorted((a, b) => Number(b.mine || canGo(b)) - Number(a.mine || canGo(a))) }
 }
 
-export const STOPS = ['card', 'apply', 'decision', 'team', 'prep', 'weekend'] as const
+export const STOPS = ['apply', 'decision', 'team', 'prep', 'weekend'] as const
 export type Stop = (typeof STOPS)[number]
 
 /** The way to one hackathon: which stops are behind you, and the one you're at. Turned down, it ends there. */
 export function routeTo(item: HomeHackathon, goingToPrep: boolean): { stop: Stop; state: 'done' | 'here' | 'ahead' | 'no' }[] {
   const { hackathon, entry, team, prep } = item
-  const steps = stepsDone({ hasCard: entry !== null, applied: Boolean(entry?.application), teamSize: team?.members.length ?? 0, confirmed: 0, prepOpen: !goingToPrep })
   const { to } = standingOf(hackathon)
   const { application = '' } = entry ?? {}
   // There's nothing to do at a night that isn't on the calendar, or for applications that are over.
   const skipped: Partial<Record<Stop, boolean>> = { apply: to === 'closed' || to === 'now', decision: !application, prep: prep === null }
-  const done = (stop: Stop) => (stop === 'decision' ? application === 'accepted' : stop !== 'weekend' && steps[stop])
+  const steps: Record<Stop, boolean> = { apply: application !== '', decision: application === 'accepted', team: (team?.members.length ?? 0) > 1, prep: goingToPrep, weekend: false }
+  const done = (stop: Stop) => steps[stop]
   const here = over(item) ? null : STOPS.find((stop) => !done(stop) && !skipped[stop])
   return STOPS.map((stop) => ({ stop, state: stop === 'decision' && over(item) ? 'no' : done(stop) ? 'done' : stop === here ? 'here' : 'ahead' }))
 }

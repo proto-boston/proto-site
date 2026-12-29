@@ -1,24 +1,22 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useRevalidator } from 'react-router'
 import { YEARS } from '../../shared/constants'
-import type { EntryInput, HomeData, HomeHackathon, Student, StudentProfileInput } from '../../shared/home'
+import type { Project, Student, StudentProfileInput } from '../../shared/home'
 import { DOMAINS, LIMITS, MAX_BRINGS, MAX_SKILLS, PROMPTS, yearName, type Prompt } from '../../shared/match'
-import { Field, Form } from '../components/Form'
+import { Field, FieldIssue, Form } from '../components/Form'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
-import { HOME_PATH, PROFILE, PROFILE_PATH, PROMPT_COPY, WEEKEND } from '../content/studentHome'
+import { PROFILE, PROMPT_COPY } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
-import { hackathonPath, picksOf, profilePath, useAct, type Picks } from './data'
-import { DiscordIcon, GitHubIcon, LinkedInIcon } from './icons'
+import { asShown, tidied } from './data'
+import { GalleryField, ProjectDialog, Sheet } from './Gallery'
+import { DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, XIcon } from './icons'
 import { MajorField } from './MajorField'
-import { Choices, Confirm, Count, LongAnswer, Problem } from './parts'
+import { Choices, Count, LongAnswer } from './parts'
 import { PhotoField } from './PhotoField'
 import { ProfilePreview } from './ProfilePreview'
-import { rememberSignedIn } from './signedIn'
-import { Shell } from './Shell'
-import type { Places } from './sidebar'
+import { ProfileSheet } from './ProfileSheet'
 import styles from './student.module.css'
-import { WeekendPart } from './WeekendPart'
 
 /** The lines for skills in their own words, by index. */
 const LINES = Array.from({ length: MAX_SKILLS }, (_, index) => index)
@@ -35,99 +33,130 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+const REACH = [
+  { name: 'discord', Icon: DiscordIcon },
+  { name: 'instagram', Icon: InstagramIcon },
+  { name: 'x', Icon: XIcon },
+  { name: 'github', Icon: GitHubIcon },
+  { name: 'linkedin', Icon: LinkedInIcon },
+] as const
+
+const TYPED = ['name', 'pronouns', 'bio', 'answer', 'hopes', 'discord', 'instagram', 'x', 'linkedin', 'github'] as const
+
+/** A row of three skills says what's wrong at its first line. */
+const atField = (error: unknown) => {
+  if (!(error instanceof ApiError)) return error
+  const issues = Object.fromEntries(Object.entries(error.issues).map(([key, text]) => [key === 'skills' ? 'skill-0' : key.replace(/^skills\./, 'skill-'), text]))
+  return new ApiError(error.status, { error: error.message, issues })
+}
+
 /**
- * The form for your card, and the card as it comes together: what goes with you to every hackathon,
- * and, with `item`, what you say about that one.
+ * Everything about you, and the card it makes. Before it's published it can be saved as a draft with
+ * any of it missing, or looked at as others will see it; after that there's one button, and it's live.
  */
-export function ProfileForm({ data: { me }, item, places }: { data: HomeData; item: HomeHackathon | null; places: Places }) {
-  const navigate = useNavigate()
-  const entry = item?.entry
+export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise<void> | void }) {
   const [brings, setBrings] = useState(me.brings)
   const [major, setMajor] = useState(me.major)
   const [year, setYear] = useState(me.year as (typeof YEARS)[number] | '')
   const [icebreaker, setIcebreaker] = useState<Prompt | ''>(me.icebreaker)
-  const [showPhoto, setShowPhoto] = useState(me.showPhoto)
-  const [picks, setPicks] = useState<Picks | null>(item && picksOf(item))
   // What's been typed since the page opened, by field; the form itself keeps the fields.
   const [typed, setTyped] = useState<Record<string, string>>({})
+  const [project, setProject] = useState<Project | null | undefined>(undefined)
+  const [looking, setLooking] = useState(false)
+  const [drafted, setDrafted] = useState(false)
   const skillId = useId()
-  const { act, busy, error } = useAct()
+  const { revalidate } = useRevalidator()
+  /** Which button sent the form. The first one, and Enter, publish. */
+  const how = useRef<'publish' | 'draft' | 'preview'>('publish')
 
-  const now = (field: 'name' | 'pronouns' | 'bio' | 'answer' | 'discord' | 'linkedin' | 'github') => typed[field] ?? me[field]
-  const draft: Student = {
-    ...me,
-    name: now('name'),
-    major,
-    pronouns: now('pronouns'),
-    bio: now('bio'),
-    answer: now('answer'),
-    discord: now('discord'),
-    linkedin: now('linkedin'),
-    github: now('github'),
-    skills: LINES.map((index) => typed[`skill-${index}`] ?? me.skills[index] ?? ''),
-    year,
-    icebreaker,
-    brings,
-    showPhoto,
-  }
+  const live = me.stage === 'published'
+  const now = (field: (typeof TYPED)[number]) => typed[field] ?? me[field]
+  const words = Object.fromEntries(TYPED.map((field) => [field, now(field)])) as Record<(typeof TYPED)[number], string>
+  const draft: Student = { ...me, ...words, skills: LINES.map((index) => typed[`skill-${index}`] ?? me.skills[index] ?? ''), major, year, icebreaker, brings }
   const saved: Student = { ...me, skills: LINES.map((index) => me.skills[index] ?? '') }
-  const said = (field: 'why' | 'building' | 'wants') => typed[field] ?? entry?.[field] ?? ''
-  const weekend = picks && { ...picks, why: said('why'), building: said('building'), wants: said('wants') }
-  const savedWeekend = item && { ...picksOf(item), why: entry?.why ?? '', building: entry?.building ?? '', wants: entry?.wants ?? '' }
-  const changed = JSON.stringify([draft, weekend]) !== JSON.stringify([saved, savedWeekend])
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved)
 
   const save = async (values: Record<string, string>) => {
-    // The choice can't use the browser's own "required", so say it's missing before the server does.
-    if (picks && !picks.goal) throw new ApiError(400, { error: 'Something’s missing above.', issues: { goal: 'Pick one' } })
-    const { name, pronouns, bio, answer = '', discord, linkedin, github, why, building, wants } = values
-    const skills = LINES.map((index) => values[`skill-${index}`])
-    const body = { name, year, major, pronouns, bio, icebreaker, answer, skills, discord, linkedin, github, brings, showPhoto } as StudentProfileInput
-    await api('/home/profile', { method: 'PUT', body })
-    // The card needs the profile, so that goes first.
-    if (item) await api(`/home/hackathons/${item.hackathon.id}/entry`, { method: 'PUT', body: { ...picks, why, building, wants } as EntryInput })
-    if (!item) await navigate(me.ready ? PROFILE_PATH : HOME_PATH)
-    // A card just made goes to see who else is there.
-    else await navigate(entry ? profilePath(item.hackathon) : hackathonPath(item.hackathon))
+    const by = how.current
+    how.current = 'publish'
+    setDrafted(false)
+    const body = {
+      ...Object.fromEntries(TYPED.map((field) => [field, values[field] ?? ''])),
+      year,
+      major,
+      icebreaker,
+      brings,
+      skills: LINES.map((index) => values[`skill-${index}`]),
+      publish: by === 'publish',
+    } as unknown as StudentProfileInput
+    try {
+      await api('/home/profile', { method: 'PUT', body })
+    } catch (error) {
+      throw atField(error)
+    }
+    if (by === 'publish') return onDone()
+    await revalidate()
+    if (by === 'draft') setDrafted(true)
+    else setLooking(true)
   }
 
   const onInput = ({ target }: FormEvent) => {
     if (target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.type !== 'checkbox' && target.type !== 'file')) {
       const { name, value } = target
       if (name) setTyped((before) => ({ ...before, [name]: value }))
+      setDrafted(false)
     }
   }
 
   return (
-    <Shell title={PROFILE.title} places={places}>
+    <>
       <div className={styles.profile}>
         <div className={styles.profileForm} onInput={onInput}>
           <Form
             className={styles.form}
-            submitLabel={PROFILE.save}
-            pendingLabel={PROFILE.saving}
+            submitLabel={live ? PROFILE.save : PROFILE.publish}
+            pendingLabel={live ? PROFILE.saving : PROFILE.publishing}
             onSubmit={save}
             actions={
-              <span className={ui.small} role="status">
-                {changed && PROFILE.unsaved}
-              </span>
+              <>
+                {live ? (
+                  <button type="button" className={ui.secondary} onClick={() => setLooking(true)}>
+                    {PROFILE.previewButton}
+                  </button>
+                ) : (
+                  <>
+                    <button type="submit" formNoValidate className={ui.secondary} onClick={() => (how.current = 'preview')}>
+                      {PROFILE.previewButton}
+                    </button>
+                    <button type="submit" formNoValidate className={styles.quiet} onClick={() => (how.current = 'draft')}>
+                      {PROFILE.draft}
+                    </button>
+                  </>
+                )}
+                <span className={ui.small} role="status">
+                  {drafted ? PROFILE.drafted : changed && PROFILE.unsaved}
+                </span>
+              </>
             }
           >
-            <Part title={PROFILE.basics}>
-              <PhotoField me={me} shown={showPhoto} onShow={setShowPhoto} />
-              <Field label={PROFILE.name} wide>
-                <input className={styles.box} name="name" autoComplete="name" defaultValue={me.name} maxLength={60} required />
-              </Field>
-              <Field label={PROFILE.pronouns} wide>
-                <input className={styles.box} name="pronouns" defaultValue={me.pronouns} maxLength={30} autoCapitalize="none" />
-              </Field>
-              <Field label={PROFILE.year} wide>
-                <Select className={styles.box} listClassName={styles.menu} name="year" options={YEARS.map((value) => ({ value, label: yearName(value) }))} placeholder={PROFILE.yearPlaceholder} value={year} onChange={setYear} required />
-              </Field>
-              <Field label={PROFILE.major} wide>
-                <MajorField name="major" value={major} year={year} onChange={setMajor} />
-              </Field>
-            </Part>
-            <Part title={PROFILE.words}>
+            <Part title={PROFILE.about}>
+              <div className={styles.who}>
+                <PhotoField me={me} />
+                <div className={styles.beside}>
+                  <Field label={PROFILE.name} wide>
+                    <input className={styles.box} name="name" autoComplete="nickname" defaultValue={me.name} maxLength={60} />
+                  </Field>
+                  <Field label={PROFILE.pronouns} wide>
+                    <input className={styles.box} name="pronouns" defaultValue={me.pronouns} maxLength={30} autoCapitalize="none" />
+                  </Field>
+                  <Field label={PROFILE.year} wide>
+                    <Select className={styles.box} listClassName={styles.menu} name="year" options={YEARS.map((value) => ({ value, label: yearName(value) }))} placeholder={PROFILE.yearPlaceholder} value={year} onChange={setYear} />
+                  </Field>
+                  <Field label={PROFILE.major} wide>
+                    <MajorField name="major" value={major} year={year} onChange={setMajor} />
+                  </Field>
+                </div>
+              </div>
               <LongAnswer label={PROFILE.bio} name="bio" max={LIMITS.bio} value={me.bio} />
               <Field label={PROFILE.icebreaker} wide>
                 <Select className={styles.box} listClassName={styles.menu} name="icebreaker" options={PROMPTS.map((value) => ({ value, label: PROMPT_COPY[value] }))} placeholder={PROFILE.icebreakerPlaceholder} value={icebreaker} onChange={setIcebreaker} />
@@ -136,87 +165,60 @@ export function ProfileForm({ data: { me }, item, places }: { data: HomeData; it
               {icebreaker && <LongAnswer label={PROFILE.answer} name="answer" max={LIMITS.answer} value={now('answer')} />}
             </Part>
             <Part title={PROFILE.strengths}>
-              <Choices
-                name="brings"
-                legend={PROFILE.brings}
-                choices={DOMAINS.map((value) => ({ value, label: value }))}
-                picked={brings}
-                onPick={setBrings}
-                max={MAX_BRINGS}
-              />
-              <fieldset className={styles.choices}>
-                <legend className={styles.legend}>{PROFILE.skills}</legend>
-                <ol className={styles.skills}>
-                  {LINES.map((index) => (
-                    <li key={index}>
-                      <input className={styles.box} name={`skill-${index}`} aria-label={PROFILE.skill(index + 1)} aria-describedby={`${skillId}-${index}`} defaultValue={me.skills[index]} maxLength={LIMITS.skill} />
-                      <Count id={`${skillId}-${index}`} length={draft.skills[index].length} max={LIMITS.skill} />
-                    </li>
-                  ))}
-                </ol>
-              </fieldset>
+              <FieldIssue name="skill-0">
+                {(issue, issueId) => (
+                  <fieldset className={styles.choices}>
+                    <legend className={styles.legend}>{PROFILE.skills}</legend>
+                    <ol className={styles.skills}>
+                      {LINES.map((index) => (
+                        <li key={index}>
+                          <input
+                            className={styles.box}
+                            name={`skill-${index}`}
+                            aria-label={PROFILE.skill(index + 1)}
+                            aria-describedby={[`${skillId}-${index}`, issue && index === 0 && issueId].filter(Boolean).join(' ')}
+                            aria-invalid={issue && index === 0 ? true : undefined}
+                            defaultValue={me.skills[index]}
+                            maxLength={LIMITS.skill}
+                          />
+                          <Count id={`${skillId}-${index}`} length={draft.skills[index].length} max={LIMITS.skill} />
+                        </li>
+                      ))}
+                    </ol>
+                    {issue && (
+                      <p id={issueId} className={styles.error}>
+                        {issue}
+                      </p>
+                    )}
+                  </fieldset>
+                )}
+              </FieldIssue>
+              <Choices name="brings" legend={PROFILE.brings} choices={DOMAINS.map((value) => ({ value, label: value }))} picked={brings} onPick={setBrings} max={MAX_BRINGS} />
+              <LongAnswer label={PROFILE.hopes} name="hopes" max={LIMITS.hopes} value={me.hopes} />
             </Part>
-            {item && picks && (
-              <Part title={WEEKEND.title(item.hackathon.name)}>
-                <WeekendPart item={item} picks={picks} onPick={(change) => setPicks({ ...picks, ...change })} />
-              </Part>
-            )}
+            <Part title={PROFILE.gallery}>
+              <GalleryField projects={me.projects} onOpen={setProject} />
+            </Part>
             <Part title={PROFILE.contacts}>
-              <div className={styles.reach}>
-                <DiscordIcon />
-                <Field label={PROFILE.discord}>
-                  <input className={styles.box} name="discord" defaultValue={me.discord} maxLength={40} autoCapitalize="none" spellCheck={false} />
-                </Field>
-              </div>
-              <div className={styles.reach}>
-                <GitHubIcon />
-                <Field label={PROFILE.github}>
-                  <input className={styles.box} name="github" defaultValue={me.github} maxLength={200} inputMode="url" autoCapitalize="none" spellCheck={false} />
-                </Field>
-              </div>
-              <div className={styles.reach}>
-                <LinkedInIcon />
-                <Field label={PROFILE.linkedin}>
-                  <input className={styles.box} name="linkedin" defaultValue={me.linkedin} maxLength={200} inputMode="url" autoCapitalize="none" spellCheck={false} />
-                </Field>
-              </div>
+              {REACH.map(({ name, Icon }) => (
+                <div key={name} className={styles.reach}>
+                  <Icon />
+                  <Field label={PROFILE[name]}>
+                    <input className={styles.box} name={name} defaultValue={me[name]} maxLength={name === 'discord' ? 40 : 200} autoCapitalize="none" spellCheck={false} />
+                  </Field>
+                </div>
+              ))}
             </Part>
           </Form>
         </div>
-        <ProfilePreview me={draft} weekend={weekend} />
+        <ProfilePreview me={draft} />
       </div>
-      <div className={styles.foot}>
-        <Problem>{error}</Problem>
-        {item?.entry && !item.team && (
-          <Confirm
-            label={WEEKEND.leave(item.hackathon.name)}
-            text={WEEKEND.leaveText}
-            yes={WEEKEND.leaveYes}
-            no={WEEKEND.leaveNo}
-            busy={busy !== null}
-            onYes={() =>
-              act('leave', async () => {
-                await api(`/home/hackathons/${item.hackathon.id}/entry`, { method: 'DELETE' })
-                await navigate(hackathonPath(item.hackathon))
-              })
-            }
-          />
-        )}
-        <Confirm
-          label={PROFILE.remove}
-          text={PROFILE.removeText}
-          yes={PROFILE.removeYes}
-          no={PROFILE.removeNo}
-          busy={busy !== null}
-          onYes={() =>
-            act('remove', async () => {
-              await api('/home/account', { method: 'DELETE' })
-              rememberSignedIn(false)
-              await navigate(HOME_PATH)
-            })
-          }
-        />
-      </div>
-    </Shell>
+      {project !== undefined && <ProjectDialog project={project} onClose={() => setProject(undefined)} />}
+      {looking && (
+        <Sheet labelledBy="preview-name" onClose={() => setLooking(false)}>
+          <ProfileSheet person={asShown(tidied(draft))} titleId="preview-name" planned={me.planned} />
+        </Sheet>
+      )}
+    </>
   )
 }

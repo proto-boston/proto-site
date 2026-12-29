@@ -36,6 +36,16 @@ export const studentRoute: RouteObject = {
       lazy: { Component: async () => (await import('./Profile')).Profile },
       ...page,
     },
+    ...([
+      ['setup', 'SetupProfile'],
+      ['setup/hackathons', 'SetupPlans'],
+      ['setup/social', 'SetupSocial'],
+    ] as const).map(([path, name]) => ({
+      path,
+      loader: ({ request }: { request: Request }) => loadHome(request),
+      lazy: { Component: async () => (await import('./Setup'))[name] },
+      ...page,
+    })),
     {
       path: 'inbox',
       loader: ({ request }) => loadHome(request),
@@ -43,7 +53,7 @@ export const studentRoute: RouteObject = {
       ...page,
     },
     {
-      path: 'hackathons/:slug',
+      path: 'directory/:slug?',
       loader: ({ request, params }) => loadHackathon(request, params.slug),
       shouldRevalidate: unlessOnlySearch,
       lazy: {

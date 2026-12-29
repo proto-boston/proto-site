@@ -6,9 +6,8 @@ import ui from '../components/ui.module.css'
 import { INBOX } from '../content/studentHome'
 import { api } from '../lib/api'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
-import { Avatar, Facts, Pace, Problem } from './parts'
+import { Avatar, Facts, PaceMark, Problem } from './parts'
 import { Shell } from './Shell'
-import { placesHome } from './sidebar'
 import styles from './student.module.css'
 
 /** /home/inbox: the invites other people have sent you, to accept or pass on. */
@@ -36,7 +35,7 @@ export function Inbox() {
   }
 
   return (
-    <Shell title={INBOX.title} lede={requests.length ? INBOX.waiting(requests.length) : INBOX.none} places={placesHome(data)}>
+    <Shell me={data.me} title={INBOX.title} lede={requests.length ? INBOX.waiting(requests.length) : INBOX.none}>
       <Problem>{act.error}</Problem>
       {said && (
         <p ref={note} className={styles.note} tabIndex={-1}>
@@ -55,7 +54,7 @@ export function Inbox() {
                   <p className={ui.small}>
                     <Facts items={[INBOX.wants(hackathon.name), yearName(from.year), from.major]} />
                   </p>
-                  {from.goal && <Pace goal={from.goal} label />}
+                  <PaceMark pace={from.pace} label />
                   {request.note && <p className={styles.said}>“{request.note}”</p>}
                 </div>
                 <div className={styles.buttons}>

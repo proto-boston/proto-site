@@ -56,9 +56,10 @@ export function MajorField({ value, year, onChange, ...field }: { name: string; 
   }, [open, active, typed])
 
   // The browser's own check, so a form can't go with half a word in it and quietly keep the old one.
+  // An empty one is the server's to say, with everything else that's missing.
   useEffect(() => {
-    input.current?.setCustomValidity((typed === null ? value : '') ? '' : MAJOR.pick)
-  }, [typed, value])
+    input.current?.setCustomValidity(typed?.trim() ? MAJOR.pick : '')
+  }, [typed])
 
   const onKeyDown = (event: KeyboardEvent) => {
     const { key } = event
@@ -88,7 +89,6 @@ export function MajorField({ value, year, onChange, ...field }: { name: string; 
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         autoComplete="off"
         spellCheck={false}
-        required
         placeholder={MAJOR.placeholder}
         value={typed ?? value}
         onChange={(event) => {

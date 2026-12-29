@@ -6,8 +6,13 @@ import {
   entryInput,
   partInput,
   planInput,
+  plansInput,
+  projectInput,
+  publishInput,
   removeInput,
   requestInput,
+  socialInput,
+  studentDraftInput,
   studentProfileInput,
   taskInput,
   taskPatch,
@@ -17,15 +22,17 @@ import {
   type HomeEvent,
   type IncomingRequest,
 } from '../../shared/home'
-import { prepNightFor, teamSpots, type Application, type Goal } from '../../shared/match'
+import { prepNightFor, type Application, type Pace } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
 import { bostonToday } from '../lib/dates'
-import { ApiError, bodyFields, idParam, readBody } from '../lib/http'
-import { destroyStudentSession } from '../lib/student'
-import { PHOTO_MAX_BYTES, PHOTO_SQL, readPhoto, removePhoto, savePhoto } from '../lib/studentPhotos'
+import { ApiError, bodyFields, idParam, issuesOf, parseInput, readBody } from '../lib/http'
+import { goTo, notGoing, savePlans } from '../lib/plans'
+import { destroyStudentSession, requirePublished } from '../lib/student'
+import { addProject, PHOTO_MAX_BYTES, PHOTO_SQL, PROJECT_MAX_BYTES, readPhoto, removePhoto, removeProject, savePhoto, saveProject } from '../lib/studentPhotos'
+import { listOf } from '../lib/studentProfile'
 import { sendTeamMail } from '../lib/teamMail'
-import { accept, answer, ask, SHOWN_SQL, directory, leave, leaveAll, listOf, removeTeammate, requireTeam, savePlan, teamFor } from '../lib/teams'
+import { accept, answer, ask, directory, leave, leaveAll, LOOKING_SQL, removeTeammate, requireTeam, savePlan, SHOWN_SQL, teamFor } from '../lib/teams'
 import type { AppEnv } from '../types'
 
 // The student home: a signed-in student's profile, their card at each hackathon, who else is going,
@@ -71,24 +78,24 @@ async function upcomingEvents(db: D1Database, email: string): Promise<HomeEvent[
 }
 
 interface EntryRow {
-  goal: Goal
-  building: string
-  why: string
-  wants: string
+  hackathon_id: number
   looking: number
+  own_looking: number
   visible: number
   application: Application
 }
 
-const toEntry = (row: EntryRow): Entry => ({
-  goal: row.goal,
-  building: row.building,
-  why: row.why,
-  wants: row.wants,
-  looking: row.looking,
-  visible: row.visible === 1,
-  application: row.application,
-})
+/** This student's cards, one for each hackathon they're going to. */
+const entriesOf = (db: D1Database, studentId: number) =>
+  db
+    .prepare(
+      `SELECT e.hackathon_id, ${LOOKING_SQL} AS looking, e.looking IS NOT NULL AS own_looking, e.visible, e.application
+       FROM hackathon_entries e JOIN students s ON s.id = e.student_id WHERE e.student_id = ?`,
+    )
+    .bind(studentId)
+    .all<EntryRow>()
+
+const toEntry = (row: EntryRow): Entry => ({ looking: row.looking, ownLooking: row.own_looking === 1, visible: row.visible === 1, application: row.application })
 
 /** The hackathon, if it's on the site and hasn't ended. Cards, asks and teams stop when it's over. */
 async function openHackathon(c: Context<AppEnv>, id: number): Promise<{ id: number; name: string; team_max: number }> {
@@ -107,31 +114,30 @@ app.get('/api/home', async (c) => {
     upcomingEvents(DB, me.email),
     DB.prepare(
       `SELECT e.hackathon_id, COUNT(*) AS people,
-         SUM(CASE WHEN t.id IS NULL THEN e.looking > 0
+         SUM(CASE WHEN t.id IS NULL THEN ${LOOKING_SQL} > 0
              ELSE (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) < t.size_goal END) AS looking
-       FROM hackathon_entries e
+       FROM hackathon_entries e JOIN students s ON s.id = e.student_id
        LEFT JOIN team_members m ON m.hackathon_id = e.hackathon_id AND m.student_id = e.student_id
        LEFT JOIN teams t ON t.id = m.team_id
        WHERE ${SHOWN_SQL} AND e.student_id <> ? GROUP BY e.hackathon_id`,
     )
       .bind(me.id)
       .all<{ hackathon_id: number; people: number; looking: number }>(),
-    DB.prepare('SELECT * FROM hackathon_entries WHERE student_id = ?').bind(me.id).all<EntryRow & { hackathon_id: number }>(),
+    entriesOf(DB, me.id),
     DB.prepare(
-      `SELECT t.hackathon_id, t.name, t.size_goal, s.id, s.name AS member, s.brings, ${PHOTO_SQL}, s.show_photo, x.confirmed FROM team_members m
+      `SELECT t.hackathon_id, t.name, t.size_goal, s.id, s.name AS member, s.brings, ${PHOTO_SQL}, x.confirmed FROM team_members m
        JOIN teams t ON t.id = m.team_id JOIN team_members x ON x.team_id = t.id JOIN students s ON s.id = x.student_id
        WHERE m.student_id = ? ORDER BY x.joined_at, s.id`,
     )
       .bind(me.id)
-      .all<{ hackathon_id: number; name: string; size_goal: number; id: number; member: string; brings: string; avatar_url: string | null; show_photo: number; confirmed: number }>(),
+      .all<{ hackathon_id: number; name: string; size_goal: number; id: number; member: string; brings: string; photo: string | null; confirmed: number }>(),
     DB.prepare(
-      `SELECT r.id, r.note, r.hackathon_id, h.name AS hackathon, s.id AS from_id, s.name, ${PHOTO_SQL}, s.show_photo, s.year, s.major, e.goal
+      `SELECT r.id, r.note, r.hackathon_id, h.name AS hackathon, s.id AS from_id, s.name, ${PHOTO_SQL}, s.year, s.major, s.pace
        FROM team_requests r JOIN hackathons h ON h.id = r.hackathon_id JOIN students s ON s.id = r.from_id
-       LEFT JOIN hackathon_entries e ON e.hackathon_id = r.hackathon_id AND e.student_id = r.from_id
        WHERE r.to_id = ? AND r.status = 'pending' AND h.published = 1 AND h.ends >= ? ORDER BY r.created_at, r.id`,
     )
       .bind(me.id, bostonToday())
-      .all<{ id: number; note: string; hackathon_id: number; hackathon: string; from_id: number; name: string; avatar_url: string | null; show_photo: number; year: string; major: string; goal: Goal | null }>(),
+      .all<{ id: number; note: string; hackathon_id: number; hackathon: string; from_id: number; name: string; photo: string | null; year: string; major: string; pace: Pace }>(),
   ])
 
   const data: HomeData = {
@@ -141,7 +147,7 @@ app.get('/api/home', async (c) => {
       (row): IncomingRequest => ({
         id: row.id,
         hackathon: { id: row.hackathon_id, name: row.hackathon },
-        from: { id: row.from_id, name: row.name, photo: row.show_photo ? row.avatar_url : null, year: row.year, major: row.major, goal: row.goal },
+        from: { id: row.from_id, name: row.name, photo: row.photo, year: row.year, major: row.major, pace: row.pace },
         note: row.note,
       }),
     ),
@@ -157,7 +163,7 @@ app.get('/api/home', async (c) => {
         team: team.length
           ? {
               name: team[0].name,
-              members: team.map((row) => ({ id: row.id, name: row.member, photo: row.show_photo ? row.avatar_url : null, brings: listOf(row.brings) })),
+              members: team.map((row) => ({ id: row.id, name: row.member, photo: row.photo, brings: listOf(row.brings) })),
               confirmed: team.filter((row) => row.confirmed).length,
               sizeGoal: team[0].size_goal,
             }
@@ -171,50 +177,106 @@ app.get('/api/home', async (c) => {
 
 // ---- You -----------------------------------------------------------------------------------------
 
+/**
+ * Their profile. A draft may leave anything empty; publishing it, or saving one that's published
+ * already, takes everything another student needs to see. Whatever's missing comes back at once.
+ */
 app.put('/api/home/profile', async (c) => {
-  const input = await readBody(c, studentProfileInput)
+  const me = c.var.student
+  const { publish } = await readBody(c, publishInput)
+  if (publish && me.stage === 'down') throw new ApiError(409, 'Proto took this profile down. Write to hello@proto.boston to put it back up.')
+  const whole = publish || me.stage === 'published'
+  const { data, error } = (whole ? studentProfileInput : studentDraftInput).safeParse(await bodyFields(c))
+  const issues = { ...(whole && !me.photo && { photo: 'Upload a headshot' }), ...(error && issuesOf(error)) }
+  if (!data || Object.keys(issues).length) throw new ApiError(400, whole ? 'Something’s missing above.' : 'Something above needs fixing.', issues)
   await c.env.DB.prepare(
-    `UPDATE students SET name = ?, year = ?, major = ?, pronouns = ?, bio = ?, icebreaker = ?, answer = ?, skills = ?, brings = ?, discord = ?, linkedin = ?, github = ?, show_photo = ?,
-       updated_at = ${NOW} WHERE id = ?`,
+    `UPDATE students SET name = ?, year = ?, major = ?, pronouns = ?, bio = ?, icebreaker = ?, answer = ?, skills = ?, brings = ?, hopes = ?, discord = ?, instagram = ?, x = ?, linkedin = ?, github = ?,
+       saved_at = COALESCE(saved_at, ${NOW}), published_at = ${publish ? `COALESCE(published_at, ${NOW})` : 'published_at'}, updated_at = ${NOW} WHERE id = ?`,
   )
     .bind(
-      input.name,
-      input.year,
-      input.major,
-      input.pronouns,
-      input.bio,
+      data.name || me.name,
+      data.year,
+      data.major,
+      data.pronouns,
+      data.bio,
       // A line nobody finished isn't kept.
-      input.answer ? input.icebreaker : '',
-      input.icebreaker ? input.answer : '',
-      JSON.stringify(input.skills),
-      JSON.stringify(input.brings),
-      input.discord,
-      input.linkedin,
-      input.github,
-      input.showPhoto ? 1 : 0,
-      c.var.student.id,
+      data.answer ? data.icebreaker : '',
+      data.icebreaker ? data.answer : '',
+      JSON.stringify(data.skills),
+      JSON.stringify(data.brings),
+      data.hopes,
+      data.discord,
+      data.instagram,
+      data.x,
+      data.linkedin,
+      data.github,
+      me.id,
     )
     .run()
   return c.body(null, 204)
 })
 
-// Their photo, a multipart form with the picture as `file`. The page has already cut it down.
-app.put('/api/home/photo', async (c) => {
-  await limitStudent(c)
-  const tooBig = 'That photo is too big. Try another one.'
-  if (Number(c.req.header('Content-Length') ?? 0) > PHOTO_MAX_BYTES + 16 * 1024) {
-    await c.req.raw.body?.cancel().catch(() => {})
-    throw new ApiError(413, tooBig)
-  }
-  const file = (await bodyFields(c))?.file
-  if (!(file instanceof File) || file.size === 0) throw new ApiError(400, 'Choose a photo to upload.')
-  if (file.size > PHOTO_MAX_BYTES) throw new ApiError(413, tooBig)
-  if (!(await savePhoto(c.env.DB, c.var.student.id, new Uint8Array(await file.arrayBuffer())))) throw new ApiError(415, 'That isn’t a JPEG, PNG or WebP picture.')
+/** The second step of setting up: which hackathons, and how they go at one. */
+app.put('/api/home/plans', async (c) => {
+  requirePublished(c.var.student)
+  const input = await readBody(c, plansInput)
+  await savePlans(c.env.DB, c.var.student.id, input, await upcomingHackathons(c.env.DB))
   return c.body(null, 204)
 })
 
+app.put('/api/home/social', async (c) => {
+  const { social } = await readBody(c, socialInput)
+  await c.env.DB.prepare(`UPDATE students SET social = ?, updated_at = ${NOW} WHERE id = ?`).bind(social, c.var.student.id).run()
+  return c.body(null, 204)
+})
+
+// ---- Pictures: their headshot, and what they've made ------------------------------------------------
+
+const TOO_BIG = 'That picture is too big. Try another one.'
+
+/** A multipart form with the picture as `file`, which the page has already cut down, and any words with it. */
+async function pictureForm(c: Context<AppEnv>, max: number): Promise<{ fields: Record<string, unknown>; bytes: Uint8Array | null }> {
+  await limitStudent(c)
+  if (Number(c.req.header('Content-Length') ?? 0) > max + 16 * 1024) {
+    await c.req.raw.body?.cancel().catch(() => {})
+    throw new ApiError(413, TOO_BIG)
+  }
+  const { file, ...fields } = (await bodyFields(c)) ?? {}
+  if (!(file instanceof File) || file.size === 0) return { fields, bytes: null }
+  if (file.size > max) throw new ApiError(413, TOO_BIG)
+  return { fields, bytes: new Uint8Array(await file.arrayBuffer()) }
+}
+
+app.put('/api/home/photo', async (c) => {
+  const { bytes } = await pictureForm(c, PHOTO_MAX_BYTES)
+  if (!bytes) throw new ApiError(400, 'Choose a photo to upload.')
+  await savePhoto(c.env.DB, c.var.student.id, bytes)
+  return c.body(null, 204)
+})
+
+// A profile others see keeps one, so there it's swapped, never taken down.
 app.delete('/api/home/photo', async (c) => {
+  if (c.var.student.stage === 'published') throw new ApiError(409, 'Your profile needs a headshot. Upload a new one to replace it.')
   await removePhoto(c.env.DB, c.var.student.id)
+  return c.body(null, 204)
+})
+
+app.post('/api/home/projects', async (c) => {
+  const { fields, bytes } = await pictureForm(c, PROJECT_MAX_BYTES)
+  const words = parseInput(projectInput, fields)
+  if (!bytes) throw new ApiError(400, 'Add a picture of it.', { file: 'Add a picture of it' })
+  await addProject(c.env.DB, c.var.student.id, words, bytes)
+  return c.body(null, 201)
+})
+
+app.put('/api/home/projects/:id', async (c) => {
+  const { fields, bytes } = await pictureForm(c, PROJECT_MAX_BYTES)
+  await saveProject(c.env.DB, c.var.student.id, idParam(c), parseInput(projectInput, fields), bytes)
+  return c.body(null, 204)
+})
+
+app.delete('/api/home/projects/:id', async (c) => {
+  await removeProject(c.env.DB, c.var.student.id, idParam(c))
   return c.body(null, 204)
 })
 
@@ -243,60 +305,37 @@ app.delete('/api/home/account', async (c) => {
 app.get('/api/home/hackathons/:slug', async (c) => {
   const me = c.var.student
   const slug = c.req.param('slug')
+  const [hackathons, entries] = await Promise.all([upcomingHackathons(c.env.DB), entriesOf(c.env.DB, me.id)])
+  const entryAt = (id: number) => entries.results.find((row) => row.hackathon_id === id)
   // By name; a name isn't unique from one year to the next, and the soonest one is the one meant.
-  const hackathons = await upcomingHackathons(c.env.DB)
-  const hackathon = hackathons.find((item) => slugOf(item.name) === slug)
+  // A dash is the one they're going to next, or else the next there is.
+  const hackathon =
+    slug === '-'
+      ? (hackathons.find(({ id }) => (entryAt(id)?.application ?? 'rejected') !== 'rejected') ?? hackathons[0])
+      : hackathons.find((item) => slugOf(item.name) === slug)
   if (!hackathon) throw new ApiError(404, 'That hackathon isn’t on the list.')
-  const [events, entries, teams, team, people] = await Promise.all([
+  const [events, team, people] = await Promise.all([
     upcomingEvents(c.env.DB, me.email),
-    c.env.DB.prepare('SELECT * FROM hackathon_entries WHERE student_id = ?').bind(me.id).all<EntryRow & { hackathon_id: number }>(),
-    c.env.DB.prepare(
-      `SELECT m.hackathon_id, t.size_goal AS goal, (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS members
-       FROM team_members m JOIN teams t ON t.id = m.team_id WHERE m.student_id = ?`,
-    )
-      .bind(me.id)
-      .all<{ hackathon_id: number; goal: number; members: number }>(),
     teamFor(c.env.DB, hackathon.id, me.id),
     directory(c.env.DB, hackathon.id, me.id),
   ])
-  const entryAt = (id: number) => entries.results.find((row) => row.hackathon_id === id)
   const entry = entryAt(hackathon.id)
-  const mine = hackathons.flatMap((item) => {
-    const card = entryAt(item.id)
-    if (!card) return []
-    const on = teams.results.find((row) => row.hackathon_id === item.id)
-    return {
-      id: item.id,
-      name: item.name,
-      application: card.application,
-      prep: prepNightFor(item, events),
-      team: teamSpots(on ? { members: on.members, goal: on.goal } : null, card.looking),
-    }
-  })
-  const data: HackathonHomeData = { me, hackathon, prep: prepNightFor(hackathon, events), mine, entry: entry ? toEntry(entry) : null, team, people }
+  const data: HackathonHomeData = {
+    me,
+    hackathon,
+    prep: prepNightFor(hackathon, events),
+    hackathons: hackathons.map(({ id, name, starts, ends }) => ({ id, name, starts, ends, going: entryAt(id) !== undefined })),
+    entry: entry ? toEntry(entry) : null,
+    team,
+    people,
+  }
   return c.json(data)
 })
 
 app.put('/api/home/hackathons/:id/entry', async (c) => {
   const hackathon = await openHackathon(c, idParam(c))
-  if (!c.var.student.ready) throw new ApiError(409, 'Fill in your profile first.')
-  const input = await readBody(c, entryInput)
-  await c.env.DB.prepare(
-    `INSERT INTO hackathon_entries (hackathon_id, student_id, goal, building, why, wants, looking, visible) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (hackathon_id, student_id) DO UPDATE SET goal = excluded.goal,
-       building = excluded.building, why = excluded.why, wants = excluded.wants, looking = excluded.looking, visible = excluded.visible, updated_at = ${NOW}`,
-  )
-    .bind(
-      hackathon.id,
-      c.var.student.id,
-      input.goal,
-      input.building,
-      input.why,
-      input.wants,
-      Math.min(input.looking, hackathon.team_max - 1),
-      input.visible ? 1 : 0,
-    )
-    .run()
+  requirePublished(c.var.student)
+  await goTo(c.env.DB, hackathon.id, c.var.student.id, await readBody(c, entryInput))
   return c.body(null, 204)
 })
 
@@ -306,27 +345,18 @@ app.put('/api/home/hackathons/:id/application', async (c) => {
   const { meta } = await c.env.DB.prepare(`UPDATE hackathon_entries SET application = ?, updated_at = ${NOW} WHERE hackathon_id = ? AND student_id = ?`)
     .bind(application, idParam(c), c.var.student.id)
     .run()
-  if (!meta.changes) throw new ApiError(409, 'Add your card for this hackathon first.')
+  if (!meta.changes) throw new ApiError(409, 'Say you’re going to this hackathon first.')
   return c.body(null, 204)
 })
 
-// Not going after all: the card and every open ask go. A team has to be left first, on purpose.
 app.delete('/api/home/hackathons/:id/entry', async (c) => {
-  const id = idParam(c)
-  const me = c.var.student.id
-  if (await teamFor(c.env.DB, id, me)) throw new ApiError(409, 'Leave your team first.')
-  await c.env.DB.batch([
-    c.env.DB.prepare(
-      `UPDATE team_requests SET status = 'withdrawn', answered_at = ${NOW} WHERE hackathon_id = ?1 AND status = 'pending' AND (from_id = ?2 OR to_id = ?2)`,
-    ).bind(id, me),
-    c.env.DB.prepare('DELETE FROM hackathon_entries WHERE hackathon_id = ? AND student_id = ?').bind(id, me),
-  ])
+  await notGoing(c.env.DB, idParam(c), c.var.student.id)
   return c.body(null, 204)
 })
 
 // ---- Asking and answering ------------------------------------------------------------------------
 
-const hackathonPath = (name: string) => `/home/hackathons/${slugOf(name)}`
+const hackathonPath = (name: string) => `/home/directory/${slugOf(name)}`
 
 async function person(db: D1Database, id: number) {
   return db.prepare('SELECT name, email FROM students WHERE id = ?').bind(id).first<{ name: string; email: string }>()
@@ -348,6 +378,7 @@ async function mailJoined(c: Context<AppEnv>, teamId: number, answerer: number, 
 }
 
 app.post('/api/home/hackathons/:id/requests', async (c) => {
+  requirePublished(c.var.student)
   await limitStudent(c)
   const hackathon = await openHackathon(c, idParam(c))
   const me = c.var.student
@@ -371,6 +402,7 @@ app.post('/api/home/hackathons/:id/requests', async (c) => {
 
 app.post('/api/home/requests/:id/accept', async (c) => {
   const me = c.var.student
+  requirePublished(me)
   const { teamId, hackathonId } = await accept(c.env.DB, idParam(c), me.id)
   const hackathon = await c.env.DB.prepare('SELECT name FROM hackathons WHERE id = ?').bind(hackathonId).first<{ name: string }>()
   if (hackathon) c.executionCtx.waitUntil(mailJoined(c, teamId, me.id, hackathon.name))

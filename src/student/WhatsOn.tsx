@@ -9,9 +9,9 @@ import { dateParts, daysUntil, formatDay, formatRange } from '../lib/dates'
 import { eventPath } from '../lib/paths'
 import type { Thing } from './agenda'
 import look from './dashboard.module.css'
-import { deadlineOf, hackathonPath, profilePath } from './data'
+import { deadlineOf, hackathonPath } from './data'
 import { GoButton } from './GoButton'
-import { Pace, TeamMark } from './parts'
+import { TeamMark } from './parts'
 
 /** What a thing on the calendar says of itself, whichever kind it is. A hackathon is one of the big ones (DESIGN.md). */
 const said = (thing: Thing) =>
@@ -25,13 +25,13 @@ function Yours({ thing }: { thing: Thing }) {
   const { entry, team, hackathon } = thing.item
   if (!entry) {
     return (
-      <Link className={ui.secondary} to={profilePath(hackathon, 'edit')}>
-        {DASHBOARD.makeCard}
+      <Link className={ui.secondary} to={hackathonPath(hackathon)}>
+        {DASHBOARD.see}
         <span className={ui.srOnly}> for {hackathon.name}</span>
       </Link>
     )
   }
-  return team ? <TeamMark size={team.members.length} goal={team.sizeGoal} /> : <Pace goal={entry.goal} label />
+  return <TeamMark size={team?.members.length ?? 1} goal={team?.sizeGoal ?? 1 + entry.looking} />
 }
 
 /** The next three things on, each a page of a calendar. */

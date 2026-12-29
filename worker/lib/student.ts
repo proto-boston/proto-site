@@ -2,13 +2,12 @@ import type { Context, MiddlewareHandler } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { STUDENT_DOMAINS } from '../../shared/constants'
 import type { Student } from '../../shared/home'
-import type { Prompt } from '../../shared/match'
+import type { Social } from '../../shared/match'
 import type { AppEnv } from '../types'
 import { randomToken, sha256 } from './crypto'
 import { ApiError } from './http'
 import { isAllowed, isLocalDev, sqliteTime } from './session'
-import { PHOTO_SQL } from './studentPhotos'
-import { listOf } from './teams'
+import { PROFILE_SQL, profileOf, type ProfileRow } from './studentProfile'
 
 // The student home's session. It works like the portal's (lib/session.ts): a random token in an
 // HttpOnly cookie, its SHA-256 in student_sessions. It's a cookie and a table of its own, so a
@@ -27,24 +26,24 @@ export async function mayUseHome(env: Env, email: string, url: string): Promise<
   return (STUDENT_DOMAINS as readonly string[]).includes(domain) || isAllowed(env, email, url)
 }
 
-interface Profile {
+interface Account {
   sub: string
   email: string
   name: string | null
-  avatarUrl: string | null
 }
 
 /** Start a session, making the student's row the first time. Call only after mayUseHome. */
-export async function createStudentSession(c: Context<AppEnv>, profile: Profile): Promise<void> {
-  const email = profile.email.toLowerCase()
-  // Someone who joined Proto has told us their year already. Their own edits to the profile stay.
+export async function createStudentSession(c: Context<AppEnv>, { sub, name, ...account }: Account): Promise<void> {
+  const email = account.email.toLowerCase()
+  // Their first name is a start on what they go by, and someone who joined Proto has told us their
+  // year already. Their own edits to the profile stay.
   const student = await c.env.DB.prepare(
-    `INSERT INTO students (email, google_sub, avatar_url, name, year)
-     VALUES (?1, ?2, ?3, ?4, COALESCE((SELECT year FROM members WHERE email = ?1), ''))
-     ON CONFLICT (email) DO UPDATE SET google_sub = excluded.google_sub, avatar_url = excluded.avatar_url
+    `INSERT INTO students (email, google_sub, name, year)
+     VALUES (?1, ?2, ?3, COALESCE((SELECT year FROM members WHERE email = ?1), ''))
+     ON CONFLICT (email) DO UPDATE SET google_sub = excluded.google_sub
      RETURNING id`,
   )
-    .bind(email, profile.sub, profile.avatarUrl, profile.name?.trim().slice(0, 60) || email.split('@')[0])
+    .bind(email, sub, name?.trim().split(/\s+/)[0].slice(0, 60) || email.split('@')[0])
     .first<{ id: number }>()
   if (!student) throw new ApiError(500, 'Could not sign you in.')
   const token = randomToken()
@@ -62,24 +61,19 @@ export async function destroyStudentSession(c: Context<AppEnv>): Promise<void> {
   deleteCookie(c, COOKIE, { path: '/', secure: true })
 }
 
-interface StudentRow {
+interface StudentRow extends ProfileRow {
   id: number
   email: string
-  avatar_url: string | null
-  uploaded: number
-  show_photo: number
-  name: string
-  year: string
-  major: string
-  pronouns: string
-  bio: string
-  icebreaker: Prompt | ''
-  answer: string
-  skills: string
-  brings: string
-  discord: string
-  linkedin: string
-  github: string
+  looking: number
+  saved_at: string | null
+  published_at: string | null
+  planned_at: string | null
+  social: Social | ''
+}
+
+/** Showing up in a directory, and asking or answering anyone there, takes a published profile. */
+export function requirePublished(student: Student): void {
+  if (student.stage !== 'published') throw new ApiError(409, 'Publish your profile first.')
 }
 
 /** Every /api/home route: 401 without a live session. Sets `c.var.student`. */
@@ -87,7 +81,7 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, COOKIE)
   const row = token
     ? await c.env.DB.prepare(
-        `SELECT s.id, s.email, ${PHOTO_SQL}, EXISTS (SELECT 1 FROM student_photos p WHERE p.student_id = s.id) AS uploaded, s.show_photo, s.name, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.discord, s.linkedin, s.github
+        `SELECT s.id, s.email, ${PROFILE_SQL}, s.looking, s.saved_at, s.published_at, s.planned_at, s.social
          FROM student_sessions x JOIN students s ON s.id = x.student_id
          WHERE x.token_hash = ? AND x.expires_at > datetime('now')`,
       )
@@ -96,26 +90,14 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
     : null
   // Checked on every request, so taking a domain off the list or someone out of the portal holds at once.
   if (!row || !(await mayUseHome(c.env, row.email, c.req.url))) throw new ApiError(401, 'Sign in to continue.')
-  const brings = listOf(row.brings)
   const student: Student = {
     id: row.id,
     email: row.email,
-    name: row.name,
-    avatarUrl: row.avatar_url,
-    uploadedPhoto: row.uploaded === 1,
-    showPhoto: row.show_photo === 1,
-    year: row.year,
-    major: row.major,
-    pronouns: row.pronouns,
-    icebreaker: row.icebreaker,
-    answer: row.answer,
-    bio: row.bio,
-    skills: listOf(row.skills),
-    brings,
-    discord: row.discord,
-    linkedin: row.linkedin,
-    github: row.github,
-    ready: row.year !== '' && row.major !== '' && brings.length > 0,
+    ...profileOf(row),
+    looking: row.looking,
+    stage: row.published_at ? 'published' : row.saved_at ? 'draft' : 'new',
+    planned: row.planned_at !== null,
+    social: row.social,
   }
   c.set('student', student)
   c.header('Cache-Control', 'no-store')

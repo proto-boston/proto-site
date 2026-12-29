@@ -3,18 +3,19 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { redirect, useNavigate, useRevalidator } from 'react-router'
-import type { Entry, HackathonHomeData, HomeData, HomeEvent, HomeHackathon } from '../../shared/home'
-import type { Goal } from '../../shared/match'
+import type { HackathonHomeData, HomeData, HomeEvent, HomeHackathon, Person, Student } from '../../shared/home'
+import { paragraphs } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
 import { CARD } from '../content/hackathons'
-import { ACT_ERROR, HOME_PATH, PROFILE_PATH, ROUTE, SIGN_IN_PATH } from '../content/studentHome'
+import { ACT_ERROR, DIRECTORY_PATH, HOME_PATH, ROUTE, SETUP_PATH, SIGN_IN_PATH } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { formatDay } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
 import { rememberedGoing } from '../lib/useRsvp'
 import { rememberSignedIn } from './signedIn'
 
-export const hackathonPath = (hackathon: { name: string }, page = '') => `${HOME_PATH}/hackathons/${slugOf(hackathon.name)}${page}`
+/** Who's going to one, in the directory. */
+export const hackathonPath = (hackathon: { name: string }, page = '') => `${DIRECTORY_PATH}/${slugOf(hackathon.name)}${page}`
 
 /** They've RSVP'd to it here: with the address they signed in with, or from this browser. */
 export const goingTo = (event: HomeEvent) => event.going || rememberedGoing(event.id)
@@ -29,11 +30,12 @@ export function deadlineOf({ hackathon }: HomeHackathon): string {
 /** Google's sign-in, then back to `next`. A plain link, not a route: it leaves the site. */
 export const signInHref = (next: string) => `/api/auth/google?${new URLSearchParams({ next })}`
 
-/** Every page needs an account: signed out, it sends you to sign in and back. */
-async function signedIn<T>(request: Request, path: string): Promise<T> {
+/** Every page needs an account: signed out, it sends you to sign in and back, and with nothing saved yet, to set one up. */
+async function signedIn<T extends { me: Student }>(request: Request, path: string): Promise<T> {
   try {
     const data = await api<T>(path, { signal: request.signal })
     rememberSignedIn(true)
+    if (data.me.stage === 'new' && new URL(request.url).pathname !== SETUP_PATH) throw redirect(SETUP_PATH)
     return data
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) throw error
@@ -46,26 +48,25 @@ async function signedIn<T>(request: Request, path: string): Promise<T> {
 }
 
 export const loadHome = (request: Request) => signedIn<HomeData>(request, '/home')
-export const loadHackathon = (request: Request, slug: string | undefined) =>
-  signedIn<HackathonHomeData>(request, `/home/hackathons/${encodeURIComponent(slug ?? '')}`)
+/** One hackathon's directory; without a name, the one you're going to next. */
+export const loadHackathon = (request: Request, slug = '-') => signedIn<HackathonHomeData>(request, `/home/hackathons/${encodeURIComponent(slug)}`)
 
 /** Where to go after signing in: only ever a page under /home. */
 export const safeNext = (value: string | null) => (value && /^\/home(?:[/?][^\s\\]*)?$/.test(value) ? value : HOME_PATH)
 
-/** Your profile, with your card for one hackathon, or the form for it. */
-export function profilePath(hackathon: { name: string } | null, edit?: 'edit') {
-  const query = [edit, hackathon && `for=${slugOf(hackathon.name)}`].filter(Boolean).join('&')
-  return query ? `${PROFILE_PATH}?${query}` : PROFILE_PATH
-}
-
-/** What's picked for a weekend, not typed; the form keeps the rest. */
-export type Picks = Pick<Entry, 'looking' | 'visible'> & { goal: Goal | null }
-
-export const picksOf = ({ entry, hackathon }: HomeHackathon): Picks => ({
-  goal: entry?.goal ?? null,
-  looking: entry?.looking ?? hackathon.teamMax - 1,
-  visible: entry?.visible ?? true,
+/** What's been typed, as it'll be kept: tidied, and no skill twice. */
+export const tidied = (me: Student): Student => ({
+  ...me,
+  name: me.name.trim(),
+  pronouns: me.pronouns.trim(),
+  bio: paragraphs(me.bio),
+  answer: paragraphs(me.answer),
+  hopes: paragraphs(me.hopes),
+  skills: [...new Set(me.skills.map((skill) => skill.trim()).filter(Boolean))],
 })
+
+/** You, the way others see you. */
+export const asShown = (me: Student): Person => ({ ...me, teamSize: 1, teammates: [], room: me.looking, standing: { state: 'none' } })
 
 /**
  * One change at a time: runs it, then loads the page again. `busy` names the one running, so only

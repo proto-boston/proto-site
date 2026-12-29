@@ -3,10 +3,11 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Field, FieldIssue } from '../components/Form'
 import ui from '../components/ui.module.css'
-import { COUNT, DIRECTORY, GOAL_COPY, TEAM } from '../content/studentHome'
+import { COUNT, DIRECTORY, PACE_COPY, TEAM } from '../content/studentHome'
 import type { Person } from '../../shared/home'
-import { GOALS, type Goal } from '../../shared/match'
-import { CheckIcon, ClockIcon, FlameIcon, PersonIcon } from './icons'
+import type { Pace } from '../../shared/match'
+import { PaceFace } from './faces'
+import { CheckIcon, ClockIcon, PersonIcon } from './icons'
 import styles from './student.module.css'
 
 const initials = (name: string) => {
@@ -14,25 +15,21 @@ const initials = (name: string) => {
   return ((words[0]?.[0] ?? '') + (words.length > 1 ? (words.at(-1)?.[0] ?? '') : '')).toUpperCase()
 }
 
-/** Someone's Google photo if they show it, or their initials. The name is always beside it. */
+/** Someone's headshot, or their initials. The name is always beside it. */
 export function Avatar({ name, photo }: { name: string; photo: string | null }) {
   const [gone, setGone] = useState<string | null>(null)
   return (
     <span className={styles.avatar} aria-hidden="true">
-      {photo && gone !== photo ? <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setGone(photo)} /> : initials(name)}
+      {photo && gone !== photo ? <img src={photo} alt="" onError={() => setGone(photo)} /> : initials(name)}
     </span>
   )
 }
 
-const Flames = ({ goal }: { goal: Goal }) => GOALS.map((item, index) => <FlameIcon key={item} out={index > GOALS.indexOf(goal)} />)
-
-/** A pace to pick in the filters: its name, with its flames at the edge. */
-export const PaceChoice = ({ goal }: { goal: Goal }) => (
+/** A pace to pick in the filters: its name, with its face at the edge. */
+export const PaceChoice = ({ pace }: { pace: Pace }) => (
   <>
-    {GOAL_COPY[goal].label}
-    <span className={styles.pace} data-hue={GOAL_COPY[goal].hue} aria-hidden="true">
-      <Flames goal={goal} />
-    </span>
+    {PACE_COPY[pace].label}
+    <PaceFace pace={pace} className={styles.face} />
   </>
 )
 
@@ -48,14 +45,13 @@ export const SpotsChoice = ({ count }: { count: number }) => (
   </>
 )
 
-/** How hard someone's going, as one to three flames. The colour is the palette's own scale: learning
-    is its small end, winning its big one. */
-export function Pace({ goal, label }: { goal: Goal; label?: boolean }) {
-  const { hue, short } = GOAL_COPY[goal]
+/** How hard someone goes, as a face, and in words too with `label`. */
+export function PaceMark({ pace, label }: { pace: Pace; label?: boolean }) {
+  const words = PACE_COPY[pace].label
   return (
-    <span className={styles.pace} data-hue={hue} title={short}>
-      <Flames goal={goal} />
-      <span className={label ? undefined : ui.srOnly}>{short}</span>
+    <span className={styles.pace} title={label ? undefined : words}>
+      <span className={label ? undefined : ui.srOnly}>{words}</span>
+      <PaceFace pace={pace} className={styles.face} />
     </span>
   )
 }
@@ -95,13 +91,13 @@ export function Badge({ person, long }: { person: Pick<Person, 'standing' | 'roo
   )
 }
 
-/** Someone's picture, square and whole width, or their initials on the colour of their goal (without one, the page's). */
-export function Tile({ name, photo, goal, children }: { name: string; photo: string | null; goal?: Goal; children?: ReactNode }) {
+/** Someone's picture, square and whole width, or their initials on the colour of their pace (without one, the page's). */
+export function Tile({ name, photo, pace, children }: { name: string; photo: string | null; pace?: Pace; children?: ReactNode }) {
   const [gone, setGone] = useState<string | null>(null)
   return (
-    <div className={styles.tile} data-hue={goal && GOAL_COPY[goal].hue}>
+    <div className={styles.tile} data-pace={pace}>
       {photo && gone !== photo ? (
-        <img src={photo.replace(/=s\d+-c$/, '=s400-c')} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setGone(photo)} />
+        <img src={photo} alt="" loading="lazy" onError={() => setGone(photo)} />
       ) : (
         <span aria-hidden="true">{initials(name)}</span>
       )}

@@ -72,7 +72,7 @@ app.get('/api/auth/google', async (c) => {
     if (doorOf(next) === '/home') {
       const student = localStudent(c)
       if (!student || !(await mayUseHome(c.env, student, c.req.url))) return finish(c, popup, '/home?error=denied')
-      await createStudentSession(c, { sub: 'local', email: student, name: null, avatarUrl: null })
+      await createStudentSession(c, { sub: 'local', email: student, name: null })
       return finish(c, popup, next)
     }
     const email = String(c.env.ADMIN_EMAILS ?? '').split(',')[0]?.trim().toLowerCase() || LOCAL_EMAIL
@@ -211,7 +211,7 @@ app.get('/api/auth/callback', async (c) => {
 
   if (door === '/home') {
     if (!(await mayUseHome(c.env, user.email, c.req.url))) return finish(c, popup, '/home?error=denied')
-    await createStudentSession(c, { sub: user.sub, email: user.email, name: user.name, avatarUrl: user.picture })
+    await createStudentSession(c, { sub: user.sub, email: user.email, name: user.name })
     return finish(c, popup, flow.next)
   }
 

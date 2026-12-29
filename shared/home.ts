@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { Hackathon, ProtoEvent } from './api.ts'
 import { YEARS } from './constants.ts'
 import { MAJORS } from './majors.ts'
-import { APPLICATIONS, GOALS, LIMITS, DOMAINS, MAX_BRINGS, MAX_SKILLS, paragraphs, PROMPTS, type Application, type Goal, type Prompt } from './match.ts'
+import { APPLICATIONS, LIMITS, DOMAINS, MAX_BRINGS, MAX_SKILLS, PACES, paragraphs, PROMPTS, SOCIALS, type Application, type Pace, type Prompt, type Social, type Stage } from './match.ts'
 
 const line = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
 const prose = (max: number) => z.string().transform(paragraphs).pipe(line(max))
@@ -27,10 +27,21 @@ const linkTo = (host: string, message: string) =>
     return z.NEVER
   })
 
-export const studentProfileInput = z.object({
-  name: required(60),
-  year: z.enum(YEARS, 'Pick one from the list.'),
-  major: z.string().refine((major) => MAJORS.includes(major), 'Pick one from the list.'),
+/** A name on one site, typed with an @, as a link, or by itself, or empty. */
+const handleOn = (hosts: readonly string[], message: string) =>
+  line(200).transform((value, ctx) => {
+    const link = /^(?:https?:\/\/)?(?:www\.|mobile\.)?([^/\s]+\.[a-z]+)\/([^/?#\s]+)/i.exec(value)
+    const name = (link && hosts.includes(link[1].toLowerCase()) ? link[2] : value).replace(/^@/, '')
+    if (/^[\w.]{0,30}$/.test(name)) return name
+    ctx.addIssue({ code: 'custom', message })
+    return z.NEVER
+  })
+
+/** What a draft may hold: any of it can be empty, and none of it too long or made up. */
+const draftFields = {
+  name: line(60),
+  year: z.enum(['', ...YEARS], 'Pick one from the list.'),
+  major: z.string().refine((major) => major === '' || MAJORS.includes(major), 'Pick one from the list.'),
   pronouns: line(30),
   bio: prose(LIMITS.bio),
   icebreaker: z.enum(['', ...PROMPTS], 'Pick one from the list.'),
@@ -39,22 +50,57 @@ export const studentProfileInput = z.object({
     .array(line(LIMITS.skill))
     .max(MAX_SKILLS, `Up to ${MAX_SKILLS}`)
     .transform((skills) => unique(skills.filter(Boolean))),
-  brings: z.array(z.enum(DOMAINS)).min(1, 'Pick at least one').max(MAX_BRINGS, `Pick up to ${MAX_BRINGS}`).transform(unique),
+  brings: z.array(z.enum(DOMAINS)).max(MAX_BRINGS, `Pick up to ${MAX_BRINGS}`).transform(unique),
+  hopes: prose(LIMITS.hopes),
   discord: line(40),
+  instagram: handleOn(['instagram.com'], 'Not an Instagram username'),
+  x: handleOn(['x.com', 'twitter.com'], 'Not an X username'),
   linkedin: linkTo('linkedin.com', 'Not a LinkedIn link'),
   github: linkTo('github.com', 'Not a GitHub link'),
-  showPhoto: z.boolean(),
+}
+export const studentDraftInput = z.object(draftFields)
+
+/** What a profile needs before others see it, on top of a headshot, which is saved by itself (worker/routes/home.ts). */
+export const studentProfileInput = z.object({
+  ...draftFields,
+  name: required(60),
+  year: z.enum(YEARS, 'Pick one from the list.'),
+  major: z.string().refine((major) => MAJORS.includes(major), 'Pick one from the list.'),
+  bio: draftFields.bio.pipe(z.string().min(1, 'Say a little about yourself')),
+  skills: draftFields.skills.pipe(z.array(z.string()).min(1, 'Name at least one')),
+  brings: draftFields.brings.pipe(z.array(z.enum(DOMAINS)).min(1, 'Pick at least one')),
 })
 export type StudentProfileInput = z.input<typeof studentProfileInput>
+/** Whether to put it up for others too. One that's up already is always held to what that needs. */
+export const publishInput = z.object({ publish: z.boolean() })
 
-export const entryInput = z.object({
-  goal: z.enum(GOALS, 'Pick one'),
-  building: prose(LIMITS.building),
-  why: prose(LIMITS.why),
-  wants: prose(LIMITS.wants),
-  looking: z.number().int().min(0).max(9),
-  visible: z.boolean(),
+export const projectInput = z.object({
+  title: required(LIMITS.title),
+  link: line(300).transform((value, ctx) => {
+    if (!value) return ''
+    try {
+      const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`)
+      if (['https:', 'http:'].includes(url.protocol) && url.hostname.includes('.')) return url.href
+    } catch {
+      // Falls through to the message.
+    }
+    ctx.addIssue({ code: 'custom', message: 'Not a link' })
+    return z.NEVER
+  }),
 })
+
+/** The second step: which hackathons, and how they go at one. */
+export const plansInput = z.object({
+  hackathons: z.array(z.number().int().positive()).max(60).transform((ids) => [...new Set(ids)]),
+  pace: z.enum(PACES, 'Pick one'),
+  looking: z.number().int().min(0).max(9),
+  wants: prose(LIMITS.wants),
+})
+export type PlansInput = z.input<typeof plansInput>
+export const socialInput = z.object({ social: z.enum(SOCIALS) })
+
+/** Going to one hackathon. `looking` null goes by the number on their profile. */
+export const entryInput = z.object({ looking: z.number().int().min(0).max(9).nullable(), visible: z.boolean() })
 export type EntryInput = z.input<typeof entryInput>
 
 export const applicationInput = z.object({ application: z.enum(APPLICATIONS) })
@@ -72,16 +118,19 @@ export const removeInput = z.object({ student: z.number().int().positive() })
 export const taskInput = z.object({ text: required(140), owner: z.number().int().positive().nullable() })
 export const taskPatch = z.object({ done: z.boolean(), owner: z.number().int().positive().nullable() }).partial()
 
-/** The signed-in student. Only they see their own email here. */
-export interface Student {
+/** Something they've made, on their card. */
+export interface Project {
   id: number
-  email: string
+  title: string
+  /** Empty when there's nowhere to see it. */
+  link: string
+  picture: string
+}
+
+/** What someone says about themselves, the same at every hackathon. */
+export interface Profile {
   name: string
-  /** The photo they uploaded, else their Google one, whether or not they show it. */
-  avatarUrl: string | null
-  /** It's one they uploaded. */
-  uploadedPhoto: boolean
-  showPhoto: boolean
+  photo: string | null
   year: string
   major: string
   pronouns: string
@@ -89,24 +138,39 @@ export interface Student {
   /** The line they picked to finish, if they did, and how they finished it. */
   icebreaker: Prompt | ''
   answer: string
-  /** Up to three, in their own words. */
+  /** Up to three, strongest first, in their own words. */
   skills: string[]
-  /** What they have experience in, from DOMAINS (shared/match.ts). */
+  /** What they're into, from DOMAINS (shared/match.ts). */
   brings: string[]
+  /** What they hope to get out of Proto. */
+  hopes: string
+  projects: Project[]
   discord: string
+  instagram: string
+  x: string
   linkedin: string
   github: string
-  /** They've filled in what a card needs: year, major and some experience. */
-  ready: boolean
+  pace: Pace
+  /** Who they'd like to go with. */
+  wants: string
+}
+
+/** The signed-in student. Only they see their own email here. */
+export interface Student extends Profile {
+  id: number
+  email: string
+  /** How many teammates they want, unless a hackathon has its own number. */
+  looking: number
+  stage: Stage
+  /** They've been through the second step, and how they finished the third. */
+  planned: boolean
+  social: Social | ''
 }
 
 export interface Entry {
-  goal: Goal
-  building: string
-  /** Why they're going, and who they'd like to go with, in their own words. */
-  why: string
-  wants: string
+  /** How many teammates they want here, and whether that's this hackathon's own number. */
   looking: number
+  ownLooking: boolean
   visible: boolean
   application: Application
 }
@@ -123,29 +187,12 @@ export type Standing =
   | { state: 'declined' }
 
 /** Someone in a hackathon's directory. Never carries an email: only teammates see that. */
-export interface Person {
+export interface Person extends Profile {
   id: number
-  name: string
-  photo: string | null
-  year: string
-  major: string
-  pronouns: string
-  bio: string
-  icebreaker: Prompt | ''
-  answer: string
-  skills: string[]
-  brings: string[]
-  discord: string
-  linkedin: string
-  github: string
-  goal: Goal
-  building: string
-  why: string
-  wants: string
   /** People on their team, them included; 1 without one. */
   teamSize: number
-  /** The others on it by name, leaving out anyone whose card is hidden. */
-  teammates: string[]
+  /** The others on it, leaving out anyone whose card is hidden. */
+  teammates: { id: number; name: string; photo: string | null }[]
   /** How many more they, or their team, have room for. */
   room: number
   standing: Standing
@@ -196,7 +243,7 @@ export interface HomeHackathon {
 export interface IncomingRequest {
   id: number
   hackathon: Pick<Hackathon, 'id' | 'name'>
-  from: { id: number; name: string; photo: string | null; year: string; major: string; goal: Goal | null }
+  from: { id: number; name: string; photo: string | null; year: string; major: string; pace: Pace }
   note: string
 }
 
@@ -208,13 +255,13 @@ export interface HomeData {
   events: HomeEvent[]
 }
 
-/** A hackathon they have a card for, as the sidebar lists it on every page. */
-export interface GoingTo {
+/** A hackathon to switch the directory to. */
+export interface HackathonChoice {
   id: number
   name: string
-  application: Application
-  prep: HomeEvent | null
-  team: { members: number; goal: number }
+  starts: string
+  ends: string
+  going: boolean
 }
 
 /** GET /api/home/hackathons/:slug */
@@ -222,8 +269,8 @@ export interface HackathonHomeData {
   me: Student
   hackathon: Hackathon
   prep: HomeEvent | null
-  /** The hackathons they have a card for, soonest first, for the sidebar. */
-  mine: GoingTo[]
+  /** Every one still to come, soonest first. */
+  hackathons: HackathonChoice[]
   entry: Entry | null
   team: Team | null
   /** Everyone in the directory but you. */
