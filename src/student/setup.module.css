@@ -338,7 +338,7 @@
 }
 
 .projectForm {
-  width: min(520px, calc(100vw - 32px));
+  width: min(520px, 100% - 32px);
 }
 
 .projectForm > h2 {

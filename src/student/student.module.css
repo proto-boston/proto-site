@@ -174,8 +174,9 @@ li:has(.rowLink):hover .rowLink {
 }
 
 .quiet:disabled {
+  color: var(--ink-soft);
+  cursor: not-allowed;
   opacity: 0.6;
-  cursor: default;
 }
 
 .confirm {
@@ -1189,7 +1190,7 @@ textarea.box:focus-visible {
 /* ---- Someone's profile: what they say, and beside it their picture and what you can do ---- */
 
 .dialog {
-  width: min(980px, calc(100vw - 32px));
+  width: min(980px, 100% - 32px);
   max-width: none;
   max-height: calc(100dvh - 48px);
   padding: 0;
@@ -1666,8 +1667,8 @@ textarea.box:focus-visible {
   height: 168px;
   image-rendering: pixelated;
   opacity: 0.6;
-  -webkit-mask-image: linear-gradient(to right, transparent 12%, #000 62%);
-  mask-image: linear-gradient(to right, transparent 12%, #000 62%);
+  -webkit-mask-image: linear-gradient(to right, transparent 12%, var(--harbor) 62%);
+  mask-image: linear-gradient(to right, transparent 12%, var(--harbor) 62%);
 }
 
 .head {
@@ -1746,7 +1747,6 @@ textarea.box:focus-visible {
 }
 
 .dot {
-  --alert: #ff4d4d;
   position: absolute;
   top: 1px;
   right: 1px;
