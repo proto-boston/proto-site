@@ -94,6 +94,11 @@
   overflow-wrap: anywhere;
 }
 
+/* It would be under the bar along the top. */
+:is(.anchor, .here, .label)[data-under] {
+  opacity: 0;
+}
+
 /* The name of someone who's here themselves. Residents don't have one. */
 .here {
   margin: 0;

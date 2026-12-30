@@ -21,6 +21,8 @@ import { type Lamp, PERSON_SIZE, TILE_SIZE, World } from './world'
 const FLOAT = 46
 /** How far over its tower one hangs. */
 const ABOVE = 5
+/** How far down the page the bar along the top reaches, in CSS pixels. */
+const BAR = 72
 /** Lights that are always there, and the most there ever are: one more for each person watching. */
 const LIGHTS = 5
 const LIGHTS_MOST = 40
@@ -452,6 +454,10 @@ export class Engine {
       else if (event.key === '-') this.zoomBy(-1)
     }, { signal })
     window.addEventListener('keyup', (event) => this.down.delete(event.code), { signal })
+    // A button pressed with the mouse gives the keys back, or Space would press it again and not jump.
+    window.addEventListener('click', (event) => {
+      if (event.detail > 0 && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
+    }, { signal })
     // A key let go in another window is never heard of.
     window.addEventListener('blur', () => this.down.clear(), { signal })
     document.addEventListener('visibilitychange', () => {
@@ -622,8 +628,9 @@ export class Engine {
         if (heights[i] <= floor) {
           // The ground pushes back, which on a step up or a passing ripple throws them a little.
           const push = Math.min(105, (floor - heights[i]) * 9)
-          if (i === crowd.mine && this.airborne && this.rising[i] < -60) {
-            ground.ripple(x, z, time, 9)
+          // However gently they land, they've landed, and can jump again.
+          if (i === crowd.mine && this.airborne && this.rising[i] < 0) {
+            if (this.rising[i] < -60) ground.ripple(x, z, time, 9)
             this.airborne = false
           }
           if (this.rising[i] < -45) this.landed[i] = time
@@ -696,10 +703,15 @@ export class Engine {
   /** Put the bubbles and labels where the people and islands are. */
   private hang(between: number): void {
     const { crowd, world, heights, current } = this
+    // Nothing over a head slides under the bar along the top: it goes, except for whoever you're looking at, whose bubble waits below it.
+    const top = BAR - this.frame.clientHeight / 2
     for (const { element, person } of this.bubbles.values()) {
       const x = crowd.px[person] + (crowd.x[person] - crowd.px[person]) * between
       const z = crowd.pz[person] + (crowd.z[person] - crowd.pz[person]) * between
       const at = world.shown(x, z, heights[person] + TALL + 3)
+      const lowest = top + element.offsetHeight
+      if (person === crowd.watched) at.y = Math.max(at.y, lowest)
+      element.toggleAttribute('data-under', at.y < lowest)
       element.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
     }
     this.written = []
@@ -708,9 +720,10 @@ export class Engine {
       if (!group) continue
       const { island } = group
       const tile = this.tileOf(group) >= 0
-      const top = this.tileAt(group)
-      const at = tile ? world.shown(top.at.x, top.at.z, top.height + TILE.h + 3) : world.shown(island.x - island.radius * 0.7, island.z - island.radius * 0.7, island.height + TALL + 12)
+      const over = this.tileAt(group)
+      const at = tile ? world.shown(over.at.x, over.at.z, over.height + TILE.h + 3) : world.shown(island.x - island.radius * 0.7, island.z - island.radius * 0.7, island.height + TALL + 12)
       element.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
+      element.toggleAttribute('data-under', at.y < top + 26)
       this.written.push({ x: at.x, y: at.y + 40 })
     }
   }
@@ -727,7 +740,9 @@ export class Engine {
       element.toggleAttribute('data-out', out > 1.08)
       if (out <= 1.08) continue
       // Clear of the bars along the top and bottom.
-      const [px, py] = [x / out, Math.max(-h + 72, Math.min(h - 64, y / out))]
+      const px = x / out
+      // Whoever can talk has the box for it over the keys, at the left.
+      const py = Math.max(-h + 72, Math.min(h - (this.crowd.mine >= 0 && px < -w + 480 ? 124 : 64), y / out))
       element.style.setProperty('--turn', `${Math.atan2(y, x)}rad`)
       element.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px) translate(${px > w * 0.6 ? '-100%' : px < -w * 0.6 ? '0' : '-50%'}, -50%)`
     }
