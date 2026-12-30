@@ -21,6 +21,9 @@ import { type Lamp, PERSON_SIZE, TILE_SIZE, World } from './world'
 const FLOAT = 46
 /** How far over its tower one hangs. */
 const ABOVE = 5
+/** Frames a second under which the world draws less, and over which it can draw more. */
+const SLOW = 40
+const QUICK = 55
 /** How far down the page the bar along the top reaches, in CSS pixels. */
 const BAR = 72
 /** Lights that are always there, and the most there ever are: one more for each person watching. */
@@ -130,6 +133,10 @@ export class Engine {
   /** Where the camera is going, when it isn't following anyone. */
   private aim = { x: 0, y: 0 }
   private last = 0
+  /** When the pace is next looked at, when it last changed, and how long before more is tried, in milliseconds. */
+  private paced = Infinity
+  private eased = 0
+  private patience = 10_000
   private spare = 0
   private request = 0
   private readonly watcher: ResizeObserver
@@ -163,6 +170,8 @@ export class Engine {
     this.watcher.observe(frame)
     this.listen()
     this.request = requestAnimationFrame(this.tick)
+    // Not while everything's still loading.
+    this.paced = performance.now() + 6000
   }
 
   /** The picture for an interest. The projects' own come first. */
@@ -618,6 +627,23 @@ export class Engine {
     const { stats } = this
     stats.work += (performance.now() - began - stats.work) * 0.05
     stats.fps += (1 / since - stats.fps) * 0.05
+    this.pace(now)
+  }
+
+  /** When the computer can't keep up, leave out what's missed least, and put it back once there's plenty to spare. */
+  private pace(now: number): void {
+    if (now < this.paced) return
+    const { world, stats } = this
+    this.paced = now + 3000
+    if (stats.fps < SLOW && world.ease < 2) {
+      world.ease++
+      // It was too much a moment ago, so it's longer each time before that's tried again.
+      this.patience = Math.min(this.patience * 2, 600_000)
+      this.eased = now
+    } else if (stats.fps > QUICK && world.ease > 0 && now - this.eased > this.patience) {
+      world.ease--
+      this.eased = now
+    }
   }
 
   /** This frame's numbers for everyone and every tile. */

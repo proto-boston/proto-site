@@ -5,7 +5,7 @@ import { type Patch, placeAt, type Tower } from './space.ts'
 
 /** The room one person takes, in blocks: enough to see all of each of them, less in a very large crowd, and least for people set back. */
 const ROOM = 2.7
-const PACKED = 1.7
+const PACKED = 2.2
 const SET_BACK = 1.15
 const MANY = 450
 /** Open floor between the places you came to see and the ones set back behind them. */
