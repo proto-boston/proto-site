@@ -13,7 +13,8 @@ import { useChange } from './boardContext'
 import { Easel } from './Easel'
 import { type Draft, keepDraft, readDraft } from './kept'
 import { POST_MAX, TOPICS_MAX } from './logic'
-import { Body, Face, JoinIn, Picks, Problem, ProjectPicture, Words } from './pieces'
+import { Body, Face, JoinIn, Picks, Problem, Words } from './pieces'
+import { ProjectPicture } from '../pictures'
 import { hands, shown } from './world'
 
 const KINDS = Object.keys(WRITING.kinds) as PostKind[]

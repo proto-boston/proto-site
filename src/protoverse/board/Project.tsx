@@ -8,7 +8,8 @@ import type { Made } from '../cast'
 import { useVerse } from '../context'
 import { useChange, useLook, useSome } from './boardContext'
 import { newestUpdate, POST_MAX, postsAbout } from './logic'
-import { Body, Face, JoinIn, Missing, More, Name, PostRow, Problem, ProjectPicture, To, Words } from './pieces'
+import { Body, Face, JoinIn, Missing, More, Name, PostRow, Problem, To, Words } from './pieces'
+import { ProjectPicture } from '../pictures'
 
 /** One project: open it, like it, say something useful about it. */
 export function Project({ id }: { id: string }) {

@@ -1,6 +1,6 @@
 import { FORUM, PROTOVERSE } from '../content/protoverse'
 import type { Cast } from './cast'
-import { DrawingPicture, TilePicture } from './pictures'
+import { DrawingPicture, ProjectPicture } from './pictures'
 import styles from './protoverse.module.css'
 
 /** What someone is saying, over their head: their newest post, and all of it when they're looked at. */
@@ -28,7 +28,7 @@ export function WorldBubble({ cast, person, full, spoken, hang }: { cast: Cast; 
         <p className={styles.line}>{said?.text || made?.title || PROTOVERSE.noProject}</p>
         {full && made && (
           <p className={styles.making}>
-            <TilePicture made={made} />
+            <ProjectPicture made={made} />
             <span>{made.title}</span>
           </p>
         )}

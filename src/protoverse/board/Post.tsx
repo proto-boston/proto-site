@@ -6,11 +6,11 @@ import { api } from '../../lib/api'
 import { CheckIcon } from '../../student/icons'
 import styles from '../board.module.css'
 import { useVerse } from '../context'
-import { DrawingPicture } from '../pictures'
+import { DrawingPicture, ProjectPicture } from '../pictures'
 import { useBoard, useChange } from './boardContext'
 import { keepReply, readReply } from './kept'
 import { helpersOf, REPLY_MAX } from './logic'
-import { Body, Face, JoinIn, Missing, Name, Problem, ProjectPicture, Remove, ReportIt, To, When, Words } from './pieces'
+import { Body, Face, JoinIn, Missing, Name, Problem, Remove, ReportIt, To, When, Words } from './pieces'
 import { glad } from './world'
 
 /** All of one post, its answers, and the box to add one. */

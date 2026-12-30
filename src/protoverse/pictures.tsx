@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DRAWING, DRAWING_INKS } from '../../shared/protoverseInks'
 import type { Made } from './cast'
 import styles from './protoverse.module.css'
@@ -24,3 +24,10 @@ export const TilePicture = ({ made, className }: { made: Made; className?: strin
 
 /** Something someone drew. */
 export const DrawingPicture = ({ drawing, label, className }: { drawing: string; label: string; className?: string }) => <Squares w={DRAWING.w} h={DRAWING.h} cells={Array.from(drawing, Number)} inks={DRAWING_INKS} label={label} className={className} />
+
+/** A project's own picture where it has one, and its tile where it hasn't or the picture won't load. */
+export function ProjectPicture({ made, className }: { made: Made; className?: string }) {
+  const [gone, setGone] = useState<string | null>(null)
+  if (made.picture && gone !== made.picture) return <img className={className} src={made.picture} alt="" onError={() => setGone(made.picture)} />
+  return <TilePicture made={made} className={className} />
+}

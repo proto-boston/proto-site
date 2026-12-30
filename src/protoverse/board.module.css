@@ -26,6 +26,13 @@
   max-width: calc(100% - 48px);
 }
 
+/* The bar along the top is on two lines by now. */
+@media (width < 980px) {
+  .board:not([data-alone]) {
+    top: 144px;
+  }
+}
+
 /* The world's own controls keep clear of it. */
 .board:not([data-alone]) ~ footer {
   padding-right: 440px;

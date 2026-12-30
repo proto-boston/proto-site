@@ -350,7 +350,8 @@
 }
 
 .search input {
-  width: 248px;
+  /* It gives way first, so the bar stays on one line. */
+  width: clamp(148px, 100vw - 826px, 248px);
   height: 46px;
   padding: 0 44px 0 16px;
   border: 1px solid var(--rule);
@@ -477,6 +478,14 @@
   fill: none;
   stroke: currentColor;
   stroke-width: 1.75;
+}
+
+/* Their project's own picture, where it has one. */
+.bubble .making img {
+  flex: none;
+  width: 36px;
+  height: 30px;
+  object-fit: cover;
 }
 
 /* What your person can do, each with its number key. */

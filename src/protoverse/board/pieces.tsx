@@ -13,7 +13,7 @@ import { CheckIcon } from '../../student/icons'
 import styles from '../board.module.css'
 import type { Made } from '../cast'
 import { useVerse } from '../context'
-import { DrawingPicture, TilePicture } from '../pictures'
+import { DrawingPicture, ProjectPicture } from '../pictures'
 import type { View } from '../view'
 import { type Intent, type Some, useBoard, useChange, useLook } from './boardContext'
 import { exactly, keyOf, whenOf } from './logic'
@@ -128,13 +128,6 @@ export function PostRow({ post, by = true, of = true }: { post: VersePost; by?: 
       </div>
     </li>
   )
-}
-
-/** A project's own picture where it has one, and its tile where it hasn't or the picture won't load. */
-export function ProjectPicture({ made, className }: { made: Made; className?: string }) {
-  const [gone, setGone] = useState<string | null>(null)
-  if (made.picture && gone !== made.picture) return <img className={className} src={made.picture} alt="" onError={() => setGone(made.picture)} />
-  return <TilePicture made={made} className={className} />
 }
 
 export function ProjectRow({ made }: { made: Made }) {
