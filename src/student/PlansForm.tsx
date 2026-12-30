@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { HomeHackathon, PlansInput, Student } from '../../shared/home'
 import { LIMITS, PACES, type Pace } from '../../shared/match'
 import { FieldIssue, Form } from '../components/Form'
-import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { DASHBOARD, PACE_COPY, PLANS } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
@@ -88,10 +87,7 @@ export function PlansForm({ me, hackathons, setting, onDone }: { me: Student; ha
                 <div key={id}>
                   <label title={team ? PLANS.onTeam : undefined}>
                     <input type="checkbox" checked={going.includes(id)} disabled={team !== null} onChange={({ target }) => setGoing(target.checked ? [...going, id] : going.filter((one) => one !== id))} />
-                    <span>
-                      {title}
-                      {hackathon.placeholder && <SampleTag />}
-                    </span>
+                    <span>{title}</span>
                     <span className={ui.small}>
                       <Facts items={[formatRange(hackathon.starts, hackathon.ends), hackathon.location]} />
                     </span>

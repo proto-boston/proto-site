@@ -4,7 +4,6 @@ import type { HomeData, HomeHackathon } from '../../shared/home'
 import { teamSpots, type Application } from '../../shared/match'
 import { slugOf } from '../../shared/slug'
 import { CloseIcon } from '../components/icons'
-import { SampleTag } from '../components/SampleTag'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
@@ -192,8 +191,7 @@ export function NextHackathon({ applied, item, me, act }: { applied: readonly Ho
         <header>
           <div>
             <h2 id="next-hackathon">
-              <Link to={hackathonPath(hackathon)}>{hackathon.name}</Link>
-              {hackathon.placeholder && <SampleTag />} {typeof left === 'string' ? DASHBOARD.isOn : DASHBOARD.isIn}
+              <Link to={hackathonPath(hackathon)}>{hackathon.name}</Link> {typeof left === 'string' ? DASHBOARD.isOn : DASHBOARD.isIn}
             </h2>
             <Countdown left={left} />
             <p className={ui.small}>

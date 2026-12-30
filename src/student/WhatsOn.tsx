@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
 import { CALENDAR, DASHBOARD, EVENTS_PATH } from '../content/studentHome'
 import { dateParts } from '../lib/dates'
@@ -11,12 +10,11 @@ import styles from './student.module.css'
 import { KINDS, ofKind, said, type Kind } from './things'
 
 /** Its name, as the way to it. The whole thing it names takes the press. */
-export const Name = ({ of: { name, to, sample } }: { of: ReturnType<typeof said> }) => (
+export const Name = ({ of: { name, to } }: { of: ReturnType<typeof said> }) => (
   <h3>
     <Link className={look.whole} to={to}>
       {name}
     </Link>
-    {sample && <SampleTag />}
   </h3>
 )
 
