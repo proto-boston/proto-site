@@ -43,10 +43,10 @@ export const profileModeration = z.object({ down: z.boolean(), photoHidden: z.bo
 export const pictureModeration = z.object({ hidden: z.boolean() })
 export const reportPatch = z.object({ closed: z.boolean() })
 
-/** A Protoverse post or reply that's been reported, with every report on it. */
+/** A Protoverse post or reply that's been reported, or something said out loud there, with every report on it. */
 export interface VerseReport {
-  what: 'post' | 'reply'
-  /** The post's or reply's own id. */
+  what: 'post' | 'reply' | 'speech'
+  /** The post's or reply's own id, or the kept copy's. */
   id: number
   text: string
   drawing: string | null
@@ -62,7 +62,7 @@ export interface VerseReport {
   reports: Pick<StudentReport, 'id' | 'reason' | 'note' | 'day' | 'reporter'>[]
 }
 
-/** Remove it, or keep it: keeping also brings back one that was hidden or removed. Both close its reports. */
+/** Remove it, or keep it: keeping also brings back one that was hidden or removed. Both close its reports, which is all there is to do about speech. */
 export const verseModeration = z.object({ removed: z.boolean() })
 /** Whether the board has stopped them posting. */
 export const postingPatch = z.object({ muted: z.boolean() })

@@ -18,7 +18,7 @@ import { toApiError, useApi } from './people/useApi'
 // Cards students have reported. The board reads what was said and what's on the card, then hides a
 // picture, takes the whole profile down, or leaves it, and marks the report done. All of it can be undone.
 // Reported Protoverse posts and replies are listed with them: remove one, keep it, or stop whoever
-// wrote it from posting.
+// wrote it from posting. Something said out loud there is gone by then, so it's only read and marked done.
 
 const reasonOf = (reason: ReportReason) => (REPORT_REASONS.includes(reason) ? REPORT_COPY[reason] : reason)
 
@@ -67,7 +67,7 @@ export function Component() {
 
   return (
     <div className={shared.page}>
-      <PageHeader title="Student reports" count={data ? items.filter((item) => !item.closedBy).length + posts.filter((post) => !post.closedBy).length : undefined} lede="Cards students have reported in the directory, and posts and replies reported in the Protoverse. The person a report is about is never told who sent it, so don’t tell them either." />
+      <PageHeader title="Student reports" count={data ? items.filter((item) => !item.closedBy).length + posts.filter((post) => !post.closedBy).length : undefined} lede="Cards students have reported in the directory, and posts, replies and speech bubbles reported in the Protoverse. The person a report is about is never told who sent it, so don’t tell them either." />
       <p className={shared.error} role="alert" hidden={!error}>
         {error?.message}
       </p>
@@ -79,17 +79,17 @@ export function Component() {
       ) : data && items.length + posts.length === 0 ? (
         <div className={`${shared.panel} ${shared.empty}`}>
           <h2>No reports</h2>
-          <p>When a student reports someone’s card, post or reply, it shows up here.</p>
+          <p>When a student reports someone’s card, post, reply or speech bubble, it shows up here.</p>
         </div>
       ) : (
         <ul className={styles.list}>
           {posts.map(({ what, id, text, drawing, author, hidden, removed, deleted, closedBy, reports }) => {
-            const path = `student-${what === 'post' ? 'posts' : 'replies'}/${id}`
+            const path = `student-${{ post: 'posts', reply: 'replies', speech: 'speech' }[what]}/${id}`
             return (
               <li key={`${what} ${id}`} className={shared.panel} data-done={closedBy ? '' : undefined}>
                 <div>
                   <h2>
-                    {author.name}’s {what}
+                    {author.name}’s {what === 'speech' ? 'speech bubble' : what}
                     {removed ? <span className={styles.state}>Removed</span> : hidden && <span className={styles.state}>Hidden</span>}
                     {author.muted && <span className={styles.state}>Stopped from posting</span>}
                   </h2>
@@ -113,11 +113,11 @@ export function Component() {
                 </div>
                 <div className={styles.actions}>
                   {(!closedBy || removed) && (
-                    <button type="button" className={`${ui.ghost} ${ui.small}`} {...off} onClick={() => void change(path, { removed: false }, removed ? 'Put back' : 'Kept')}>
-                      {removed ? 'Put it back' : 'Keep'}
+                    <button type="button" className={`${ui.ghost} ${ui.small}`} {...off} onClick={() => void change(path, { removed: false }, removed ? 'Put back' : what === 'speech' ? 'Report marked done' : 'Kept')}>
+                      {removed ? 'Put it back' : what === 'speech' ? 'Mark done' : 'Keep'}
                     </button>
                   )}
-                  {!removed && (
+                  {!removed && what !== 'speech' && (
                     <button type="button" className={`${ui.dangerGhost} ${ui.small}`} {...off} onClick={() => void change(path, { removed: true }, 'Removed')}>
                       Remove
                     </button>
@@ -258,7 +258,7 @@ export function Component() {
         onConfirm={() => void (muting && change(`student-posting/${muting.id}`, { muted: true }, `${muting.name} can’t post now`))}
         onCancel={() => setMuting(null)}
       >
-        <p>They can’t post or reply in the Protoverse. What they’ve already posted stays unless you remove it. You can let them post again here.</p>
+        <p>They can’t post, reply or speak in the Protoverse. What they’ve already posted stays unless you remove it. You can let them post again here.</p>
       </ConfirmDialog>
     </div>
   )

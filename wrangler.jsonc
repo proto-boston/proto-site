@@ -36,6 +36,16 @@
     }
   ],
 
+  // The live Protoverse: one room every page connects to (worker/live/room.ts). A Durable Object is a
+  // class the Worker exports, and the binding is how routes reach it.
+  "durable_objects": {
+    "bindings": [{ "name": "LIVE_ROOM", "class_name": "LiveRoom" }]
+  },
+  // Tells Cloudflare to create the class's storage, with SQLite in each object. `wrangler deploy` runs
+  // each tag once, in order, so never edit or remove one that has shipped: add another. Branch
+  // previews run the same list, each on storage of its own that goes when the preview does.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveRoom"] }],
+
   // Public forms (join, fund interest, RSVP): 10 submissions per minute per IP.
   "ratelimits": [
     {
@@ -66,6 +76,11 @@
         "migrations_dir": "./migrations"
       }
     ],
+    // Previews don't inherit bindings, and without this one env.LIVE_ROOM would be missing there.
+    // The class and its migration stay at the top level.
+    "durable_objects": {
+      "bindings": [{ "name": "LIVE_ROOM", "class_name": "LiveRoom" }]
+    },
     "ratelimits": [
       {
         "name": "FORM_LIMITER",
