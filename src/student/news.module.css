@@ -1,4 +1,4 @@
-/* The announcement over Home (News.tsx). In the inbox they're panels (inbox.module.css). */
+/* The announcement over Home, and the whole of one in a dialog (News.tsx). In the inbox they're panels (inbox.module.css). */
 
 /* Over the page's name and its street, as wide as what's under them. */
 .banner {
@@ -37,9 +37,17 @@
   overflow-wrap: anywhere;
 }
 
-.banner > a,
 .banner > button {
   flex: none;
+}
+
+/* A line of text to press, dressed as the link it reads like. */
+.more.more {
+  padding: 0;
+  border-width: 0 0 1px;
+  background: none;
+  font-size: inherit;
+  cursor: pointer;
 }
 
 /* A small cross with room around it to press. */
@@ -83,14 +91,75 @@
     grid-column: 1 / 3;
   }
 
-  .banner > a {
+  .banner > .more {
     grid-row: 2;
     grid-column: 1 / 3;
     justify-self: start;
   }
 
-  .banner > button {
+  .banner > .close {
     grid-row: 1;
     grid-column: 3;
+  }
+}
+
+/* ---- The whole of one ---- */
+
+.sheet.sheet {
+  width: min(680px, 100% - 32px);
+}
+
+/* The cross stands over the corner, beside the title. */
+.sheet.sheet > button {
+  margin-bottom: -58px;
+}
+
+.story {
+  clear: both;
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+  padding: clamp(20px, 4vw, 40px);
+}
+
+.story :is(h2, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.story header {
+  display: grid;
+  gap: 8px;
+}
+
+/* Clear of the cross in the corner. */
+.story h2 {
+  padding-inline-end: 48px;
+  font-family: var(--font-print);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.story img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  outline: 1px solid rgb(var(--frost-rgb) / 0.1);
+  outline-offset: -1px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.body {
+  max-width: 62ch;
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 600px) {
+  .story h2 {
+    font-size: 24px;
   }
 }

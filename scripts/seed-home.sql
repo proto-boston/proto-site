@@ -131,13 +131,21 @@ WHERE NOT EXISTS (SELECT 1 FROM events WHERE title = 'MakeMIT prep night');
 -- News from the board: one for everyone, read by nobody yet, and one only for people going to MakeMIT.
 DELETE FROM announcements;
 INSERT INTO announcements (title, body, link, hackathon_id, created_by)
-SELECT 'MakeMIT’s hardware list is out', 'Sample announcement.
+SELECT 'MakeMIT’s hardware list is out', 'MakeMIT has posted the parts it will lend out over the weekend, and there are more this year than last. This is a sample announcement.
 
-Look through it before the prep night, so your team knows what it can borrow.', '/hackathons', id, 'sample' FROM hackathons WHERE name = 'MakeMIT';
+What’s on it: microcontrollers, motors and drivers, sensors, a few cameras, and time on the 3D printers and the laser cutter.
+
+What isn’t: batteries over a certain size, and anything you want to keep. Bring your own if your project depends on it.
+
+Look through the list before the prep night, so your team knows what it can borrow and what to order. Parts go out first come, first served on Saturday morning.', '/hackathons', id, 'sample' FROM hackathons WHERE name = 'MakeMIT';
 INSERT INTO announcements (title, body, picture, link, created_by) VALUES
-  ('Pick your spring hackathons', 'Sample announcement.
+  ('Pick your spring hackathons', 'Applications for the spring ones close soon, so it’s time to decide where you’re going. This is a sample announcement.
 
-Applications for the spring ones close soon. Say which ones you’re going to in the directory, and find a team while there’s still room.', '/wins/pixx-ar.jpg', '/home/directory', 'sample');
+Go to Events, filter to hackathons, and select the ones you want. Your card goes up in the directory of each, where people looking for a team can find you.
+
+Then apply on the hackathon’s own site and tick I’ve applied. When you hear back, tick the answer on Home.
+
+Not sure which to pick? If it’s your first, start with one close to Boston.', '/wins/pixx-ar.jpg', '/home/events?show=hackathon', 'sample');
 
 -- A report for the portal's list, so there's one to look at.
 INSERT INTO student_reports (student_id, reporter_id, reason, note)

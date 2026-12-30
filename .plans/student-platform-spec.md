@@ -173,8 +173,10 @@ invite is unanswered or an announcement is unread.
   date.
 - **Who receives:** every student with an account, or only those going to one hackathon.
 - **Email:** *Also email it* is off by default. The confirmation says how many people it goes to.
-- **The banner** shows the newest unread one. It goes when the student closes it, opens *Read
-  More*, a newer one is sent, or its end date passes. It is in the mail page from the start.
+- **Read More**, on the banner and in the inbox, opens the whole announcement in a pop-up, with its
+  link as a button at the end. The inbox shows only how each one starts.
+- **The banner** shows the newest unread one. It goes when the student closes it or the
+  pop-up, a newer one is sent, or its end date passes. It is in the mail page from the start.
 
 ## 11. Reports and takedown
 

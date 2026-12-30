@@ -174,7 +174,7 @@ export function Component() {
             <Field label="Title" error={failure.issues.title}>
               {(control) => <input {...control} className={ui.input} maxLength={100} value={draft.title} onChange={(event) => change({ title: event.target.value })} />}
             </Field>
-            <Field label="Text" error={failure.issues.body}>
+            <Field label="Text" hint="The inbox shows how it starts. Read More opens all of it." error={failure.issues.body}>
               {(control) => <textarea {...control} className={ui.input} rows={5} maxLength={2000} value={draft.body} onChange={(event) => change({ body: event.target.value })} />}
             </Field>
             {draft.id === null && (
@@ -197,7 +197,7 @@ export function Component() {
               issues={failure.issues}
               onChange={(picture) => change({ picture: String(picture) })}
             />
-            <Field label="Link (optional)" error={failure.issues.link}>
+            <Field label="Link (optional)" hint="A button at the end of the text." error={failure.issues.link}>
               {(control) => <input {...control} className={ui.input} inputMode="url" placeholder="https://… or /hackathons" value={draft.link} onChange={(event) => change({ link: event.target.value })} />}
             </Field>
             <Field label="Last day as a banner (optional)" hint="It stays in their inbox after that." error={failure.issues.ends}>

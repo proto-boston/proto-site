@@ -207,7 +207,9 @@ export const NEWS = {
   close: 'Close',
   fresh: 'New',
   about: (hackathon: string) => `For ${hackathon}`,
-  open: 'Open Link',
+  /** At the foot of one, when it has a link: a page here, or someone else's site. */
+  page: 'Go to the Page',
+  visit: (site: string) => `Visit ${site}`,
 } as const
 
 /** What a screen reader says for a field's count. */
