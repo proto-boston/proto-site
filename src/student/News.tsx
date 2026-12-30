@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { Announcement } from '../../shared/announcements'
-import { IconButton } from '../components/IconButton'
 import { CloseIcon } from '../components/icons'
 import ui from '../components/ui.module.css'
 import { INBOX_PATH, NEWS } from '../content/studentHome'
@@ -28,8 +27,11 @@ export function Banner({ news }: { news: Announcement }) {
         {NEWS.more}
         <span className={ui.srOnly}>: {news.title}</span>
       </Link>
-      <IconButton
-        label={NEWS.close}
+      <button
+        type="button"
+        className={look.close}
+        aria-label={NEWS.close}
+        title={NEWS.close}
         onClick={() => {
           setClosed(true)
           // If this doesn't get through, it's back the next time Home opens.
@@ -37,7 +39,7 @@ export function Banner({ news }: { news: Announcement }) {
         }}
       >
         <CloseIcon />
-      </IconButton>
+      </button>
     </aside>
   )
 }
