@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useLoaderData, useLocation, useNavigate, useNavigationType, useParams, useRouteError, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
-import type { HackathonHomeData, Person, Team } from '../../shared/home'
+import type { HackathonHomeData, PastTeammate, Person, Team } from '../../shared/home'
 import { applyFilters, DOMAINS, filterToDrop, matchOf, NO_FILTERS, PACES, SORTS, sortPeople, yearName, type FilterKey, type Filters, type Match, type Pace, type Sort } from '../../shared/match'
 import { CloseIcon } from '../components/icons'
 import { PageIntro } from '../components/PageIntro'
@@ -10,15 +10,15 @@ import { SampleTag } from '../components/SampleTag'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { MODE_LABEL } from '../content/hackathons'
-import { DIRECTORY, FACTS, HACKATHON, HOME_PATH, PACE_COPY, PLANS, TEAM } from '../content/studentHome'
+import { BEFORE, DIRECTORY, FACTS, HACKATHON, HOME_PATH, PACE_COPY, PLANS, TEAM } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { formatDay, formatRange } from '../lib/dates'
-import { Before } from './Before'
+import { Again, OldTeam } from './Before'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
 import { FilterMenu, PILLS, Ticks, type FilterChoice } from './FilterMenu'
 import { Going } from './Going'
-import { SearchIcon, SparkIcon } from './icons'
+import { SearchIcon, SparkIcon, TeamIcon } from './icons'
 import { MajorFilter } from './MajorFilter'
 import { Badge, Choices, Confirm, Facts, PaceChoice, PaceMark, Problem, SpotsChoice, TeamMark, Tile } from './parts'
 import { PersonDialog } from './PersonDialog'
@@ -28,7 +28,6 @@ import styles from './student.module.css'
 
 type Act = ReturnType<typeof useAct>
 type ListKey = Exclude<FilterKey, 'q'>
-type Fitted = Person & { match: Match | null }
 
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
 
@@ -92,6 +91,8 @@ function FilterRow({ people, teamMax, filters, set }: { people: readonly Person[
   )
 }
 
+/** Best fit is Auto-Suggest's, so it isn't one to pick here. */
+const ORDERS = SORTS.filter((sort) => sort !== 'match')
 const LISTS: ListKey[] = ['room', 'pace', 'brings', 'year', 'major']
 const wordFor = (key: ListKey, value: string) => (key === 'pace' ? PACE_COPY[value as Pace].label : key === 'year' ? yearName(value) : value)
 
@@ -119,11 +120,11 @@ function Picked({ filters, set, onClear }: { filters: Filters; set: (change: Par
 }
 
 /** One person in the grid: their picture with where they stand in its corner, then who they are. */
-function PersonCard({ person, href }: { person: Person; href: string }) {
+function PersonCard({ person, href, badge = true, foot }: { person: Person; href: string; badge?: boolean; foot?: ReactNode }) {
   return (
     <li className={styles.personCard}>
       <Tile name={person.name} photo={person.photo} pace={person.pace}>
-        <Badge person={person} />
+        {badge && <Badge person={person} />}
       </Tile>
       <div className={styles.cardName}>
         <h2>
@@ -137,6 +138,7 @@ function PersonCard({ person, href }: { person: Person; href: string }) {
       <p>
         <Facts items={person.brings} />
       </p>
+      {foot}
     </li>
   )
 }
@@ -240,7 +242,7 @@ export function Directory() {
 }
 
 function People({ data }: { data: HackathonHomeData }) {
-  const { me, hackathon, entry, team, people } = data
+  const { me, hackathon, entry, team, people, before } = data
   const { view, change, who, openHref, close } = useView()
   const act = useAct()
   useFreshOnReturn()
@@ -249,17 +251,30 @@ function People({ data }: { data: HackathonHomeData }) {
   const sort = readSort(view, entry !== null)
   const set = (some: Partial<Filters>) => change(writeFilters(view, some))
 
-  const fitted = useMemo<Fitted[]>(
-    () => people.map((person) => ({ ...person, match: entry && matchOf(me, person) })),
-    [people, entry, me],
-  )
-  const shown = sortPeople(applyFilters(fitted, filters), sort)
-  const drop = shown.length === 0 ? filterToDrop(people, filters) : null
-  const open = fitted.find((person) => String(person.id) === who)
+  /** Only people you've been on a team with, whether or not they're going to this one. */
+  const past = view.has('past')
+  const mates = useMemo(() => before.flatMap((old) => old.people), [before])
+  const pool: readonly Person[] = past ? mates : people
+  const fit = <T extends Person>(person: T): T & { match: Match | null } => ({ ...person, match: entry && matchOf(me, person) })
+  const shown = sortPeople(applyFilters(pool.map(fit), filters), sort)
+  const drop = shown.length === 0 ? filterToDrop(pool, filters) : null
+  const opened = [...people, ...mates].find((person) => String(person.id) === who)
+  const open = opened && fit(opened)
+
+  // Auto-Suggest does the choosing, so the filters are away while it's on, and opening them turns it off.
+  const suggesting = sort === 'match'
+  const [wanted, setWanted] = useState(() => LISTS.some((key) => filters[key].length > 0))
+  const filtering = wanted && !suggesting
 
   const setSort = (value: Sort) => {
     const next = new URLSearchParams(view)
     next.set('sort', value)
+    change(next)
+  }
+  const setPast = (on: boolean) => {
+    const next = new URLSearchParams(view)
+    if (on) next.set('past', '1')
+    else next.delete('past')
     change(next)
   }
   return (
@@ -272,9 +287,8 @@ function People({ data }: { data: HackathonHomeData }) {
         </p>
       )}
       {team && <TeamStrip team={team} me={me.id} act={act} openHref={openHref} />}
-      <Before data={data} act={act} openHref={openHref} />
 
-      {people.length === 0 ? (
+      {people.length === 0 && mates.length === 0 ? (
         <p>{entry ? DIRECTORY.emptyMine : DIRECTORY.empty}</p>
       ) : (
         <section className={styles.directory} aria-label={DIRECTORY.label}>
@@ -284,15 +298,32 @@ function People({ data }: { data: HackathonHomeData }) {
               <SearchIcon />
               <input type="search" value={filters.q} placeholder={DIRECTORY.searchPlaceholder} onChange={(event) => set({ q: event.target.value })} />
             </label>
+            {mates.length > 0 && (
+              <button type="button" className={styles.tool} aria-pressed={past} onClick={() => setPast(!past)}>
+                <TeamIcon /> {BEFORE.filter}
+              </button>
+            )}
             {entry && (
-              <button type="button" className={styles.tool} data-suggest="" aria-pressed={sort === 'match'} title={DIRECTORY.suggestHint} onClick={() => setSort(sort === 'match' ? 'name' : 'match')}>
+              <button type="button" className={styles.tool} data-suggest="" aria-pressed={suggesting} title={DIRECTORY.suggestHint} onClick={() => setSort(suggesting ? 'name' : 'match')}>
                 <SparkIcon /> {DIRECTORY.suggest}
               </button>
             )}
+            <button
+              type="button"
+              className={styles.tool}
+              aria-expanded={filtering}
+              aria-controls="filters"
+              onClick={() => {
+                setWanted(!filtering)
+                if (suggesting) setSort('name')
+              }}
+            >
+              {filtering ? DIRECTORY.hideFilters : DIRECTORY.showFilters}
+            </button>
           </div>
 
-          <div className={styles.bar}>
-            <FilterRow people={people} teamMax={hackathon.teamMax} filters={filters} set={set} />
+          <div id="filters" className={styles.bar} hidden={!filtering}>
+            <FilterRow people={pool} teamMax={hackathon.teamMax} filters={filters} set={set} />
             <div className={styles.sort}>
               <span id="sort-label">{DIRECTORY.sort}</span>
               <Select
@@ -300,8 +331,8 @@ function People({ data }: { data: HackathonHomeData }) {
                 aria-labelledby="sort-label"
                 className={styles.box}
                 listClassName={styles.menu}
-                options={SORTS.filter((item) => item !== 'match' || entry).map((value) => ({ value, label: DIRECTORY.sorts[value] }))}
-                value={sort}
+                options={ORDERS.map((value) => ({ value, label: DIRECTORY.sorts[value] }))}
+                value={suggesting ? 'name' : sort}
                 onChange={setSort}
               />
             </div>
@@ -310,11 +341,28 @@ function People({ data }: { data: HackathonHomeData }) {
           <div className={styles.people}>
             <div className={styles.results}>
               <p className={ui.small} role="status">
-                {DIRECTORY.count(shown.length, people.length)}
+                {DIRECTORY.count(shown.length, pool.length)}
               </p>
               <Picked filters={filters} set={set} onClear={() => change(clearFilters(view))} />
             </div>
-            {shown.length > 0 ? (
+            {pool.length === 0 ? (
+              <p>{entry ? DIRECTORY.emptyMine : DIRECTORY.empty}</p>
+            ) : shown.length > 0 && past ? (
+              before.map((old) => {
+                const theirs = shown.filter((person) => old.people.some(({ id }) => id === person.id)) as (PastTeammate & { match: Match | null })[]
+                return (
+                  theirs.length > 0 && (
+                    <OldTeam key={old.hackathon.id} team={old} data={data} act={act}>
+                      <ul className={styles.grid} role="list">
+                        {theirs.map((person) => (
+                          <PersonCard key={person.id} person={person} href={openHref(person.id)} badge={person.going} foot={<Again person={person} data={data} act={act} />} />
+                        ))}
+                      </ul>
+                    </OldTeam>
+                  )
+                )
+              })
+            ) : shown.length > 0 ? (
               <ul className={styles.grid} role="list">
                 {shown.map((person) => (
                   <PersonCard key={person.id} person={person} href={openHref(person.id)} />

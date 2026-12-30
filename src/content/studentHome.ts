@@ -322,6 +322,8 @@ export const DIRECTORY = {
   search: 'Search people',
   searchPlaceholder: 'Name, skill or teammate',
   filters: 'Filters',
+  showFilters: 'Show Filters',
+  hideFilters: 'Hide Filters',
   picked: 'Filters that are on',
   takeOff: (filter: string) => `Take off ${filter}`,
   clear: 'Clear All Filters',
@@ -334,7 +336,7 @@ export const DIRECTORY = {
   /** What a pick is called once it's on. */
   tag: { room: 'Spots left', brings: 'Interest', pace: 'Pace', year: 'Year', major: 'Major' },
   sort: 'Order By',
-  sorts: { match: 'Best fit', year: 'Year', major: 'Major', name: 'Name' } satisfies Record<Sort, string>,
+  sorts: { year: 'Year', major: 'Major', name: 'Name' } satisfies Record<Exclude<Sort, 'match'>, string>,
   notGoing: 'Say you’re going to invite people, and to see who fits you best.',
   hidden: 'Your card is hidden here, so nobody new can find you.',
   empty: 'Nobody has said they’re going yet. Be the first, and the next person will find you.',
@@ -354,14 +356,13 @@ export const FIT = {
   shared: (interests: string) => `You’re both into ${interests}`,
 } as const
 
-/** People you've been on a team with, over the directory. */
+/** People you've been on a team with: a filter on the directory, and a button on each of their cards. */
 export const BEFORE = {
-  title: 'Teamed Up Before',
+  filter: 'Past Teammates',
   all: (count: number) => (count === 2 ? 'Invite Both' : `Invite All ${count}`),
   invite: 'Invite',
   ask: 'Ask to Join',
   busy: 'One moment…',
-  going: 'Going',
   notGoing: 'Not going yet',
   teamed: 'On a team',
   full: 'Not looking',

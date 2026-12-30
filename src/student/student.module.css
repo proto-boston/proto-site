@@ -1382,61 +1382,42 @@ textarea.box:focus-visible {
   max-width: 100%;
 }
 
-/* Old teammates: a hackathon over each team, then its people in columns that line up. */
-.before {
+/* Old teammates: the hackathon they were at over their cards, with all of them to invite beside it. */
+.oldTeam {
   display: grid;
-  gap: 16px;
-  padding-block: 20px;
-  border-block: 1px solid var(--rule);
+  gap: 14px;
 }
 
-.before h2 {
-  margin: 0;
-  font-family: var(--font-print);
-  font-size: 20px;
-  font-weight: 400;
-}
-
-.before p,
-.before h3 {
-  margin: 0;
-}
-
-.beforeHead {
+.oldTeam > div:first-child {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px 20px;
-  min-height: 44px;
+  min-height: 48px;
 }
 
-.beforeHead p > span {
+.oldTeam > div p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.oldTeam > div p > span {
   margin-inline-start: 0.5em;
 }
 
-.before ul {
+/* Over the link that covers the rest of the card. */
+.again {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
-  gap: 8px 40px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 8px;
+  margin-top: 6px;
 }
 
-.before li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-}
-
-.before h3 {
-  font-family: var(--font-ui);
-  font-size: 16px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
+.again .tool {
+  justify-content: center;
+  height: 44px;
+  color: var(--ink);
 }
 
 /* The name with their pace level with it at the edge, then who they are. */

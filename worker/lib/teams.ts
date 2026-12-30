@@ -444,25 +444,27 @@ export async function pastTeams(db: D1Database, hackathonId: number, studentId: 
   const [{ results }, standings] = await Promise.all([
     db
       .prepare(
-        `SELECT h.id AS hackathon_id, h.name AS hackathon, h.starts, h.ends, s.id, s.name, ${PHOTO_SQL},
+        `SELECT h.id AS hackathon_id, h.name AS hackathon, h.starts, h.ends, s.id, ${PROFILE_SQL}, s.looking,
            EXISTS (SELECT 1 FROM hackathon_entries e WHERE e.hackathon_id = ? AND e.student_id = s.id) AS entered
          FROM team_members mine JOIN team_members x JOIN hackathons h JOIN students s ON ${BEFORE_SQL}
          WHERE mine.student_id = ? ORDER BY h.ends DESC, h.id DESC, x.joined_at, s.id`,
       )
       .bind(hackathonId, bostonToday(), studentId)
-      .all<{ hackathon_id: number; hackathon: string; starts: string; ends: string; id: number; name: string; photo: string | null; entered: number }>(),
+      .all<ProfileRow & { hackathon_id: number; hackathon: string; starts: string; ends: string; id: number; looking: number; entered: number }>(),
     standingsAt(db, hackathonId, studentId),
   ])
   const teams: PastTeam[] = []
   const seen = new Set<number>()
-  for (const { id, name, photo, entered, ...at } of results) {
+  for (const row of results) {
+    const { id } = row
     const card = people.find((person) => person.id === id)
-    if (seen.has(id) || (entered && !card)) continue
+    if (seen.has(id) || (row.entered && !card)) continue
     seen.add(id)
-    let team = teams.find(({ hackathon }) => hackathon.id === at.hackathon_id)
-    if (!team) teams.push((team = { hackathon: { id: at.hackathon_id, name: at.hackathon, starts: at.starts, ends: at.ends }, people: [] }))
-    const { teamSize, room, standing } = card ?? { teamSize: 1, room: 1, standing: standings.get(id) ?? { state: 'none' as const } }
-    team.people.push({ id, name, photo, going: card !== undefined, teamSize, room, standing })
+    let team = teams.find(({ hackathon }) => hackathon.id === row.hackathon_id)
+    if (!team) teams.push((team = { hackathon: { id: row.hackathon_id, name: row.hackathon, starts: row.starts, ends: row.ends }, people: [] }))
+    // Not going yet: on no team here, and always worth asking.
+    const person: Person = card ?? { id, ...profileOf(row), teamSize: 1, teammates: [], room: Math.max(1, row.looking), standing: standings.get(id) ?? { state: 'none' } }
+    team.people.push({ ...person, going: card !== undefined })
   }
   return teams
 }

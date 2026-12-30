@@ -140,12 +140,15 @@ site: its own page, Luma, or the hackathon's site.
 
 One page with a dropdown to pick the hackathon, open on the student's next hackathon. Each hackathon can be
 marked going or not going here, so this is where plans change. How many teammates they want can be
-changed for one hackathon. Search, filters, ordering and Auto-Suggest stay as they are. The pace
+changed for one hackathon. The pace
 filter has the four new choices.
 
 Leaving a hackathon withdraws open invites. A student on a team leaves the team first.
 
-**Teamed Up Before** lists the people a student was on a team with at hackathons that are over, by
+**Filters** are behind *Show Filters*, and put away while Auto-Suggest is on. Opening them turns it
+off. *Order By* has year, major and name.
+
+**Past Teammates** is a filter that leaves only the people a student was on a team with at hackathons that are over, by
 hackathon, latest first, and each person once.
 
 - Someone who is going can be invited in one click. Someone who is not can be asked to join, and

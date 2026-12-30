@@ -206,7 +206,7 @@ export interface Person extends Profile {
 }
 
 /** Someone you were on a team with at a hackathon that's over, and where they stand at this one. */
-export interface PastTeammate extends Pick<Person, 'id' | 'name' | 'photo' | 'teamSize' | 'room' | 'standing'> {
+export interface PastTeammate extends Person {
   /** They have a card in this directory. Without one you can still ask them to come. */
   going: boolean
 }
