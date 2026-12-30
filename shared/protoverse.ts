@@ -121,6 +121,8 @@ export interface VerseNews {
   id: number
   kind: 'reply' | 'thanks'
   post: number
+  /** Whether that post asked for help, so a reply to it is an answer. */
+  question: boolean
   person: { id: number; name: string; photo: string | null }
   text: string
   day: string

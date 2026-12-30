@@ -255,7 +255,8 @@ Posts show to everyone right away, so taking one down has to be quick.
 ### What the public sees
 
 A signed-out visitor sees a student's first name, their person, projects, posts and interests. They
-never see a last name, headshot, year, major, contact links, pace or team.
+never see a last name, headshot, year, major, contact links, pace, team, or which hackathons someone is
+going to, so they have no Hackathons view. While a student is live, visitors see them move and speak.
 
 *Show me in the public Protoverse* is on by default. Setup says so, with the switch beside it, and the
 privacy notice says so too. Off means only signed-in students see them. The student home is not live

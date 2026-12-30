@@ -43,7 +43,9 @@ test('a visitor gets first names of public students, and no skills or teams', as
   assert.equal(out.me, null)
   assert.deepEqual(out.people.map((person) => person.name), ['Maya', 'Theo', 'Sam', 'Hana'])
   assert.ok(out.people.every((person) => person.skills.length === 0))
-  assert.deepEqual(out.people[0].going, [{ hackathon: 901, team: null, open: false }])
+  // Not where anyone is going, nor the list to guess from.
+  assert.ok(out.people.every(({ going }) => going.length === 0))
+  assert.deepEqual(out.hackathons, [])
   assert.deepEqual(out.teams, [])
   assert.deepEqual(out.projects.map((project) => [project.id, project.picture]), [[11, `/api/protoverse/pictures/${KEY}`]])
   assert.deepEqual(out.posts.map((item) => [item.id, item.replies.length, item.solved, item.helper]), [[hers.id, 0, true, null]])

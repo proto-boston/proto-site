@@ -129,7 +129,8 @@ app.get('/api/home', async (c) => {
   const me = c.var.student
   // A win the board has added since shows up by their next page. After the answer, so nobody waits for it.
   if (me.devpost) c.executionCtx.waitUntil(takeProtoWins(DB, me.id, me.devpost).catch((error) => console.warn('devpost: could not match wins:', error)))
-  const [result, announcements, hackathons, events, counts, entries, teams, requests] = await Promise.all([
+  const [own, result, announcements, hackathons, events, counts, entries, teams, requests] = await Promise.all([
+    DB.prepare('SELECT public FROM students WHERE id = ?').bind(me.id).first<{ public: number }>(),
     openResult(DB, me.id),
     mailOf(DB, me.id, bostonToday()),
     upcomingHackathons(DB),
@@ -165,6 +166,7 @@ app.get('/api/home', async (c) => {
 
   const data: HomeData = {
     me,
+    shown: own?.public !== 0,
     result,
     announcements,
     events,

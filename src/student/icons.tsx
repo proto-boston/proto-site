@@ -69,6 +69,13 @@ export const CalendarIcon = (props: IconProps) => (
   </Line>
 )
 
+/** A block of the Protoverse's ground. */
+export const CubeIcon = (props: IconProps) => (
+  <Line {...props}>
+    <path d="M12 3.5 20 8v8l-8 4.5L4 16V8zM4 8l8 4.5L20 8M12 12.5v8" />
+  </Line>
+)
+
 export const HelpIcon = (props: IconProps) => (
   <Line {...props}>
     <circle cx="12" cy="12" r="8.5" />

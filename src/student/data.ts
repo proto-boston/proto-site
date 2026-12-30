@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { redirect, useNavigate, useRevalidator } from 'react-router'
 import type { HackathonHomeData, HomeData, HomeEvent, HomeHackathon, Person, Student } from '../../shared/home'
 import { paragraphs } from '../../shared/match'
+import type { VerseNews } from '../../shared/protoverse'
 import { slugOf } from '../../shared/slug'
 import { CARD } from '../content/hackathons'
 import { ACT_ERROR, DIRECTORY_PATH, HOME_PATH, ROUTE, SETUP_PATH, SIGN_IN_PATH } from '../content/studentHome'
@@ -48,6 +49,12 @@ async function signedIn<T extends { me: Student }>(request: Request, path: strin
 }
 
 export const loadHome = (request: Request) => signedIn<HomeData>(request, '/home')
+export type MailData = HomeData & { news: VerseNews[] }
+/** Home, and what the Protoverse has to tell them. Without that the page still works, so a failure is just no news. */
+export async function loadMail(request: Request): Promise<MailData> {
+  const [home, news] = await Promise.all([loadHome(request), api<VerseNews[]>('/home/news', { signal: request.signal }).catch(() => [])])
+  return { ...home, news }
+}
 /** One hackathon's directory; without a name, the one you're going to next. */
 export const loadHackathon = (request: Request, slug = '-') => signedIn<HackathonHomeData>(request, `/home/hackathons/${encodeURIComponent(slug)}`)
 

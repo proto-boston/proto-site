@@ -25,6 +25,7 @@ export const SHELL = {
   label: 'Your home',
   home: 'Home',
   events: 'Events',
+  protoverse: 'Protoverse',
   platform: 'Platform',
   how: 'How It Works',
   directory: 'Directory',
@@ -84,6 +85,8 @@ export const DASHBOARD = {
   today: 'Today',
   now: 'On now',
   website: 'Website',
+  /** Beside the date: the way into the Protoverse. */
+  verse: 'See What Everyone’s Building',
   /** In place of the agenda, before you've said you're going. */
   notGoing: 'You haven’t picked a hackathon yet. This is the next one.',
   going: 'I’m Going',
@@ -171,12 +174,13 @@ export const INBOX = {
   title: 'Inbox',
   lede: 'Invites from other students, and news from Proto.',
   /** What a screen reader says for the icon. */
-  open: (invites: number, unread: number, last?: string) =>
+  open: (invites: number, unread: number, last?: string, replies = 0) =>
     [
       'Inbox',
       invites > 0 && `${invites} ${invites === 1 ? 'invite' : 'invites'} waiting${last ? `, the latest from ${last}` : ''}`,
       unread > 0 && `${unread} unread ${unread === 1 ? 'announcement' : 'announcements'}`,
-      !invites && !unread && 'nothing new',
+      replies > 0 && `${replies} new from the Protoverse`,
+      !invites && !unread && !replies && 'nothing new',
     ]
       .filter(Boolean)
       .join(', '),
@@ -195,6 +199,17 @@ export const INBOX = {
   see: 'See Their Card',
   /** They asked you to one you haven't said you're going to. */
   joins: 'You’re not going yet. Accepting says you are.',
+} as const
+
+/** In the inbox: someone answered what you posted in the Protoverse, or thanked you for helping. */
+export const VERSE_NEWS = {
+  title: 'Protoverse',
+  answered: (name: string) => `${name} answered your question`,
+  replied: (name: string) => `${name} replied to your post`,
+  thanked: (name: string) => `${name} thanked you`,
+  /** Over a thank you's words, which are your own reply's question. */
+  helped: 'For helping with',
+  open: 'See the Post',
 } as const
 
 /** What the board announces: over Home until it's read, and in the inbox. */

@@ -3,7 +3,7 @@ import type { Verse } from '../../shared/protoverse'
 import { LoadError, PageLoading } from '../components/RouteStates'
 import { DIRECTORY_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
-import { loadHackathon, loadHome } from './data'
+import { loadHackathon, loadHome, loadMail } from './data'
 import { StudentHome } from './StudentHome'
 
 // The student home. Signing in is one of the site's pages, inside its Layout; everything after it
@@ -39,7 +39,7 @@ export const studentRoute: RouteObject = {
   children: [
     {
       index: true,
-      loader: ({ request }) => loadHome(request),
+      loader: ({ request }) => loadMail(request),
       shouldRevalidate: unlessOnlySearch,
       lazy: { Component: async () => (await import('./Dashboard')).Dashboard },
       ...page,
@@ -75,7 +75,7 @@ export const studentRoute: RouteObject = {
     },
     {
       path: 'inbox',
-      loader: ({ request }) => loadHome(request),
+      loader: ({ request }) => loadMail(request),
       lazy: { Component: async () => (await import('./Inbox')).Inbox },
       ...page,
     },

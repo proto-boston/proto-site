@@ -149,12 +149,13 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
       name: inside ? person.name : person.name.trim().split(/\s+/)[0],
       look: lookOf(person.look),
       interests: listOf(person.brings),
+      // Where someone will be on a weekend isn't for strangers.
       going: going.results
-        .filter((row) => row.student_id === person.id)
+        .filter((row) => inside && row.student_id === person.id)
         .map((row) => ({
           hackathon: row.hackathon_id,
-          team: inside ? row.team_id : null,
-          open: inside && (row.team_id === null ? row.looking > 0 : row.size < (row.size_goal ?? 0)),
+          team: row.team_id,
+          open: row.team_id === null ? row.looking > 0 : row.size < (row.size_goal ?? 0),
         })),
       skills: inside ? listOf(person.skills) : [],
     })),
@@ -175,7 +176,7 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
         post.helper_id !== null && ids.has(post.helper_id) ? post.helper_id : null,
       ),
     ),
-    hackathons: hackathons.results,
+    hackathons: inside ? hackathons.results : [],
     teams: [...teams.values()],
   }
 }
@@ -354,17 +355,18 @@ export async function reportVerse(db: D1Database, me: Member, what: 'post' | 're
 export async function newsOf(db: D1Database, studentId: number): Promise<VerseNews[]> {
   const { results } = await db
     .prepare(
-      `SELECT n.id, n.kind, n.post_id, n.created_at, n.read_at, s.id AS from_id, s.name, ${PHOTO_SQL}, CASE n.kind WHEN 'reply' THEN r.text ELSE p.text END AS text
+      `SELECT n.id, n.kind, n.post_id, p.kind AS about, n.created_at, n.read_at, s.id AS from_id, s.name, ${PHOTO_SQL}, CASE n.kind WHEN 'reply' THEN r.text ELSE p.text END AS text
        FROM protoverse_news n JOIN students s ON s.id = n.from_id JOIN protoverse_posts p ON p.id = n.post_id LEFT JOIN protoverse_replies r ON r.id = n.reply_id
        WHERE n.student_id = ?1 AND ${seen(true)} AND ${up('p', '?1')} AND (n.reply_id IS NULL OR ${up('r', '?1')})
        ORDER BY n.id DESC LIMIT 30`,
     )
     .bind(studentId)
-    .all<{ id: number; kind: VerseNews['kind']; post_id: number; created_at: string; read_at: string | null; from_id: number; name: string; photo: string | null; text: string }>()
+    .all<{ id: number; kind: VerseNews['kind']; post_id: number; about: PostKind; created_at: string; read_at: string | null; from_id: number; name: string; photo: string | null; text: string }>()
   return results.map((row) => ({
     id: row.id,
     kind: row.kind,
     post: row.post_id,
+    question: row.about === 'help',
     person: { id: row.from_id, name: row.name, photo: row.photo },
     text: row.text,
     day: bostonDay(row.created_at),

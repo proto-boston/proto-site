@@ -5,9 +5,10 @@ import { setupLeft } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { BRAND } from '../content/site'
 import { DIRECTORY_PATH, EVENTS_PATH, HOME_PATH, HOW_PATH, PACE_PATH, PROFILE_PATH, SETUP, SETUP_PATH, SHELL, SOCIAL_PATH } from '../content/studentHome'
+import { PROTOVERSE_PATH } from '../content/protoverse'
 import { api } from '../lib/api'
 import { useAct } from './data'
-import { CalendarIcon, DoorIcon, GridIcon, HelpIcon, HouseIcon, MenuIcon, PersonIcon } from './icons'
+import { CalendarIcon, CubeIcon, DoorIcon, GridIcon, HelpIcon, HouseIcon, MenuIcon, PersonIcon } from './icons'
 import { NightStreet } from './NightStreet'
 import { Avatar } from './parts'
 import { rememberSignedIn } from './signedIn'
@@ -128,6 +129,9 @@ export function Shell({ me, title, lede, actions, banner, children }: { me: Stud
           </Item>
           <Item to={EVENTS_PATH} icon={<CalendarIcon />}>
             {SHELL.events}
+          </Item>
+          <Item to={PROTOVERSE_PATH} icon={<CubeIcon />}>
+            {SHELL.protoverse}
           </Item>
           <li>
             <p id="places-platform" className={styles.navLabel}>
