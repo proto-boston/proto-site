@@ -177,7 +177,8 @@ app.post('/people', async (c) => {
   }
   const id = await commit.run()
   if (!direct && wanted) {
-    const { results } = await db.prepare('SELECT t.id FROM scout_tracks t JOIN scout_profiles p ON p.id = t.profile_id WHERE p.contact_id = ? AND t.owner_email = ?').bind(id, me).all<{ id: number }>()
+    // Only what was just added. A track they already had stays with them.
+    const { results } = await db.prepare('SELECT t.id FROM scout_tracks t JOIN scout_profiles p ON p.id = t.profile_id WHERE p.contact_id = ? AND t.owner_email = ? AND t.kind IN (SELECT value FROM json_each(?))').bind(id, me, JSON.stringify(kinds)).all<{ id: number }>()
     for (const row of results) await proposeTransfer(ctx, 'track', row.id, wanted, `Take on ${name}`, ':to' + row.id)
   }
   return c.json({ item: await loadPerson(ctx, id), proposed: !direct }, 201)

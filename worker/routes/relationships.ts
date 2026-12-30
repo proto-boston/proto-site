@@ -57,11 +57,14 @@ app.get('/api/admin/people', async (c) => {
   const q = c.req.query('q')?.trim() ?? ''
   const mine = c.req.query('mine') === '1'
   const me = emailKey(c.var.admin.email)
-  const { summaries } = await loadPeople(c.env.DB)
+  const { summaries, fold, contacts } = await loadPeople(c.env.DB)
+  // A member is found by a linked contact's address too.
+  const others = new Map<number, string[]>()
+  for (const [contactId, memberId] of fold) others.set(memberId, [...(others.get(memberId) ?? []), contacts.get(contactId)?.email ?? ''])
   const items = summaries
     .filter((person) => !kind || person.kind === kind)
     .filter((person) => !mine || (person.ownerEmail !== null && emailKey(person.ownerEmail) === me))
-    .filter((person) => matchesQuery([person.name, person.email, person.orgName, person.title], q))
+    .filter((person) => matchesQuery([person.name, person.email, person.orgName, person.title, ...(person.type === 'member' ? (others.get(person.id) ?? []) : [])], q))
     // Whoever something happened with most recently comes first.
     .sort((a, b) => atKey(b.lastTouch?.at ?? b.createdAt).localeCompare(atKey(a.lastTouch?.at ?? a.createdAt)) || a.name.localeCompare(b.name))
   return c.json({ items })

@@ -38,18 +38,20 @@ export function newestFirst<T extends { at: string }>(items: readonly T[]): T[] 
 export const emailKey = (email: string) => email.trim().toLowerCase()
 
 /**
- * Which contacts are really members: a contact whose email matches a member's is the same
- * person, so People shows them once, as the member, with the contact's history folded in.
+ * Which contacts are really members: one linked to a member, whatever its email, or one whose
+ * email matches a member's. They're the same person, so People shows them once, as the member, with the contact's history folded in.
  * Returns contact id → member id.
  */
 export function foldContacts(
   members: readonly { id: number; email: string }[],
-  contacts: readonly { id: number; email: string }[],
+  contacts: readonly { id: number; email: string; member_id?: number | null }[],
 ): Map<number, number> {
   const memberByEmail = new Map(members.map((member) => [emailKey(member.email), member.id]))
+  const known = new Set(members.map((member) => member.id))
   const fold = new Map<number, number>()
   for (const contact of contacts) {
-    const memberId = contact.email ? memberByEmail.get(emailKey(contact.email)) : undefined
+    const linked = contact.member_id != null && known.has(contact.member_id) ? contact.member_id : undefined
+    const memberId = linked ?? (contact.email ? memberByEmail.get(emailKey(contact.email)) : undefined)
     if (memberId !== undefined) fold.set(contact.id, memberId)
   }
   return fold

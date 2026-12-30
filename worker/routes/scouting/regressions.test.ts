@@ -124,3 +124,116 @@ test('only an admin is offered the admin’s approval to take back', async () =>
   const made = ok(await admin.post('/api/admin/content/wins', { kind: 'Hackathon', project: 'Lamp Post', blurb: '', event: 'x', date: '', placement: 'x', track: '', team: [], photo: '', gallery: [], description: '', stack: [], github: '', devpost: '', funding: '', nextSteps: '', position: 0, placeholder: false, published: false }), 201).item.id
   assert.deepEqual([ok(await ana.get(`/wins/${made}`)).item.can.final, ok(await admin.get(`/wins/${made}`)).item.can.final], [false, true])
 })
+
+const WIN = { kind: 'Hackathon', project: 'Lamp Post', blurb: '', event: 'HackMIT', date: '', placement: '1st', track: '', photo: '', gallery: [], description: '', stack: [], github: '', devpost: '', funding: '', nextSteps: '', position: 0, placeholder: false, published: false }
+
+/** A win on the site, everyone's consent recorded on the Wins page, which only takes a name. */
+async function liveWin({ ana, ben, admin }: Awaited<ReturnType<typeof scoutingTeam>>, names: string[]) {
+  const win = { ...WIN, team: names.map((name) => ({ name, href: '' })) }
+  const { id } = ok(await admin.post('/api/admin/content/wins', win), 201).item
+  for (const name of names) ok(await ana.put(`/wins/${id}/consents`, { name, status: 'given', evidence: 'Texted back yes' }))
+  ok(await ben.post(`/wins/${id}/approvals`, { version: 0, as: 'scout', give: true }))
+  ok(await admin.post(`/wins/${id}/approvals`, { version: 0, as: 'admin', give: true }))
+  ok(await admin.put(`/api/admin/content/wins/${id}`, { ...win, published: true }))
+  return id as number
+}
+
+test('erasing someone takes them off a win and content that only had their name typed in', async () => {
+  const app = await scoutingTeam()
+  const { ana, admin, reviewer, raw, count } = app
+  const maya = await person(ana, ['builder'], { name: 'Maya Brooks' })
+  const id = await liveWin(app, ['maya brooks', 'Leo Park'])
+  const { item } = ok(await ana.post('/content', { kind: 'copy', title: 'Demo', channel: 'instagram' }), 201)
+  ok(await reviewer.put(`/content/${item.id}/consents`, { personName: 'Maya Brooks', channel: 'instagram', status: 'given', evidence: 'Email' }))
+  const { mentions } = ok(await admin.post(`/people/${maya.id}/erase`, { confirmName: 'Maya Brooks' }))
+  assert.deepEqual(mentions, [])
+  const win = raw.prepare('SELECT published, team FROM wins WHERE id = ?').get(id) as { published: number; team: string }
+  assert.deepEqual([win.published, JSON.parse(win.team).map((entry: { name: string }) => entry.name)], [0, ['Leo Park']])
+  assert.deepEqual(raw.prepare('SELECT person_name AS name FROM win_consents WHERE win_id = ?').all(id).map((row) => (row as { name: string }).name), ['Leo Park'])
+  assert.equal(count("SELECT COUNT(*) FROM content_consents WHERE person_name LIKE 'maya%' OR evidence <> ''"), 0)
+})
+
+test('a name two people share stays on the win, and whoever erases one of them is told where', async () => {
+  const app = await scoutingTeam()
+  const { ana, admin, count } = app
+  const maya = await person(ana, ['builder'], { name: 'Maya Brooks' })
+  await person(ana, ['builder'], { name: 'Maya Brooks', confirmNew: true })
+  const id = await liveWin(app, ['Maya Brooks'])
+  const { mentions } = ok(await admin.post(`/people/${maya.id}/erase`, { confirmName: 'Maya Brooks' }))
+  assert.deepEqual(mentions, [{ where: 'Win', id }])
+  assert.equal(count('SELECT published FROM wins WHERE id = ?', id), 1)
+})
+
+const MEMBER = `INSERT INTO members (id, name, email, year, track, unsubscribe_token) VALUES (7, 'Maya Brooks', 'maya@bu.edu', 'Junior', 'Founder', 't')`
+
+test('deleting a member takes them off their wins, with or without a contact', async () => {
+  for (const tracked of [true, false]) {
+    const app = await scoutingTeam()
+    app.exec(MEMBER)
+    if (tracked) ok(await app.ana.post('/people', { personKey: 'm7', tracks: ['builder'] }), 201)
+    const id = await liveWin(app, ['Maya Brooks', 'Leo Park'])
+    assert.equal((await app.admin.del('/api/admin/members/7')).status, 204)
+    assert.deepEqual([app.count('SELECT published FROM wins WHERE id = ?', id), app.count("SELECT COUNT(*) FROM wins WHERE team LIKE '%Maya%'"), app.count("SELECT COUNT(*) FROM win_consents WHERE person_name = 'Maya Brooks'")], [0, 0, 0])
+  }
+})
+
+test('deleting a member that fails part way leaves everything as it was', async () => {
+  const { ana, admin, exec, count } = await scoutingTeam()
+  exec(MEMBER)
+  ok(await ana.post('/people', { personKey: 'm7', tracks: ['builder'] }), 201)
+  const held = () => [count('SELECT COUNT(*) FROM members WHERE id = 7'), count('SELECT COUNT(*) FROM scout_tracks'), count('SELECT COUNT(*) FROM contacts WHERE member_id = 7')]
+  exec("CREATE TRIGGER stuck BEFORE DELETE ON members BEGIN SELECT RAISE(ABORT, 'stuck'); END")
+  assert.equal((await admin.del('/api/admin/members/7')).status, 500)
+  assert.deepEqual(held(), [1, 1, 1])
+  exec('DROP TRIGGER stuck')
+  assert.equal((await admin.del('/api/admin/members/7')).status, 204)
+  assert.deepEqual(held(), [0, 0, 0])
+  assert.equal((await admin.del('/api/admin/members/7')).status, 404)
+})
+
+test('adding a second track for a teammate offers them that one, not the one you already had', async () => {
+  const { ana, raw } = await scoutingTeam()
+  const maya = await person(ana, ['builder'])
+  ok(await ana.post('/people', { personKey: `c${maya.id}`, tracks: ['prospect'], ownerEmail: 'ben@proto.test' }), 201)
+  const offered = raw.prepare("SELECT t.kind FROM scout_requests r JOIN scout_tracks t ON t.id = r.track_id WHERE r.status NOT IN ('accepted', 'expired')").all()
+  assert.deepEqual(offered.map((row) => (row as { kind: string }).kind), ['prospect'])
+})
+
+test('a member linked to a contact with another address is one person in People, with both addresses’ history', async () => {
+  const { ana, admin, exec } = await scoutingTeam()
+  exec(MEMBER)
+  const maya = await person(ana, ['builder'], { name: 'Maya B', email: 'maya@gmail.com' })
+  exec(`UPDATE contacts SET member_id = 7 WHERE id = ${maya.id};
+    INSERT INTO fund_interest (name, email, year, target, spend, amount) VALUES ('Maya', 'maya@gmail.com', 'Junior', 'Hack', 'Parts', '$50');
+    INSERT INTO mail_threads (id, subject, token) VALUES (1, 'Hello', 'a');
+    INSERT INTO mail_messages (id, thread_id, direction, kind, from_email, to_addrs, cc_addrs, status) VALUES (1, 1, 'in', 'message', 'maya@gmail.com', '[]', '[]', 'received')`)
+  for (const q of ['maya', 'maya@gmail.com']) assert.deepEqual(ok(await admin.get(`/api/admin/people?q=${q}`)).items.map((row: { key: string }) => row.key), ['m7'])
+  const { item } = ok(await admin.get(`/api/admin/people/c${maya.id}`))
+  assert.equal(item.key, 'm7')
+  const kinds = item.timeline.map((entry: { kind: string }) => entry.kind)
+  assert.ok(kinds.includes('fund') && kinds.includes('email'), kinds.join())
+})
+
+test('an event whose check-in was only opened can be deleted; one with anything recorded can’t', async () => {
+  const { community, admin, event, count } = await scoutingTeam()
+  const path = (id: number) => `/api/admin/content/events/${id}`
+  const [opened, counted, attended] = [event('Opened', day(0)), event('Counted', day(0)), event('Attended', day(0))]
+  const open = (id: number, headcount: number | null) => community.put(`/events/${id}/checkin`, { formUrl: '', headcount, helpers: [], closed: false })
+  for (const id of [opened, attended]) ok(await open(id, null))
+  ok(await open(counted, 12))
+  ok(await community.post(`/events/${attended}/walk-ins`, { name: 'Sam', email: '', evidence: 'Saw them' }), 201)
+  assert.deepEqual(await Promise.all([opened, counted, attended].map(async (id) => (await admin.del(path(id))).status)), [204, 409, 409])
+  assert.equal(count('SELECT COUNT(*) FROM event_checkins'), 2)
+  assert.equal((await admin.del(path(opened))).status, 404)
+})
+
+test('erasing an address with an underscore leaves one that only looks like it', async () => {
+  const { ana, admin, exec, raw } = await scoutingTeam()
+  const long = `jo_${'x'.repeat(50)}@bu.edu`
+  const maya = await person(ana, ['builder'], { name: 'Jo', email: long })
+  exec(`INSERT INTO mail_threads (id, subject, token) VALUES (1, 'x', 'a');
+    INSERT INTO mail_messages (id, thread_id, direction, kind, from_email, to_addrs, cc_addrs, status) VALUES
+      (1, 1, 'out', 'message', 'hello@proto.boston', '["Jo <${long}>"]', '[]', 'sent'), (2, 1, 'out', 'message', 'hello@proto.boston', '["Joe <${long.replace('_', 'e')}>"]', '[]', 'sent')`)
+  ok(await admin.post(`/people/${maya.id}/erase`, { confirmName: 'Jo' }))
+  assert.deepEqual(raw.prepare('SELECT id FROM mail_messages').all().map((row) => (row as { id: number }).id), [2])
+})

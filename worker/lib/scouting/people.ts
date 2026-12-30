@@ -1,7 +1,7 @@
 import { ApiError } from '../http.ts'
 import type { Commit } from './commit.ts'
 import { keepEventTotals, keepTotals } from './metrics.ts'
-import { leaveWins } from './wins.ts'
+import { consentIsTheirs, leaveWins, type Leaving } from './wins.ts'
 
 // One person, one contacts row. Finding theirs, joining two that turn out to be the same person,
 // and removing someone completely.
@@ -45,10 +45,18 @@ export function removeScouting(db: D1Database, contactId: number, gate = '1'): D
     run('DELETE FROM event_import_rows WHERE participation_id IN (SELECT id FROM event_participation WHERE contact_id = ?)', contactId),
     run('DELETE FROM event_participation WHERE contact_id = ?', contactId),
     run('DELETE FROM scout_profiles WHERE contact_id = ?', contactId),
-    ...leaveWins(db, contactId, gate),
+    ...leavePublished(db, { contacts: [contactId] }, gate),
+  ]
+}
+
+/** Take someone off wins and content, whether their consent was tied to them or only typed under their name. */
+function leavePublished(db: D1Database, who: Leaving, gate = '1'): D1PreparedStatement[] {
+  const theirs = consentIsTheirs('content_consents', who)
+  return [
+    ...leaveWins(db, who, gate),
     // Anything of theirs that's already out needs taking down; anything still coming stops.
-    run(`UPDATE content_items SET takedown_needed = 1 WHERE status = 'published' AND id IN (SELECT item_id FROM content_consents WHERE contact_id = ? AND status = 'given')`, contactId),
-    run(`UPDATE content_consents SET status = 'withdrawn', person_name = 'Removed person ' || id, evidence = '', contact_id = NULL WHERE contact_id = ?`, contactId),
+    db.prepare(`UPDATE content_items SET takedown_needed = 1 WHERE status = 'published' AND id IN (SELECT c.item_id FROM content_consents c WHERE ${theirs} AND c.status = 'given') AND ${gate}`),
+    db.prepare(`UPDATE content_consents AS c SET status = 'withdrawn', person_name = 'Removed person ' || id, evidence = '', contact_id = NULL WHERE ${theirs} AND ${gate}`),
   ]
 }
 
@@ -98,20 +106,23 @@ export async function copyOf(db: D1Database, contactId: number): Promise<Record<
   return Object.fromEntries(parts.map(([name], index) => [name, results[index].results]))
 }
 
-/** Before a member is deleted: the scouting on every contact that is them, and the contacts Scouting tied to them. */
-export async function removeMemberScouting(db: D1Database, memberId: number): Promise<void> {
+/**
+ * What goes before a member does: the scouting on every contact that is them, and the contacts Scouting tied
+ * to them. For the batch that deletes the member, so all of it goes or none of it does.
+ */
+export async function removeMemberScouting(db: D1Database, member: { id: number; email: string }): Promise<D1PreparedStatement[]> {
   const { results } = await db
-    .prepare('SELECT c.id, c.member_id FROM contacts c JOIN members m ON m.id = ? WHERE c.member_id = m.id OR c.email = m.email')
-    .bind(memberId)
-    .all<{ id: number; member_id: number | null }>()
-  const email = await db.prepare('SELECT email FROM members WHERE id = ?').bind(memberId).first<{ email: string }>()
-  if (!email) return
-  await db.batch([
+    .prepare('SELECT c.id FROM contacts c JOIN members m ON m.id = ? WHERE c.member_id = m.id OR c.email = m.email')
+    .bind(member.id)
+    .all<{ id: number }>()
+  return [
+    // First, while everything that says which records are this person is still there.
+    ...leavePublished(db, { contacts: results.map((row) => row.id), member: member.id }),
     ...results.flatMap((row) => removeScouting(db, row.id)),
-    db.prepare('DELETE FROM event_import_rows WHERE email = ?').bind(email.email),
-    db.prepare('DELETE FROM event_participation WHERE walk_in_email = ?').bind(email.email),
-    db.prepare('DELETE FROM contacts WHERE member_id = ?').bind(memberId),
-  ])
+    db.prepare('DELETE FROM event_import_rows WHERE email = ?').bind(member.email),
+    db.prepare('DELETE FROM event_participation WHERE walk_in_email = ?').bind(member.email),
+    db.prepare('DELETE FROM contacts WHERE member_id = ?').bind(member.id),
+  ]
 }
 
 /**
@@ -140,9 +151,9 @@ export async function erasePerson(db: D1Database, contactId: number, gate: strin
       run('DELETE FROM asks WHERE contact_id IS NULL AND to_email = ?', email),
       // What they wrote, and what went to them alone. In email others were on too, only their address comes off.
       run('DELETE FROM mail_messages WHERE from_email = ?', email),
-      run(`DELETE FROM mail_messages WHERE ${ON('to_addrs')} AND json_array_length(to_addrs) + json_array_length(cc_addrs) = 1`, `%<${email}>`, email),
+      run(`DELETE FROM mail_messages WHERE ${ON('to_addrs')} AND json_array_length(to_addrs) + json_array_length(cc_addrs) = 1`, `<${email}>`, email),
       ...['to_addrs', 'cc_addrs'].map((column) =>
-        run(`UPDATE mail_messages SET ${column} = (SELECT COALESCE(json_group_array(value), '[]') FROM json_each(${column}) WHERE NOT ${IS}) WHERE ${ON(column)}`, `%<${email}>`, email, `%<${email}>`, email),
+        run(`UPDATE mail_messages SET ${column} = (SELECT COALESCE(json_group_array(value), '[]') FROM json_each(${column}) WHERE NOT ${IS}) WHERE ${ON(column)}`, `<${email}>`, email, `<${email}>`, email),
       ),
       run('DELETE FROM event_import_rows WHERE email = ?', email),
       run('DELETE FROM event_participation WHERE walk_in_email = ?', email),
@@ -158,8 +169,8 @@ export async function erasePerson(db: D1Database, contactId: number, gate: strin
     run('DELETE FROM contacts WHERE id = ?', contactId),
   ]
 }
-/** An address in a list of them, bare or as "Name <address>". */
-const IS = '(lower(value) LIKE ? OR lower(value) = ?)'
+/** An address in a list of them, bare or as "Name <address>". Not LIKE: D1 takes no pattern over 50 bytes, and "_" would match any letter. */
+const IS = '(instr(lower(value), ?) > 0 OR lower(value) = ?)'
 const ON = (column: string) => `(json_valid(${column}) AND EXISTS (SELECT 1 FROM json_each(${column}) WHERE ${IS}))`
 
 /** What stops two contacts from being joined as they are. */
