@@ -1580,6 +1580,7 @@ textarea.box:focus-visible {
   --lede-size: 16px;
   --text-size: 16px;
   --small-size: 14px;
+  --link: var(--iris);
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
   min-height: 100dvh;

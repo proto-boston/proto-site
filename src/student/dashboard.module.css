@@ -240,7 +240,7 @@ li[data-state='no'] > .stop {
 }
 
 .route a {
-  color: var(--ink);
+  color: var(--link);
 }
 
 @container (min-width: 640px) {
