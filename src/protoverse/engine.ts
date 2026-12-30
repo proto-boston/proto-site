@@ -23,6 +23,8 @@ const ABOVE = 5
 const CHATTER = 4
 const CHAT_SECONDS = 5.5
 const ZOOMS = [1, 2, 3, 4, 5, 6] as const
+/** The furthest out the page goes by itself. Past this is for whoever asks for it. */
+const WIDEST = 2
 
 const KEYS: Record<string, readonly [number, number]> = {
   KeyW: [-1, -1], ArrowUp: [-1, -1], KeyS: [1, 1], ArrowDown: [1, 1],
@@ -258,7 +260,7 @@ export class Engine {
     return next
   }
 
-  /** Bring every island that isn't set back into view, as near as they all fit. */
+  /** Bring every place that isn't set back into view, as near as they all fit, but never so far off that nobody has a face. */
   private show({ groups, towers }: Plan): void {
     const seen = groups.filter(({ dim }) => !dim)
     if (!seen.length) return
@@ -270,7 +272,8 @@ export class Engine {
     const [w, h] = [(this.frame.clientWidth - this.covered - 40) * dots, (this.frame.clientHeight - 150) * dots]
     // A few islands all fit. A page full of them may run a little over its edges.
     const spill = seen.length > 20 ? 1.8 : seen.length > 8 ? 1.4 : 1.1
-    this.zoom(ZOOMS.findLast((zoom) => zoom <= 4 * Math.ceil(dots) && (right - left) * zoom < w * spill && (bottom - top) * zoom < h * spill) ?? 1)
+    const fits = ZOOMS.findLast((zoom) => zoom <= 4 * Math.ceil(dots) && (right - left) * zoom < w * spill && (bottom - top) * zoom < h * spill) ?? 1
+    this.zoom(Math.max(WIDEST * Math.ceil(dots), fits))
     this.aim = { x: (left + right) / 2, y: (top + bottom) / 2 }
   }
 
