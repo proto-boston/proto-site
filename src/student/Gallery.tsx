@@ -8,7 +8,7 @@ import ui from '../components/ui.module.css'
 import { ACT_ERROR, DROP, GALLERY, PERSON } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { useAct } from './data'
-import { PlusIcon } from './icons'
+import { GitHubIcon, LinkIcon, PlusIcon } from './icons'
 import { Problem } from './parts'
 import { drawn, saveProject } from './photo'
 import { PictureDrop } from './PictureDrop'
@@ -34,39 +34,136 @@ export function Sheet({ labelledBy, className, onClose, children }: { labelledBy
   )
 }
 
-/** What someone has made, by its picture, in a row that slides. Pressing one shows it larger, with the way to it. */
-export function GalleryStrip({ projects }: { projects: readonly Project[] }) {
-  const [open, setOpen] = useState<Project | null>(null)
+/** Where a project can be seen, said plainly: whose site it is, then the page on it. */
+function ProjectLink({ href }: { href: string }) {
+  const { hostname, pathname } = new URL(href)
+  const site = hostname.replace(/^www\./, '')
+  const page = pathname.replace(/\/$/, '')
+  return (
+    <a className={look.link} href={href} target="_blank" rel="noopener noreferrer nofollow">
+      {site === 'github.com' ? <GitHubIcon /> : <LinkIcon />}
+      <span>
+        <span>{site}</span>
+        {page && <span>{page}</span>}
+      </span>
+      <span aria-hidden="true">↗</span>
+      <span className={ui.srOnly}> (opens in a new tab)</span>
+    </a>
+  )
+}
+
+/**
+ * Where a row that slides has got to. It counts by how far one press goes, so with two posts in view
+ * of three there are two places to stop, not three. `start` is the post it opens on.
+ */
+function useSlides(start = 0) {
+  const ref = useRef<HTMLUListElement>(null)
+  const placed = useRef(false)
+  const [{ index, stops }, setAt] = useState({ index: start, stops: 1 })
+  const step = (track: HTMLElement) => {
+    const [first, second] = track.children as unknown as HTMLElement[]
+    return second ? second.offsetLeft - first.offsetLeft : track.clientWidth
+  }
+  const measure = () => {
+    const track = ref.current
+    if (!track?.clientWidth) return
+    const most = track.scrollWidth - track.clientWidth
+    const last = most > 2 ? Math.max(1, Math.ceil(most / step(track) - 0.05)) : 0
+    setAt({ index: track.scrollLeft >= most - 2 ? last : Math.min(last, Math.round(track.scrollLeft / step(track))), stops: last + 1 })
+  }
+  useEffect(() => {
+    const track = ref.current
+    if (!track) return
+    // In a dialog it has no size until that's open.
+    const sized = new ResizeObserver(() => {
+      if (!placed.current && track.clientWidth) {
+        placed.current = true
+        track.scrollTo({ left: step(track) * start, behavior: 'instant' })
+      }
+      measure()
+    })
+    sized.observe(track)
+    return () => sized.disconnect()
+  }, [start])
+  const go = (to: number) => {
+    const track = ref.current
+    if (track) track.scrollTo({ left: step(track) * to })
+  }
+  return { ref, index, stops, measure, go }
+}
+
+/** The arrows at a carousel's edges and the dots under it. One with nowhere to slide has neither. */
+function Slider({ slides: { index, stops, go }, children }: { slides: Pick<ReturnType<typeof useSlides>, 'index' | 'stops' | 'go'>; children: ReactNode }) {
+  const arrow = (to: number, label: string, path: string) => (
+    // Not disabled at an end: that would drop the focus of whoever just pressed it.
+    <button type="button" className={look.arrow} aria-label={label} title={label} aria-disabled={to < 0 || to >= stops} onClick={() => to >= 0 && to < stops && go(to)}>
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <path d={path} />
+      </svg>
+    </button>
+  )
+  return (
+    <div className={look.slider}>
+      {children}
+      {stops > 1 && (
+        <>
+          {arrow(index - 1, GALLERY.previous, 'M7.5 2.5 4 6l3.5 3.5')}
+          {arrow(index + 1, GALLERY.next, 'M4.5 2.5 8 6 4.5 9.5')}
+          <div className={look.dots} aria-hidden="true">
+            {Array.from({ length: stops }, (_, dot) => (
+              <span key={dot} data-on={dot === index || undefined} />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** One post, opened: its whole picture, a caption, and where to see it. It slides on to the others. */
+function Posts({ projects, name, start, onClose }: { projects: readonly Project[]; name: string; start: number; onClose: () => void }) {
+  const { ref, measure, ...slides } = useSlides(start)
+  const { title, link } = projects[Math.min(slides.index, projects.length - 1)]
+  return (
+    <Sheet labelledBy="post-caption" className={look.post} onClose={onClose}>
+      <Slider slides={slides}>
+        <ul ref={ref} className={look.pictures} role="list" onScroll={measure}>
+          {projects.map((project) => (
+            <li key={project.id}>
+              <img src={project.picture} alt="" />
+            </li>
+          ))}
+        </ul>
+      </Slider>
+      <div className={look.caption}>
+        <h2 id="post-caption" aria-live="polite">
+          <strong>{name}</strong> {title}
+        </h2>
+        {link && <ProjectLink href={link} />}
+      </div>
+    </Sheet>
+  )
+}
+
+/** What someone has made, as posts in a row that slides. Pressing one opens it. */
+export function GalleryStrip({ projects, name }: { projects: readonly Project[]; name: string }) {
+  const [open, setOpen] = useState<number | null>(null)
+  const { ref, measure, ...slides } = useSlides()
   return (
     <>
-      <ul className={look.strip} role="list">
-        {projects.map((project) => (
-          <li key={project.id}>
-            <button type="button" onClick={() => setOpen(project)}>
-              <img src={project.picture} alt="" loading="lazy" />
-              <span>{project.title}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {open && (
-        <Sheet labelledBy="project-name" className={look.project} onClose={() => setOpen(null)}>
-          <div>
-            <img src={open.picture} alt="" />
-            <div className={styles.buttons}>
-              <h2 id="project-name" className={ui.name}>
-                {open.title}
-              </h2>
-              {open.link && (
-                <a className={ui.primary} href={open.link} target="_blank" rel="noopener noreferrer nofollow">
-                  {PERSON.view} <span aria-hidden="true">↗</span>
-                  <span className={ui.srOnly}> (opens in a new tab)</span>
-                </a>
-              )}
-            </div>
-          </div>
-        </Sheet>
-      )}
+      <Slider slides={slides}>
+        <ul ref={ref} className={look.strip} role="list" onScroll={measure}>
+          {projects.map((project, index) => (
+            <li key={project.id}>
+              <button type="button" onClick={() => setOpen(index)}>
+                <img src={project.picture} alt="" loading="lazy" />
+                <span>{project.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Slider>
+      {open !== null && <Posts projects={projects} name={name} start={open} onClose={() => setOpen(null)} />}
     </>
   )
 }

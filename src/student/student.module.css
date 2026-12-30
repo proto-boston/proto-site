@@ -1284,6 +1284,14 @@ textarea.box:focus-visible {
   min-width: 0;
 }
 
+/* Under both columns: what they've made, then the way to report them. */
+.dialogFoot {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
 .bio {
   max-width: 62ch;
   overflow-wrap: anywhere;

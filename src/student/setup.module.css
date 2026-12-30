@@ -285,48 +285,67 @@
   outline-offset: 2px;
 }
 
-/* On a card they're a row that slides, the next one showing at the edge. */
-.strip {
+/* On a card they're posts in a row that slides, the next one showing at the edge. */
+.slider {
+  position: relative;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.strip,
+.pictures {
+  position: relative;
   display: grid;
-  grid-auto-columns: 78%;
   grid-auto-flow: column;
-  gap: 10px;
   margin: 0;
-  padding: 3px;
+  padding: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--frost-rgb) / 0.4) transparent;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
   list-style: none;
 }
 
-.strip > li {
+@media (prefers-reduced-motion: no-preference) {
+  .strip,
+  .pictures {
+    scroll-behavior: smooth;
+  }
+}
+
+.strip {
+  grid-auto-columns: min(84%, 400px);
+  gap: 14px;
+}
+
+.strip > li,
+.pictures > li {
   min-width: 0;
   scroll-snap-align: start;
 }
 
-.strip > :only-child {
-  grid-column: 1;
-}
-
-.strip:has(> :only-child) {
-  grid-auto-columns: 100%;
+.strip img {
+  aspect-ratio: 1;
 }
 
 .strip button {
   display: grid;
-  gap: 6px;
+  gap: 10px;
   width: 100%;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--ink);
-  font-size: var(--small-size);
+  font-size: 16px;
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+/* Inside, since the row cuts off what's outside it. */
+.strip button:focus-visible {
+  outline-offset: -2px;
 }
 
 @media (hover: hover) {
@@ -335,23 +354,161 @@
   }
 }
 
-/* One of them, large. */
-.project > div {
-  clear: both;
+/* Halfway down the picture, which is as tall as its slide is wide. */
+.arrow {
+  position: absolute;
+  top: min(42cqi, 200px);
+  left: 10px;
   display: grid;
-  gap: 18px;
-  padding: 0 clamp(18px, 3.4vw, 40px) clamp(18px, 3.4vw, 36px);
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 2px 10px rgb(var(--harbor-rgb) / 0.5);
+  color: var(--on-light);
+  translate: 0 -50%;
+  cursor: pointer;
 }
 
-.project img {
+.arrow + .arrow {
+  right: 10px;
+  left: auto;
+}
+
+.arrow svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.arrow[aria-disabled='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.arrow:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 14px;
+}
+
+.dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(var(--frost-rgb) / 0.3);
+}
+
+.dots [data-on] {
+  background: var(--iris);
+}
+
+/* One of them, opened. */
+.post {
+  width: min(640px, 100% - 32px);
+}
+
+.post .slider {
+  clear: both;
+}
+
+.pictures {
+  grid-auto-columns: 100%;
+  background: var(--harbor);
+}
+
+.pictures img {
+  display: block;
   width: 100%;
-  max-height: 66dvh;
-  border-radius: var(--radius-sm);
+  height: min(75cqi, 62dvh);
   object-fit: contain;
 }
 
-.project > div > div {
-  justify-content: space-between;
+.post .arrow {
+  top: min(37.5cqi, 31dvh);
+}
+
+.caption {
+  display: grid;
+  gap: 16px;
+  padding: 18px 22px 22px;
+}
+
+.caption h2 {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.caption strong {
+  margin-inline-end: 0.35em;
+  font-weight: 600;
+}
+
+/* Where it is: the site, then the page on it as far as that fits. */
+.link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.link > svg {
+  color: var(--iris);
+  font-size: 22px;
+}
+
+.link > span:nth-of-type(1) {
+  display: grid;
+}
+
+.link > span:nth-of-type(1) > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link > span:nth-of-type(1) > span:first-child {
+  font-weight: 500;
+}
+
+.link > span:nth-of-type(1) > span + span {
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    border-color: var(--frost);
+  }
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
 }
 
 .projectForm {

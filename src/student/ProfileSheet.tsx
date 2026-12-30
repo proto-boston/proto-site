@@ -98,7 +98,7 @@ function Reach({ person: { linkedin, instagram, x, github, discord } }: { person
 
 /**
  * Someone's card in full. What they say about themselves is on the left; on the right their picture,
- * what you can do, how to reach them, what they've made and who they're with.
+ * what you can do, how to reach them and who they're with. What they've made is under both.
  */
 export function ProfileSheet({
   person,
@@ -161,7 +161,6 @@ export function ProfileSheet({
             </ul>
           </Part>
         )}
-        {foot}
       </div>
 
       <aside className={styles.dialogSide}>
@@ -176,11 +175,6 @@ export function ProfileSheet({
             {email}
           </a>
         )}
-        {person.projects.length > 0 && (
-          <Part title={PERSON.gallery}>
-            <GalleryStrip projects={person.projects} />
-          </Part>
-        )}
         {person.teammates.length > 0 && (
           <Part title={PERSON.teammates}>
             <ul className={styles.mates}>
@@ -194,6 +188,17 @@ export function ProfileSheet({
           </Part>
         )}
       </aside>
+
+      {(person.projects.length > 0 || foot) && (
+        <div className={styles.dialogFoot}>
+          {person.projects.length > 0 && (
+            <Part title={PERSON.gallery}>
+              <GalleryStrip projects={person.projects} name={person.name} />
+            </Part>
+          )}
+          {foot}
+        </div>
+      )}
     </div>
   )
 }

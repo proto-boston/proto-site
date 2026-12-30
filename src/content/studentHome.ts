@@ -377,7 +377,6 @@ export const PERSON = {
   hopes: 'What I’m Hoping to Get Out of Proto',
   looking: 'Looking For',
   gallery: 'Gallery',
-  view: 'View Project',
   teammates: 'Teammates',
   discord: 'Discord',
   note: 'Say why (optional)',
@@ -494,6 +493,8 @@ export const GALLERY = {
   name: 'Project name',
   link: 'Link (optional)',
   save: 'Save Project',
+  previous: 'Previous',
+  next: 'Next',
   saving: 'Saving…',
   remove: 'Remove',
 } as const

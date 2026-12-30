@@ -31,6 +31,13 @@ export const CheckIcon = (props: IconProps) => (
   </Line>
 )
 
+/** A page somewhere else. */
+export const LinkIcon = (props: IconProps) => (
+  <Line {...props}>
+    <path d="M10 14a4.5 4.5 0 0 0 6.4.4l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.4 1.4M14 10a4.5 4.5 0 0 0-6.4-.4l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.4-1.4" />
+  </Line>
+)
+
 export const PlusIcon = (props: IconProps) => (
   <Line {...props}>
     <path d="M12 5v14M5 12h14" />
