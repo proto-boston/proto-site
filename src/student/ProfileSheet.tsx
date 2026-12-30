@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
 import type { Person } from '../../shared/home'
-import { yearName } from '../../shared/match'
+import { yearName, type Pace } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { PERSON, PROMPT_COPY } from '../content/studentHome'
 import { GalleryStrip } from './Gallery'
 import { DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, XIcon } from './icons'
-import { Avatar, Badge, PaceMark, Tile } from './parts'
+import { Avatar, PaceMark, Tile } from './parts'
 import styles from './student.module.css'
 
-/** A part of the card under its own heading. */
-const Part = ({ title, children }: { title: string; children: ReactNode }) => (
+/** A part of the card. Every one has the same heading. */
+export const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className={styles.sheetPart}>
     <h3>{title}</h3>
     {children}
@@ -33,13 +33,35 @@ export const WhoLines = ({ pronouns, year, major }: { pronouns?: string; year: s
   </div>
 )
 
-/** The line they picked and how they finished it. */
+/** Major, year, how they go at a weekend and whether they've room: a label and its answer on each line. */
+export function WhoFacts({ year, major, pace, room }: { year: string; major: string; pace?: Pace; room?: number }) {
+  const facts: [string, ReactNode][] = [
+    [PERSON.major, major],
+    [PERSON.year, yearName(year)],
+    [PERSON.pace, pace && <PaceMark key="pace" pace={pace} label />],
+    [PERSON.team, room !== undefined && PERSON.after(room)],
+  ]
+  return (
+    <dl className={styles.whoFacts}>
+      {facts.map(
+        ([label, value]) =>
+          value && (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ),
+      )}
+    </dl>
+  )
+}
+
+/** The line they picked, as a heading like any other, and how they finished it. */
 export const Quote = ({ person: { icebreaker, answer } }: { person: Pick<Person, 'icebreaker' | 'answer'> }) =>
   icebreaker && answer ? (
-    <div className={styles.quote}>
-      <p>{PROMPT_COPY[icebreaker]}</p>
-      <p>“{answer}”</p>
-    </div>
+    <Part title={PROMPT_COPY[icebreaker]}>
+      <p className={styles.written}>{answer}</p>
+    </Part>
   ) : null
 
 export const SkillList = ({ items }: { items: readonly string[] }) => (
@@ -50,55 +72,42 @@ export const SkillList = ({ items }: { items: readonly string[] }) => (
   </ol>
 )
 
-const IconLink = ({ href, label, children }: { href: string; label: string; children: ReactNode }) => (
-  <a className={styles.iconLink} href={href} title={label} target="_blank" rel="noopener noreferrer">
-    {children}
-    <span className={ui.srOnly}>{label} (opens in a new tab)</span>
-  </a>
-)
-
-/** How to reach someone: a mark for each place they have a page, then their Discord name, which has none. */
+/** How to reach someone: a line for each place, its mark and their name there. Discord has no page to open. */
 function Reach({ person: { linkedin, instagram, x, github, discord } }: { person: Person }) {
+  const pages = [
+    { site: 'LinkedIn', href: linkedin, name: 'LinkedIn', icon: <LinkedInIcon /> },
+    { site: 'GitHub', href: github, name: github.replace(/\/$/, '').split('/').at(-1), icon: <GitHubIcon /> },
+    { site: 'Instagram', href: instagram && `https://www.instagram.com/${instagram}/`, name: instagram, icon: <InstagramIcon /> },
+    { site: 'X', href: x && `https://x.com/${x}`, name: x, icon: <XIcon /> },
+  ].filter(({ href }) => href)
+  if (!pages.length && !discord) return null
   return (
-    <>
-      {(linkedin || instagram || x || github) && (
-        <div className={styles.iconLinks}>
-          {linkedin && (
-            <IconLink href={linkedin} label="LinkedIn">
-              <LinkedInIcon />
-            </IconLink>
-          )}
-          {instagram && (
-            <IconLink href={`https://www.instagram.com/${instagram}/`} label="Instagram">
-              <InstagramIcon />
-            </IconLink>
-          )}
-          {x && (
-            <IconLink href={`https://x.com/${x}`} label="X">
-              <XIcon />
-            </IconLink>
-          )}
-          {github && (
-            <IconLink href={github} label="GitHub">
-              <GitHubIcon />
-            </IconLink>
-          )}
-        </div>
-      )}
+    <ul className={styles.places} role="list">
       {discord && (
-        <p className={styles.handle}>
+        <li>
           <DiscordIcon />
           <span className={ui.srOnly}>{PERSON.discord}: </span>
           {discord}
-        </p>
+        </li>
       )}
-    </>
+      {pages.map(({ site, href, name, icon }) => (
+        <li key={site}>
+          <a href={href} target="_blank" rel="noopener noreferrer" title={site}>
+            {icon}
+            {name !== site && <span className={ui.srOnly}>{site}: </span>}
+            {name}
+            <span className={ui.srOnly}> (opens in a new tab)</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }
 
 /**
- * Someone's card in full. What they say about themselves is on the left; on the right their picture,
- * what you can do, how to reach them and who they're with. What they've made is under both.
+ * Someone's card in full. Who they are is down the left: their picture, their name, the facts, what
+ * you can do and how to reach them. What they say is beside it, most useful first to someone
+ * deciding whether to ask: about them, why you'd fit, what they can do, what they want.
  */
 export function ProfileSheet({
   person,
@@ -115,60 +124,22 @@ export function ProfileSheet({
   reasons?: string[]
   /** False until they've said how they go at one and who they want: then the card leaves both out. */
   planned?: boolean
-  /** What you can do about them, beside how many people they're after. */
+  /** What you can do about them, under who they are. */
   actions?: ReactNode
   foot?: ReactNode
 }) {
   return (
     <div className={styles.sheet}>
-      <header className={styles.dialogHead}>
-        <h2 id={titleId} className={ui.sectionTitle}>
-          {person.name}
-        </h2>
-        {planned && <PaceMark pace={person.pace} label />}
-        <WhoLines pronouns={person.pronouns} year={person.year} major={person.major} />
-      </header>
-
-      <div className={styles.dialogMain}>
-        {person.bio && <p className={styles.bio}>{person.bio}</p>}
-        <Quote person={person} />
-        {person.skills.length > 0 && (
-          <Part title={PERSON.skills}>
-            <SkillList items={person.skills} />
-          </Part>
-        )}
-        {person.brings.length > 0 && (
-          <Part title={PERSON.brings}>
-            <Tags items={person.brings} />
-          </Part>
-        )}
-        {person.hopes && (
-          <Part title={PERSON.hopes}>
-            <p className={styles.written}>{person.hopes}</p>
-          </Part>
-        )}
-        {person.wants && person.room > 0 && (
-          <Part title={PERSON.looking}>
-            <p className={styles.written}>{person.wants}</p>
-          </Part>
-        )}
-        {reasons.length > 0 && (
-          <Part title={PERSON.fit}>
-            <ul className={styles.reasons}>
-              {reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          </Part>
-        )}
-      </div>
-
-      <aside className={styles.dialogSide}>
+      <header className={styles.identity}>
         <Tile name={person.name} photo={person.photo} pace={planned ? person.pace : undefined} />
-        <div className={styles.actions}>
-          {planned && <Badge person={person} long />}
-          {actions}
+        <div>
+          <h2 id={titleId} className={ui.sectionTitle}>
+            {person.name}
+          </h2>
+          {person.pronouns && <p>{person.pronouns}</p>}
         </div>
+        <WhoFacts year={person.year} major={person.major} {...(planned && { pace: person.pace, room: person.room })} />
+        {actions && <div className={styles.actions}>{actions}</div>}
         <Reach person={person} />
         {email && (
           <a className={ui.textLink} href={`mailto:${email}`}>
@@ -187,18 +158,55 @@ export function ProfileSheet({
             </ul>
           </Part>
         )}
-      </aside>
+      </header>
 
-      {(person.projects.length > 0 || foot) && (
-        <div className={styles.dialogFoot}>
-          {person.projects.length > 0 && (
-            <Part title={PERSON.gallery}>
-              <GalleryStrip projects={person.projects} name={person.name} />
+      <div className={styles.about}>
+        {person.bio && (
+          <Part title={PERSON.about}>
+            <p className={styles.written}>{person.bio}</p>
+          </Part>
+        )}
+        {reasons.length > 0 && (
+          <Part title={PERSON.fit}>
+            <ul className={styles.reasons}>
+              {reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          </Part>
+        )}
+        <div className={styles.pair}>
+          {person.skills.length > 0 && (
+            <Part title={PERSON.skills}>
+              <SkillList items={person.skills} />
             </Part>
           )}
-          {foot}
+          {person.brings.length > 0 && (
+            <Part title={PERSON.brings}>
+              <Tags items={person.brings} />
+            </Part>
+          )}
         </div>
-      )}
+        <div className={styles.pair}>
+          {person.wants && person.room > 0 && (
+            <Part title={PERSON.looking}>
+              <p className={styles.written}>{person.wants}</p>
+            </Part>
+          )}
+          {person.hopes && (
+            <Part title={PERSON.hopes}>
+              <p className={styles.written}>{person.hopes}</p>
+            </Part>
+          )}
+        </div>
+        <Quote person={person} />
+        {person.projects.length > 0 && (
+          <Part title={PERSON.gallery}>
+            <GalleryStrip projects={person.projects} name={person.name} />
+          </Part>
+        )}
+        {foot}
+      </div>
     </div>
   )
 }

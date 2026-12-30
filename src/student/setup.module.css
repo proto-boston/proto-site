@@ -314,8 +314,8 @@
 }
 
 .strip {
-  grid-auto-columns: min(84%, 400px);
-  gap: 14px;
+  grid-auto-columns: min(44%, 176px);
+  gap: 12px;
 }
 
 .strip > li,
@@ -330,14 +330,14 @@
 
 .strip button {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--small-size);
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -357,7 +357,7 @@
 /* Halfway down the picture, which is as tall as its slide is wide. */
 .arrow {
   position: absolute;
-  top: min(42cqi, 200px);
+  top: min(22cqi, 88px);
   left: 10px;
   display: grid;
   place-items: center;

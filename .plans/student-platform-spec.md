@@ -74,10 +74,13 @@ server enforces every row of this table. The pages only explain it.
 
 The card opens over the directory, with a close button. It has two columns, and one on a phone.
 
-- **Left:** name, pace with its face, pronouns, year, major, introduction, the finished icebreaker,
-  numbered skills, interests, what they hope to get out of Proto, who they are looking for.
-- **Right:** headshot, *Send Invite*, "Looking for 2", contact icons, teammates.
-- **Under both:** the gallery, as posts in a carousel. Clicking one opens it: the whole picture, the
+- **Left, who they are:** headshot, name, pronouns, then major, year, pace and team as labels with
+  their answers. Under those: *Send Invite*, contacts by name, teammates.
+- **Right, what they say, most useful first:** introduction, why they fit you, numbered skills beside
+  interests, who they are looking for beside what they hope to get out of Proto, the finished
+  icebreaker, the gallery.
+- **Text:** four sizes (name, heading, reading, label) and two colours. Every part has the same heading.
+- **The gallery** is small posts in a carousel. Clicking one opens it: the whole picture, the
   student's name and the title as a caption, and a link that shows which site it goes to. Arrows, dots
   or a swipe go to the next.
 - A small *Report* button is at the foot.

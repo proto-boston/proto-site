@@ -360,10 +360,17 @@ export const BEFORE = {
 
 export const PERSON = {
   close: 'Close',
+  /** Beside their answers, under the name. */
+  major: 'Major',
+  year: 'Year',
+  pace: 'Pace',
+  team: 'Team',
+  after: (count: number) => (count > 0 ? `Looking for ${count}` : 'Not looking'),
+  about: 'About',
   fit: 'Why You’d Fit',
   skills: 'Skills',
   brings: 'Interests',
-  hopes: 'What I’m Hoping to Get Out of Proto',
+  hopes: 'Hoping to Get Out of Proto',
   looking: 'Looking For',
   gallery: 'Gallery',
   teammates: 'Teammates',

@@ -50,7 +50,7 @@ Before a release that touches the landing's print, check the GPU and CPU printer
 | `/events` | Upcoming events: the next one set large, then a month calendar (each day's events beside it, with RSVP, and the whole list under it), then the firesides |
 | `/board` | The board |
 | `/home` | The student home, behind sign-in: setup, the dashboard, events, a teammate directory and an inbox; see [Student home](#student-home) |
-| `/home/profile` | Your card as others see it, with *Edit profile* under it: one form for you and your plans for a hackathon, then *Delete my account* |
+| `/home/profile` | Your card as others see it, with *Edit Profile* and *Hackathons and Pace* over it, then *Delete my account* |
 | `/home/directory/:name` | One hackathon: who's going, and your team |
 | `/roles` | The parts of Proto that need someone, as a sign-up sheet; each role's page (`/roles/<id>`) has its write-up and the application form |
 | `/join` | Redirects to the sign-up at the foot of `/about` (`/about#join`) |
@@ -170,7 +170,7 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 **Setting up.** Three steps: a profile, which hackathons and how you go at one, then the Discord. A profile is a draft until it's published, and publishing takes a headshot, an introduction, a skill and an interest. Someone with a draft can look around, but the Worker refuses to put them in a directory, mark them going or let them ask anyone (`requirePublished`, [`worker/lib/student.ts`](worker/lib/student.ts)).
 
-**Cards.** One profile goes with you to every hackathon: year, major, an introduction, up to three skills in your own words, up to five interests from one list, your pace (Up for Anything, Mild, Medium, All In), who you're looking for, up to three projects, and your links. What's kept for each hackathon is only whether you're going, a different number of teammates if you want one, whether your card shows, and where your application stands, which only you see. A hidden card stays out of the directory, apart from teammates and anyone with an open ask between you, and so does the card of someone the hackathon turned down.
+**Cards.** One profile goes with you to every hackathon: year, major, an introduction, up to three skills in your own words, up to five interests from one list, your pace (Up for Anything, Mild, Medium, All In), who you're looking for, up to three projects, and your links. What's kept for each hackathon is only whether you're going, a different number of teammates and whether your card shows (the API takes both, but no page sets them now), and where your application stands, which only you see. A hidden card stays out of the directory, apart from teammates and anyone with an open ask between you, and so does the card of someone the hackathon turned down.
 
 **Photos.** A headshot is one you upload; Google's isn't used. It and project pictures are cut down in the browser, kept in D1 (`student_photos`, `student_projects`) and served only to signed-in students, unlike the portal's pictures ([`worker/lib/studentPhotos.ts`](worker/lib/studentPhotos.ts)).
 
