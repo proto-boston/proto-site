@@ -9,7 +9,7 @@ import { LoadError } from '../components/RouteStates'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { MODE_LABEL } from '../content/hackathons'
-import { BEFORE, DIRECTORY, FACTS, HACKATHON, HOME_PATH, PACE_COPY, PLANS, TEAM } from '../content/studentHome'
+import { BEFORE, DASHBOARD, DIRECTORY, FACTS, HACKATHON, HOME_PATH, PACE_COPY, TEAM } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { formatDay, formatRange } from '../lib/dates'
 import { Again, OldTeam } from './Before'
@@ -404,7 +404,7 @@ export function DirectoryError() {
   const { title, text, back } = HACKATHON.notFound
   return (
     <div className={ui.page}>
-      <PageIntro intro={{ path: '~/proto/home', title, lede: slug ? text : PLANS.none }}>
+      <PageIntro intro={{ path: '~/proto/home', title, lede: slug ? text : DASHBOARD.none }}>
         <Link className={ui.primary} to={HOME_PATH}>
           {back}
         </Link>

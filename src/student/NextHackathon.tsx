@@ -7,7 +7,7 @@ import { CloseIcon } from '../components/icons'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { CARD } from '../content/hackathons'
-import { DASHBOARD, DIRECTORY_PATH, ROUTE, TEAM } from '../content/studentHome'
+import { DASHBOARD, DIRECTORY_PATH, ROUTE, SELECT_PATH, TEAM } from '../content/studentHome'
 import { api } from '../lib/api'
 import { dateParts, formatRange } from '../lib/dates'
 import { standingOf } from '../lib/nextHackathons'
@@ -240,7 +240,7 @@ export function NextHackathon({ applied, item, me, act }: { applied: readonly Ho
                   {DASHBOARD.going}
                 </button>
               )}
-              <Link className={ui.secondary} to={DIRECTORY_PATH}>
+              <Link className={ui.secondary} to={SELECT_PATH}>
                 {DASHBOARD.others}
               </Link>
             </div>

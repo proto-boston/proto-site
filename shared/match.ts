@@ -205,7 +205,7 @@ export const APPLICATIONS = ['', 'sent', 'accepted', 'rejected'] as const
 export type Application = (typeof APPLICATIONS)[number]
 
 /** The steps of setting up an account, in order. */
-export const SETUP_STEPS = ['profile', 'hackathons', 'social'] as const
+export const SETUP_STEPS = ['profile', 'pace', 'social'] as const
 export type SetupStep = (typeof SETUP_STEPS)[number]
 
 /** How they finished the last one, if they have. */
@@ -221,4 +221,4 @@ export type Stage = 'new' | 'draft' | 'published' | 'down'
 
 /** What's left of setting up. */
 export const setupLeft = (me: { stage: Stage; planned: boolean; social: Social | '' }): SetupStep[] =>
-  SETUP_STEPS.filter((step) => !{ profile: me.stage === 'published', hackathons: me.planned, social: me.social !== '' }[step])
+  SETUP_STEPS.filter((step) => !{ profile: me.stage === 'published', pace: me.planned, social: me.social !== '' }[step])

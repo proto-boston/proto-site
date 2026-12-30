@@ -8,9 +8,11 @@ export const HOME_PATH = '/home'
 export const PROFILE_PATH = '/home/profile'
 export const DIRECTORY_PATH = '/home/directory'
 export const SETUP_PATH = '/home/setup'
-export const PLANS_PATH = '/home/setup/hackathons'
+export const PACE_PATH = '/home/setup/pace'
 export const SOCIAL_PATH = '/home/setup/social'
 export const EVENTS_PATH = '/home/events'
+/** Events with only the hackathons, which is where you select yours. */
+export const SELECT_PATH = `${EVENTS_PATH}?show=hackathon`
 export const HOW_PATH = '/home/how-it-works'
 export const INBOX_PATH = '/home/inbox'
 export const SIGN_IN_PATH = '/home/sign-in'
@@ -116,6 +118,14 @@ export const CALENDAR = {
   going: 'You’re going',
   who: 'Who’s going',
   none: 'Nothing on the calendar right now. New dates go up as soon as they’re planned.',
+  month: 'Month',
+  everyMonth: 'All Months',
+  /** Going to a hackathon, from its row. */
+  select: 'Select',
+  selecting: 'Selecting…',
+  selected: 'Selected ✓',
+  remove: 'Remove',
+  onTeam: 'On a team. Leave it in the Directory to remove this.',
 } as const
 
 /** How the platform works, in the order you'd do it. */
@@ -124,9 +134,9 @@ export const HOW = {
   lede: 'From signing up to the weekend itself.',
   steps: [
     { title: 'Publish Your Profile', text: 'Your profile is the card other students see. It needs a headshot, an introduction, one skill and one interest. Until you publish it, only you can see it.', link: { label: 'My Profile', href: PROFILE_PATH } },
-    { title: 'Pick Your Hackathons', text: 'Say which ones you’re going to, and your card goes up in the directory of each. You can change your mind any time, from My Profile.', link: { label: 'Hackathons and Pace', href: PLANS_PATH } },
+    { title: 'Select Your Hackathons', text: 'Select them on Events, and your card goes up in the directory of each. You can remove one there any time.', link: { label: 'Hackathons on Events', href: SELECT_PATH } },
     { title: 'Find Your Team', text: 'Auto-Suggest puts the people who fit you first, by your pace and what you each bring. Send an invite. When they say yes, you’re a team, and you can see each other’s email.', link: { label: 'How to build a team', href: guideHref(SLUGS.team) } },
-    { title: 'Apply', text: 'Each hackathon takes applications on its own site. Once yours is sent, open Hackathons and Pace from My Profile and tick I’ve applied. It goes on Home, where you tick the answer when you hear back.', link: { label: 'Hackathons and Pace', href: PLANS_PATH } },
+    { title: 'Apply', text: 'Each hackathon takes applications on its own site. Once yours is sent, tick I’ve applied beside it on Events. It goes on Home, where you tick the answer when you hear back.', link: { label: 'Hackathons on Events', href: SELECT_PATH } },
     { title: 'Come to the Build Night', text: 'Before a hackathon we meet to go through the sponsors and prizes, and to plan what you’ll build.', link: { label: 'Events', href: EVENTS_PATH } },
     { title: 'Go Build It', text: 'If it’s your first one, read what the weekend is like before you pack.', link: { label: 'Your first hackathon', href: guideHref(SLUGS.first) } },
   ],
@@ -251,7 +261,7 @@ export const CARD = {
   draft: 'This is a draft, so only you can see it.',
   edit: 'Edit Profile',
   finish: 'Finish My Profile',
-  plans: 'Hackathons and Pace',
+  pace: 'Pace and Teammates',
 } as const
 
 export const HACKATHON = {
@@ -266,15 +276,13 @@ export const FACTS = {
   apply: 'Apply by',
 } as const
 
-/** Which hackathons you're going to and how you go at one: the second step, and a page to change it on later. */
-export const PLANS = {
-  title: 'Which Hackathons Do You Plan to Attend?',
-  /** Once you're set up. */
-  later: 'Hackathons and Pace',
-  laterLede: 'Where you’re going, and how you go at it.',
+/** How you go at a hackathon and who you want with you: the second step, and a page to change it on later. */
+export const PACE_PAGE = {
+  title: 'How Do You Go at a Hackathon?',
   lede: 'You can change this any time from My Profile.',
-  none: 'No hackathons on the board right now. New ones go up as soon as they’re planned.',
-  onTeam: 'You’re on a team. Leave it in the Directory first.',
+  /** Once you're set up. */
+  later: 'Pace and Teammates',
+  laterLede: 'How you go at a hackathon, and who you want with you.',
   pace: 'Your Weekend Pace',
   pick: 'Pick one',
   pickPace: 'Pick a pace, so we can match you.',
@@ -282,7 +290,6 @@ export const PLANS = {
   lookingNone: 'None',
   wants: 'Who are you looking for? (optional)',
   next: 'Continue',
-  nextNone: 'None for Now',
   save: 'Save Changes',
   saving: 'Saving…',
 } as const
@@ -432,7 +439,7 @@ export const ACT_ERROR = 'Couldn’t reach the server. Check your connection and
 /** Setting up an account: three steps, each a page (.plans/student-platform-spec.md). */
 export const SETUP = {
   title: 'Account Setup',
-  steps: { profile: 'Profile', hackathons: 'Hackathons', social: 'Social' } satisfies Record<SetupStep, string>,
+  steps: { profile: 'Profile', pace: 'Pace', social: 'Social' } satisfies Record<SetupStep, string>,
   done: 'done',
   at: (step: number) => `Step ${step} of 3`,
   look: 'Look around first',
@@ -450,7 +457,7 @@ export const SETUP = {
     down: 'Proto took your profile down, so nobody else can see it. Write to hello@proto.boston to sort it out.',
     hidden: 'Proto hid a picture on your card. Put up another one, or write to hello@proto.boston if we got it wrong.',
     change: 'Change It',
-    hackathons: 'Next, pick the hackathons you’re going to.',
+    pace: 'Next, set your pace, so we can match you with a team.',
     social: 'One thing left: join our Discord.',
     go: 'Finish Setting Up',
   },

@@ -1,4 +1,4 @@
-// Which hackathons a student is going to. Going to one puts their card in its directory, so it takes
+// Which hackathons a student is going to, and how they go at one. Going to one puts their card in its directory, so it takes
 // a published profile; not going after all takes the card and every open ask with it.
 
 import { ApiError } from './http.ts'
@@ -34,30 +34,10 @@ export async function goTo(db: D1Database, hackathonId: number, studentId: numbe
     .run()
 }
 
-/**
- * The second step of setting up, and the page it can be changed on later: exactly these hackathons,
- * and how they go at one. `open` is every one on the site still to come: ones that are over keep
- * their cards. What they've set for a hackathon they were already going to stays.
- */
-export async function savePlans(
-  db: D1Database,
-  studentId: number,
-  plans: { hackathons: readonly number[]; pace: string; looking: number; wants: string },
-  open: readonly { id: number; name: string }[],
-): Promise<void> {
-  const [entries, teams] = await Promise.all([
-    db.prepare('SELECT hackathon_id AS id FROM hackathon_entries WHERE student_id = ?').bind(studentId).all<{ id: number }>(),
-    db.prepare('SELECT hackathon_id AS id FROM team_members WHERE student_id = ?').bind(studentId).all<{ id: number }>(),
-  ])
-  if (plans.hackathons.some((id) => !open.some((row) => row.id === id))) throw new ApiError(404, 'One of those hackathons isn’t on the list any more. Reload and try again.')
-  const dropped = open.filter(({ id }) => entries.results.some((row) => row.id === id) && !plans.hackathons.includes(id))
-  const held = dropped.find(({ id }) => teams.results.some((row) => row.id === id))
-  if (held) throw new ApiError(409, `You’re on a team for ${held.name}. Leave it first.`)
-  await db.batch([
-    db
-      .prepare(`UPDATE students SET pace = ?, looking = ?, wants = ?, planned_at = COALESCE(planned_at, ${NOW}), updated_at = ${NOW} WHERE id = ?`)
-      .bind(plans.pace, plans.looking, plans.wants, studentId),
-    ...dropped.flatMap(({ id }) => takeDown(db, id, studentId)),
-    ...plans.hackathons.map((id) => db.prepare('INSERT INTO hackathon_entries (hackathon_id, student_id) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(id, studentId)),
-  ])
+/** The second step of setting up, and the page to change it on later: how they go at any hackathon, and who they want. */
+export async function savePace(db: D1Database, studentId: number, { pace, looking, wants }: { pace: string; looking: number; wants: string }): Promise<void> {
+  await db
+    .prepare(`UPDATE students SET pace = ?, looking = ?, wants = ?, planned_at = COALESCE(planned_at, ${NOW}), updated_at = ${NOW} WHERE id = ?`)
+    .bind(pace, looking, wants, studentId)
+    .run()
 }

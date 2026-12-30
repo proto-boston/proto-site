@@ -533,114 +533,22 @@
   grid-column: 1 / -1;
 }
 
-/* ---- Which hackathons, and how ---- */
+/* ---- How you go at one ---- */
 
 /* Twice, to outweigh a form's own (student.module.css). */
-.plans.plans {
+.how.how {
   grid-template-columns: minmax(0, 1fr);
   gap: 36px;
+  max-width: 720px;
 }
 
-.plans > div {
+.how > * {
   grid-column: 1 / -1;
 }
 
-/* How you go at one stands beside which ones, where there's a side to stand on. */
-@media (min-width: 1200px) {
-  .plans.plans {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 36px 64px;
-    max-width: none;
-  }
-}
-
-.how {
-  display: grid;
-  align-content: start;
-  gap: 32px;
-  min-width: 0;
-}
-
-.plans > .months,
-.plans > .how {
-  grid-column: auto;
-}
-
-.months {
-  display: grid;
-  align-content: start;
-  gap: 28px;
-}
-
-.months > fieldset {
-  display: grid;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.months legend,
 .paces legend {
   margin-bottom: 10px;
   padding: 0;
-}
-
-.months fieldset > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  border-top: 1px solid var(--rule);
-}
-
-.months fieldset > div:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-
-.months fieldset > div > label:first-child {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 22px minmax(0, 1fr);
-  align-items: center;
-  gap: 2px 14px;
-  min-height: 60px;
-  padding: 10px 0;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.months label:first-child > :not(input) {
-  grid-column: 2;
-}
-
-.months label:first-child > :not(:nth-child(2), input) {
-  font-weight: 400;
-}
-
-.months label:first-child > input {
-  grid-row: 1 / span 2;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--sun);
-}
-
-@media (hover: hover) {
-  .months label:hover > :nth-child(2) {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-  }
-}
-
-.months label:has(:disabled) {
-  cursor: default;
-}
-
-.months input:focus-visible {
-  outline: 2px solid var(--frost);
-  outline-offset: 2px;
 }
 
 /* Four faces, side by side while they fit. */

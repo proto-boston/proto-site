@@ -4,7 +4,7 @@ import type { Student } from '../../shared/home'
 import { setupLeft } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { BRAND } from '../content/site'
-import { DIRECTORY_PATH, EVENTS_PATH, HOME_PATH, HOW_PATH, PLANS_PATH, PROFILE_PATH, SETUP, SETUP_PATH, SHELL, SOCIAL_PATH } from '../content/studentHome'
+import { DIRECTORY_PATH, EVENTS_PATH, HOME_PATH, HOW_PATH, PACE_PATH, PROFILE_PATH, SETUP, SETUP_PATH, SHELL, SOCIAL_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
 import { useAct } from './data'
 import { CalendarIcon, DoorIcon, GridIcon, HelpIcon, HouseIcon, MenuIcon, PersonIcon } from './icons'
@@ -76,7 +76,7 @@ function SetupLeft({ me }: { me: Student }) {
     <aside className={styles.left}>
       <p>{down ? SETUP.left.down : step === 'profile' ? SETUP.left.draft : SETUP.left[step]}</p>
       {!down && (
-        <Link className={ui.primary} to={{ profile: SETUP_PATH, hackathons: PLANS_PATH, social: SOCIAL_PATH }[step]}>
+        <Link className={ui.primary} to={{ profile: SETUP_PATH, pace: PACE_PATH, social: SOCIAL_PATH }[step]}>
           {SETUP.left.go}
         </Link>
       )}

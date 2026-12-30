@@ -498,7 +498,7 @@ li[data-state='no'] > .stop {
 .month li {
   position: relative;
   display: grid;
-  grid-template-columns: 52px 176px minmax(0, 1fr) auto;
+  grid-template-columns: 52px 176px minmax(0, 1fr) 176px;
   gap: 16px 24px;
   align-items: start;
   padding-block: 18px;
@@ -509,9 +509,11 @@ li[data-state='no'] > .stop {
   border-bottom: 1px solid var(--rule);
 }
 
-.month p > span:last-child {
-  display: inline-flex;
-  margin-inline-start: 0.6em;
+/* Its kind, then the when and where, which go under it together when they don't fit. */
+.month p:has(> .kind) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8em;
 }
 
 .kind {
@@ -519,15 +521,47 @@ li[data-state='no'] > .stop {
   font-weight: 500;
 }
 
-/* Its own buttons stand over the link that covers the row. */
+/* Its own buttons stand over the link that covers the row, all in one column down the page. */
 .month .go.go {
-  justify-items: end;
-  gap: 8px;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
 }
 
-.go > a {
+.go > *,
+.also > a {
   position: relative;
   z-index: 1;
+}
+
+/* Its line goes with its words, not with the kind of thing the row is. */
+.also > a {
+  --hue-rgb: var(--iris-rgb);
+}
+
+.month .go label {
+  min-height: 32px;
+}
+
+.also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 8px;
+}
+
+/* Which kind, and which month. */
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.pickers > :nth-child(2) {
+  width: 220px;
 }
 
 /* ---- How it works ---- */
@@ -729,8 +763,21 @@ a.news {
     gap: 12px 14px;
   }
 
-  .month li > :nth-child(n + 3) {
+  .month li > :nth-child(n + 3),
+  .month .go.go {
     grid-column: 2;
+  }
+
+  /* What you can do goes along under the words. */
+  .month .go.go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
+  }
+
+  .pickers > :nth-child(2) {
+    width: 100%;
   }
 }
 

@@ -89,13 +89,13 @@ export const projectInput = z.object({
 })
 
 /** The second step: which hackathons, and how they go at one. */
-export const plansInput = z.object({
-  hackathons: z.array(z.number().int().positive()).max(60).transform((ids) => [...new Set(ids)]),
+/** How they go at any hackathon. Which ones is said on each (entryInput). */
+export const paceInput = z.object({
   pace: z.enum(PACES, 'Pick one'),
   looking: z.number().int().min(0).max(9),
   wants: prose(LIMITS.wants),
 })
-export type PlansInput = z.input<typeof plansInput>
+export type PaceInput = z.input<typeof paceInput>
 export const socialInput = z.object({ social: z.enum(SOCIALS) })
 
 /** Going to one hackathon. `looking` null goes by the number on their profile. */

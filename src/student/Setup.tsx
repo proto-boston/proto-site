@@ -4,18 +4,18 @@ import type { HomeData, Student } from '../../shared/home'
 import { SETUP_STEPS, setupLeft, type SetupStep, type Social } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { BRAND, PROTO_DISCORD } from '../content/site'
-import { HOME_PATH, PLANS, PLANS_PATH, PROFILE_PATH, SETUP, SETUP_PATH, SOCIAL_PATH } from '../content/studentHome'
+import { HOME_PATH, PACE_PAGE, PACE_PATH, PROFILE_PATH, SELECT_PATH, SETUP, SETUP_PATH, SOCIAL_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
 import { useAct } from './data'
 import { CheckIcon, DiscordIcon } from './icons'
 import { Problem } from './parts'
-import { PlansForm } from './PlansForm'
+import { PaceForm } from './PaceForm'
 import { ProfileForm } from './ProfileForm'
 import { Account, Head, Logo, Shell } from './Shell'
 import look from './setup.module.css'
 import styles from './student.module.css'
 
-const PATHS: Record<SetupStep, string> = { profile: SETUP_PATH, hackathons: PLANS_PATH, social: SOCIAL_PATH }
+const PATHS: Record<SetupStep, string> = { profile: SETUP_PATH, pace: PACE_PATH, social: SOCIAL_PATH }
 
 /**
  * A page of setting up: the three steps stand where the sidebar will, ticked as they're done. The
@@ -70,10 +70,10 @@ function SetupShell({ me, step, title, lede, children }: { me: Student; step: Se
   )
 }
 
-/** Where to go once a step is saved: the next one left, or home. */
+/** Where to go once a step is saved: the next one left, or, with all three done, to select hackathons. */
 const after = (me: Student, done: SetupStep) => {
   const next = setupLeft(me).find((step) => step !== done)
-  return next ? PATHS[next] : HOME_PATH
+  return next ? PATHS[next] : SELECT_PATH
 }
 
 /** /home/setup: your profile, the first step. */
@@ -88,19 +88,19 @@ export function SetupProfile() {
   )
 }
 
-/** /home/setup/hackathons: which ones, and how you go at one. Once you're set up it's an ordinary page, to change them on. */
-export function SetupPlans() {
+/** /home/setup/pace: how you go at a hackathon. Once you're set up it's an ordinary page, to change it on. */
+export function SetupPace() {
   const { me, hackathons } = useLoaderData<HomeData>()
   const navigate = useNavigate()
   if (me.stage !== 'published') return <Navigate to={SETUP_PATH} replace />
   const setting = setupLeft(me).length > 0
-  const form = <PlansForm me={me} hackathons={hackathons} setting={setting} onDone={() => navigate(setting ? after(me, 'hackathons') : PROFILE_PATH)} />
+  const form = <PaceForm me={me} hackathons={hackathons} setting={setting} onDone={() => navigate(setting ? after(me, 'pace') : PROFILE_PATH)} />
   return setting ? (
-    <SetupShell me={me} step="hackathons" title={PLANS.title} lede={PLANS.lede}>
+    <SetupShell me={me} step="pace" title={PACE_PAGE.title} lede={PACE_PAGE.lede}>
       {form}
     </SetupShell>
   ) : (
-    <Shell me={me} title={PLANS.later} lede={PLANS.laterLede}>
+    <Shell me={me} title={PACE_PAGE.later} lede={PACE_PAGE.laterLede}>
       {form}
     </Shell>
   )

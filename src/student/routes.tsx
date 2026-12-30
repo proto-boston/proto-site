@@ -39,7 +39,7 @@ export const studentRoute: RouteObject = {
     },
     ...([
       ['setup', 'SetupProfile'],
-      ['setup/hackathons', 'SetupPlans'],
+      ['setup/pace', 'SetupPace'],
       ['setup/social', 'SetupSocial'],
     ] as const).map(([path, name]) => ({
       path,

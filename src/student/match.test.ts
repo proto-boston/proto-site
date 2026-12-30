@@ -126,7 +126,7 @@ test('a sponsor line splits at its first colon', () => {
 })
 
 test('setting up is done once the profile is up, the plans are in and the Discord is answered', () => {
-  assert.deepEqual(setupLeft({ stage: 'draft', planned: false, social: '' }), ['profile', 'hackathons', 'social'])
+  assert.deepEqual(setupLeft({ stage: 'draft', planned: false, social: '' }), ['profile', 'pace', 'social'])
   assert.deepEqual(setupLeft({ stage: 'published', planned: true, social: '' }), ['social'])
   assert.deepEqual(setupLeft({ stage: 'published', planned: true, social: 'skipped' }), [])
 })

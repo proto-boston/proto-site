@@ -26,15 +26,14 @@ platform to reach those students with announcements.
 
 ## 2. First visit
 
-Setup has three steps, shown as a checked list: **Profile, Hackathons, Social**.
+Setup has three steps, shown as a checked list: **Profile, Pace, Social**.
 
 1. A student signs in with Google. With nothing saved, `/home` sends them to setup.
 2. **Profile.** They fill it in, then *Preview Profile*, *Publish Profile* or *Save as Draft*.
-3. **Hackathons.** They tick hackathons, listed by month. Under that they pick a pace, how many
-   teammates they want, and who they are looking for. *None for Now* is allowed.
+3. **Pace.** They pick a pace, how many teammates they want, and who they are looking for.
 4. **Social.** *Join Our Discord* opens the invite and completes the step. *I'm Already In* and
    *Skip for Now* also let them continue. Nothing checks whether they joined.
-5. They arrive on Home.
+5. They arrive on Events, filtered to hackathons, to select theirs.
 
 ### What is locked (decided)
 
@@ -139,14 +138,14 @@ all events* opens the Events page.
 ## 7. Events
 
 `/home/events` lists every upcoming hackathon and event by month, with All, Hackathons and Events.
-A hackathon has *I'm Going*. An event keeps its RSVP. Each one opens as it does on the rest of the
+A dropdown narrows it to one month. This is where a student selects hackathons: each has *Select*, then
+*I've applied* and *Remove*. An event keeps its RSVP. Each one opens as it does on the rest of the
 site: its own page, Luma, or the hackathon's site.
 
 ## 8. Directory
 
 One page with a dropdown to pick the hackathon, open on the student's next hackathon. A student who is
-not going has *I'm Going* here. Changing that, and saying they have applied, is on *Hackathons and
-Pace*, from My Profile. The pace filter has the four new choices.
+not going has *I'm Going* here. Changing that, and saying they have applied, is on Events. The pace filter has the four new choices.
 
 Leaving a hackathon withdraws open invites. A student on a team leaves the team first.
 

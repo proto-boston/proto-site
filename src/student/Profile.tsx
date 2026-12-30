@@ -1,7 +1,7 @@
 import { Link, useLoaderData, useNavigate, useSearchParams } from 'react-router'
 import type { HomeData } from '../../shared/home'
 import ui from '../components/ui.module.css'
-import { CARD, HOME_PATH, PLANS_PATH, PROFILE, PROFILE_PATH, SETUP_PATH } from '../content/studentHome'
+import { CARD, HOME_PATH, PACE_PATH, PROFILE, PROFILE_PATH, SETUP_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
 import { asShown, isOut, useAct } from './data'
 import { Confirm, Problem } from './parts'
@@ -45,8 +45,8 @@ export function Profile() {
             <Link className={ui.primary} to={`${PROFILE_PATH}?edit`}>
               {CARD.edit}
             </Link>
-            <Link className={ui.secondary} to={PLANS_PATH}>
-              {CARD.plans}
+            <Link className={ui.secondary} to={PACE_PATH}>
+              {CARD.pace}
             </Link>
           </>
         ) : (

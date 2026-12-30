@@ -7,7 +7,7 @@ import {
   entryInput,
   partInput,
   planInput,
-  plansInput,
+  paceInput,
   projectInput,
   publishInput,
   removeInput,
@@ -31,7 +31,7 @@ import { mailOf, markRead } from '../lib/announcements'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
 import { bostonDay, bostonToday } from '../lib/dates'
 import { ApiError, bodyFields, idParam, issuesOf, parseInput, readBody } from '../lib/http'
-import { goTo, notGoing, savePlans } from '../lib/plans'
+import { goTo, notGoing, savePace } from '../lib/plans'
 import { report } from '../lib/reports'
 import { destroyStudentSession, requirePublished } from '../lib/student'
 import { addProject, PHOTO_MAX_BYTES, PHOTO_SQL, PROJECT_MAX_BYTES, readPhoto, removePhoto, removeProject, savePhoto, saveProject } from '../lib/studentPhotos'
@@ -230,11 +230,10 @@ app.put('/api/home/profile', async (c) => {
   return c.body(null, 204)
 })
 
-/** The second step of setting up: which hackathons, and how they go at one. */
-app.put('/api/home/plans', async (c) => {
+/** The second step of setting up: how they go at a hackathon. Which ones is said on Events. */
+app.put('/api/home/pace', async (c) => {
   requirePublished(c.var.student)
-  const input = await readBody(c, plansInput)
-  await savePlans(c.env.DB, c.var.student.id, input, await upcomingHackathons(c.env.DB))
+  await savePace(c.env.DB, c.var.student.id, await readBody(c, paceInput))
   return c.body(null, 204)
 })
 
