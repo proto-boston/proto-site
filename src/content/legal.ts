@@ -347,7 +347,7 @@ export const TERMS: LegalDoc = {
       title: 'Content and other sites',
       body: [
         'Project write-ups, photos and names belong to the people who made them. Please don’t reuse them without asking.',
-        'If you connect your Devpost, we read your public profile and project pages there for your projects and prizes, when you connect it and when you ask us to check again. When you add a project’s link, we read that page for its name and picture. We look hackathons up on Devpost by name for their icons, and those icons and Devpost’s project pictures load in your browser from its picture server.',
+        'If you connect your Devpost, we read your public profile and project pages there for your projects and prizes, when you connect it and when you ask us to check again. When you add a project’s link, we read that page for its name and picture. After a hackathon you said you were going to, we ask what you won, and a win one teammate adds goes on the whole team’s profiles; you can take it off yours. We look hackathons up on Devpost by name for their icons, and those icons and Devpost’s project pictures load in your browser from its picture server.',
         'We link to sites we don’t run, like MLH, Devpost, hackathons’ own pages, Google Maps and BU’s programs. Hackathon listings are partly gathered from public MLH and Devpost pages. We try to keep dates and details right, but always check the hackathon’s own site before you apply or travel. Those sites have their own terms and privacy policies.',
       ],
     },

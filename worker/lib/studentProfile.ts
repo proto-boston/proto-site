@@ -17,7 +17,9 @@ export function listOf(value: unknown): string[] {
 
 /** For a query on `students s`: the prizes on their card, as JSON. */
 const AWARDS_SQL = `(SELECT json_group_array(json_object('id', a.id, 'hackathon', a.hackathon, 'prize', a.prize, 'icon', a.icon, 'project', a.project, 'link', a.link, 'day', a.day))
-  FROM student_awards a WHERE a.student_id = s.id AND NOT a.removed) AS awards`
+  FROM student_awards a WHERE a.student_id = s.id AND NOT a.removed
+    -- One they typed gives way to the same one read from Devpost or taken from the board's wins.
+    AND NOT (a.source = 'self' AND EXISTS (SELECT 1 FROM student_awards b WHERE b.student_id = a.student_id AND b.source <> 'self' AND lower(b.hackathon) = lower(a.hackathon) AND lower(b.prize) = lower(a.prize)))) AS awards`
 
 /** For a query on `students s`: everything profileOf reads. */
 export const PROFILE_SQL = `s.name, ${PHOTO_SQL}, s.year, s.major, s.pronouns, s.bio, s.skills, s.brings, s.hopes,

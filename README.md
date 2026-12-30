@@ -179,6 +179,7 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 - **Hackathons** come from Devpost's one open API, `devpost.com/api/hackathons`: names, icons and dates. That's behind every badge and the search in *Add a Win*.
 - **Wins on this site** are matched to a student by the Devpost profile on the win's team, from our own database, as they connect and each time they open Home.
+- **After a hackathon ends**, Home asks everyone who was going whether they won anything, for 90 days or until they answer ([`worker/lib/results.ts`](worker/lib/results.ts)). One teammate's answer puts the badge on the whole team's cards and stops the others being asked. The site already knows who went, with whom and when it ended, so this needs nobody else's API.
 - **Their Devpost profile** has no API, so its pages are read, once as they connect and again when they press *Check for New Wins*. In December 2026 Devpost answers those reads with a 403 (a Cloudflare check, which we don't try to get around). The profile then stays connected and the form says so. The portal's Devpost win import reads the same pages.
 
 One Devpost profile goes with one student, whoever connects it first. A badge read from Devpost or from a win here links to where it can be checked; one they typed has no link.

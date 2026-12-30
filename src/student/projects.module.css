@@ -257,7 +257,7 @@ a:is(.project, .award):focus-visible {
   padding: 18px 20px 22px;
 }
 
-.dialog form > div {
+.dialog form > :is(div, p) {
   grid-column: 1 / -1;
 }
 

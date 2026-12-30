@@ -11,6 +11,7 @@ import { MailIcon } from './icons'
 import { Banner } from './News'
 import { NextHackathon } from './NextHackathon'
 import { Avatar, Problem } from './parts'
+import { ResultBanner } from './Result'
 import { Shell } from './Shell'
 import styles from './student.module.css'
 import { LaterEvents, MajorEvents } from './WhatsOn'
@@ -39,7 +40,7 @@ function Mail({ requests, unread }: { requests: readonly IncomingRequest[]; unre
 
 /** /home: the next hackathon you've applied to, or the one ?for names, with your agenda and your team; then the next three major events, and what's after. */
 export function Dashboard() {
-  const { me, announcements, requests, hackathons, events } = useLoaderData<HomeData>()
+  const { me, result, announcements, requests, hackathons, events } = useLoaderData<HomeData>()
   const act = useAct()
   const asked = useSearchParams()[0].get('for')
   useFreshOnReturn()
@@ -48,9 +49,10 @@ export function Dashboard() {
   const top = items.find(({ hackathon }) => slugOf(hackathon.name) === asked) ?? opensOn(items)
   const { major, later } = agenda(calendar(hackathons, events), top)
   const today = dateParts(isoToday())
+  // One at a time: how a hackathon went is quick to answer, and the announcement waits in the inbox.
   const news = bannerOf(announcements, isoToday())
   return (
-    <Shell me={me} title={DASHBOARD.title(me.name.split(/\s+/)[0])} lede={`${today.weekdayLong}, ${today.monthLong} ${today.day}`} actions={<Mail requests={requests} unread={announcements.filter((item) => !item.read).length} />} banner={news && <Banner key={news.id} news={news} />}>
+    <Shell me={me} title={DASHBOARD.title(me.name.split(/\s+/)[0])} lede={`${today.weekdayLong}, ${today.monthLong} ${today.day}`} actions={<Mail requests={requests} unread={announcements.filter((item) => !item.read).length} />} banner={result ? <ResultBanner key={result.id} result={result} /> : news && <Banner key={news.id} news={news} />}>
       <Problem>{act.error}</Problem>
       {top ? <NextHackathon applied={appliedTo(items)} item={top} me={me} act={act} /> : <p className={styles.note}>{DASHBOARD.none}</p>}
       <MajorEvents things={major} />

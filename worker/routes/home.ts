@@ -16,6 +16,7 @@ import {
   removeInput,
   againInput,
   requestInput,
+  resultInput,
   socialInput,
   studentDraftInput,
   studentProfileInput,
@@ -37,6 +38,7 @@ import { ApiError, bodyFields, idParam, issuesOf, parseInput, readBody } from '.
 import { nameOf, pictureOf } from '../lib/linkPage'
 import { goTo, notGoing, savePace } from '../lib/plans'
 import { report } from '../lib/reports'
+import { openResult, saveResult } from '../lib/results'
 import { destroyStudentSession, requirePublished } from '../lib/student'
 import { addOwnAward, connectDevpost, disconnectDevpost, feature, findHackathons, removeAward, takeProtoWins } from '../lib/studentDevpost'
 import { addProject, PHOTO_MAX_BYTES, PHOTO_SQL, PROJECT_MAX_BYTES, readPhoto, removePhoto, removeProject, savePhoto, saveProject } from '../lib/studentPhotos'
@@ -127,7 +129,8 @@ app.get('/api/home', async (c) => {
   const me = c.var.student
   // A win the board has added since shows up by their next page. After the answer, so nobody waits for it.
   if (me.devpost) c.executionCtx.waitUntil(takeProtoWins(DB, me.id, me.devpost).catch((error) => console.warn('devpost: could not match wins:', error)))
-  const [announcements, hackathons, events, counts, entries, teams, requests] = await Promise.all([
+  const [result, announcements, hackathons, events, counts, entries, teams, requests] = await Promise.all([
+    openResult(DB, me.id),
     mailOf(DB, me.id, bostonToday()),
     upcomingHackathons(DB),
     upcomingEvents(DB, me.email),
@@ -162,6 +165,7 @@ app.get('/api/home', async (c) => {
 
   const data: HomeData = {
     me,
+    result,
     announcements,
     events,
     requests: requests.results.map(
@@ -342,6 +346,13 @@ app.post('/api/home/awards', async (c) => {
   await limitStudent(c)
   await addOwnAward(c.env.DB, c.var.student.id, await readBody(c, awardInput))
   return c.body(null, 201)
+})
+
+/** How one that's over went. A win goes on the whole team's cards. */
+app.post('/api/home/results/:id', async (c) => {
+  await limitStudent(c)
+  await saveResult(c.env.DB, c.var.student.id, idParam(c), await readBody(c, resultInput))
+  return c.body(null, 204)
 })
 
 app.delete('/api/home/awards/:id', async (c) => {

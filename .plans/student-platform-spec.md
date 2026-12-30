@@ -94,6 +94,7 @@ No job runs on a schedule.
 | --- | --- | --- |
 | Devpost's hackathon list, its only open API | Hackathon names, icons and dates | When a win needs its icon, and while someone types a hackathon's name |
 | Wins on Proto's site | A win for each student whose Devpost profile is on the team | When they connect Devpost, and when they open Home |
+| Home's question after a hackathon ends | What the team won, on every teammate's card | From the day after it ends, for 90 days or until one teammate answers |
 | Their Devpost pages | Projects, and the prizes on them | When they connect, and when they press *Check for New Wins* |
 | The page behind a pasted link | The project's name and picture | When they add it |
 

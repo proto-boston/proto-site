@@ -507,6 +507,20 @@ export const PROJECTS = {
   remove: 'Remove',
 } as const
 
+/** Asked on Home once a hackathon you went to is over. */
+export const RESULT = {
+  label: 'How it went',
+  ask: (hackathon: string) => `Did you win anything at ${hackathon}?`,
+  won: 'Yes, We Won',
+  no: 'Not This Time',
+  title: (hackathon: string) => `Your Win at ${hackathon}`,
+  prizes: 'What you won, one per line',
+  project: 'Project (optional)',
+  team: (names: readonly string[]) => `This also goes on ${new Intl.ListFormat('en').format(names.map((name) => `${name}’s`))} ${names.length === 1 ? 'profile' : 'profiles'}.`,
+  save: 'Add to Accolades',
+  saving: 'Saving…',
+} as const
+
 /** The prizes you've won, on your card. */
 export const ACCOLADES = {
   add: 'Add a Win',

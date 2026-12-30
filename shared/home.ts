@@ -94,6 +94,14 @@ export const featureInput = z.object({ url: line(300) })
 /** A win they add themselves. */
 export const awardInput = z.object({ hackathon: required(100), prize: required(80), project: line(LIMITS.title) })
 export type AwardInput = z.input<typeof awardInput>
+/** How a hackathon went: what they won, a prize to a line, or nothing. */
+export const resultInput = z.object({
+  prizes: z
+    .string()
+    .transform((text) => unique(text.split('\n').map((prize) => prize.trim()).filter(Boolean)))
+    .pipe(z.array(line(80)).max(5, 'Up to 5')),
+  project: line(LIMITS.title),
+})
 
 /** How they go at any hackathon. Which ones is said on each (entryInput). */
 export const paceInput = z.object({
@@ -302,8 +310,19 @@ export interface IncomingRequest {
 }
 
 /** GET /api/home */
+/** A hackathon that's over, to ask how it went. The answer is for the teammates too. */
+export interface OpenResult {
+  id: number
+  name: string
+  /** Their team's name there, or empty. */
+  team: string
+  teammates: string[]
+}
+
 export interface HomeData {
   me: Student
+  /** The latest one they haven't said how it went, or null. */
+  result: OpenResult | null
   /** What the board has told them, newest first. */
   announcements: Announcement[]
   requests: IncomingRequest[]
