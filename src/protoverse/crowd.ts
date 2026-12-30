@@ -217,7 +217,7 @@ export class Crowd {
       let dx = tx[i] - px[i]
       let dz = tz[i] - pz[i]
       const left = Math.hypot(dx, dz)
-      const going = left > 0.12 && this.time > this.leaves[i] && i !== this.watched && this.doing[i] !== 'highfive'
+      const going = left > (left < NEAR * 2 && this.taken(tx[i], tz[i]) ? NEAR * 1.3 : 0.12) && this.time > this.leaves[i] && i !== this.watched && this.doing[i] !== 'highfive'
       const speed = going ? Math.min(this.speed[i], Math.max(1.4, left * 3.2)) : 0
       if (going) {
         dx = (dx / left) * speed
@@ -238,7 +238,7 @@ export class Crowd {
             if (gap > NEAR) continue
             // Two in one spot: apart by their numbers, so it doesn't matter who's asked first.
             if (gap < 0.001) [ox, oz, gap] = [i < other ? 0.01 : -0.01, 0.005, 0.0112]
-            const hard = ((NEAR - gap) / NEAR) * (other === this.mine ? 9 : 5)
+            const hard = ((NEAR - gap) / NEAR) * (other === this.mine || this.guided.has(other) ? 9 : 5)
             ax += (ox / gap) * hard - (going ? (oz / gap) * hard * 0.5 : 0)
             az += (oz / gap) * hard + (going ? (ox / gap) * hard * 0.5 : 0)
           }
@@ -273,6 +273,14 @@ export class Crowd {
       const left = turnTo(this.heading[i], this.aim[i])
       this.heading[i] += this.still ? left : Math.sign(left) * Math.min(Math.abs(left), SPIN * STEP)
     }
+  }
+
+  /** You, or someone else who's here themselves, is standing just there. Whoever's place it is waits beside it. */
+  private taken(x: number, z: number): boolean {
+    const on = (i: number) => i >= 0 && Math.hypot(this.px[i] - x, this.pz[i] - z) < NEAR
+    if (on(this.mine)) return true
+    for (const i of this.guided) if (on(i)) return true
+    return false
   }
 
   /** Someone at their place, with nothing asked of them. */

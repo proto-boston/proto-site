@@ -39,12 +39,7 @@
   color: var(--iris);
   font: inherit;
   font-size: 14px;
-  opacity: 0;
   cursor: pointer;
-}
-
-.heard li:is(:hover, :focus-within) p > button {
-  opacity: 1;
 }
 
 .why {
