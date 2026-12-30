@@ -2,7 +2,8 @@
 
 The Protoverse is a world of pixel people on proto.boston. Each person is a student, and each one
 carries what they are building. Visitors walk through the crowd, read what people say, and watch the
-crowd regroup around a topic. It is also a small forum: the same posts, as a list.
+crowd regroup around a topic. It is also a small forum: the same posts, as a list. What each of the two is for, and
+what to build next, is in [protoverse-map-and-forum.md](protoverse-map-and-forum.md).
 
 This spec comes from an interview on 2026-12-30.
 
@@ -24,10 +25,11 @@ projects, and the crowd can be asked a question and move to answer it.
 | Word | Meaning |
 | --- | --- |
 | Person | A pixel character standing for one student. |
-| Tile | A project's picture on a floating slab, with its people around it. |
-| Field | The floor everything stands on: one large, dark stretch of cubes with no edge you can see. |
-| Place | A lit part of the field where one group gathers, such as everyone building for health. |
-| Tower | The cubes behind a place. It grows with what its people make and do. |
+| Card | A project's picture with its name, upvotes and comments on it. It pops up over the people who make it. |
+| Billboard | The large screen at the upper left. It goes through the five newest projects. |
+| Field | The floor everyone walks on. It has no edge: it runs on into the streets of a dark city. |
+| Place | Where one group has gathered, such as everyone building for health. |
+| Hot | Said of a project that is gaining upvotes and comments this week. |
 | Light | A small drifting light. Each one is somebody watching without an account. |
 | Post | Something a student wrote or drew. A person carries their latest one. |
 | Resident | A person whose student is not online. The world moves them. |
@@ -39,7 +41,7 @@ projects, and the crowd can be asked a question and move to answer it.
 | --- | --- |
 | Who is really there | Both. Live people move live and have a marker. Everyone else is a resident. |
 | Camera | Fixed diagonal view with no perspective, over a 3D world drawn at a low resolution. |
-| Setting | One large field of cubes in the spirit of the PlayStation 2's startup and menus, in Proto's colors. No islands and no water. People have room to move around. |
+| Setting | One open plaza of cubes that runs on into a city, in Proto's colors. No islands, no water and no round edge. |
 | Characters | Made automatically for everyone. A small editor changes them. |
 | Forum | One system with two views. A post in the list is what a person says in the world. |
 | What people post | Project updates, questions and help wanted, pixel drawings, and open talk. |
@@ -47,7 +49,7 @@ projects, and the crowd can be asked a question and move to answer it.
 | Who can watch | Anyone. Taking part needs sign-in. |
 | Who the public sees | Every published student, unless they turn it off. |
 | Together, live | Wave and react, look at a project together, short speech bubbles. |
-| Likes | They change the world. No public count. |
+| Upvotes | Counted, and shown on every card. What gains them this week lights up. |
 | The standout | The crowd rearranges itself. |
 | Phones | Not considered in this version. |
 | Name | Protoverse. |
@@ -57,31 +59,40 @@ projects, and the crowd can be asked a question and move to answer it.
 
 ### The field
 
-The idea comes from the PlayStation 2. Its startup screen flies over dark towers of cubes, and they
-were not decoration: [each stood for a game you had played](https://www.gamesradar.com/ps2s-startup-screen-easter-egg-is-surprising-players-all-over-again),
-and grew the more you launched it. The Protoverse does the same with what Proto's students make. The
-pixels, inks, shadows and people stay as they are. Only the place changes.
+- **The floor** is 240 by 240 cubes. Paving, terraces a step or three high and sunken courts run from
+  the middle out between the buildings of a dark city. People can follow them there. Nothing marks an
+  edge, and nothing is written on the ground.
+- **Most people walk about.** They stop to look at what others are making, talk in passing, and move on.
+- **Some have gathered, and always for a reason:** they make the same project, or one that plenty of
+  people like or are talking about. They stand in a circle and talk. There are no tables and no paths.
+- **The billboard** stands at the upper left, on the line of the diagonal. It shows the five newest
+  projects, six seconds each, with their pictures, names and makers. Clicking it opens the one that's up.
+- **The plane** flies beside the billboard and tows the days, hours, minutes and seconds until the next
+  hackathon that anyone here is going to. Clicking it gathers the crowd by who is going.
+- **Cards** pop up over the people who make a project. At most three are up at once, or two in a narrow
+  window, well apart, for 20 to 30 seconds each. One stays for as long as the pointer is on it.
+- **Lights** drift over the field and leave a short trail. There is one for each person watching without
+  an account, up to forty, and a few always. They turn slowly toward your person as you walk.
 
-- **The floor** is 240 by 240 cubes, dark blue glass with a fine bevel. It rises and falls slowly, by
-  two or three pixels, like breathing. Here and there one cube has come up a little.
-- **A place** is a patch of floor that lies flat and lights from inside, with a thin bright rim in its
-  ink. People stand about two and a half cubes apart, with open floor between places. They have room
-  to stroll, visit each other and come back.
-- **A tower** stands behind a place, never in front of anyone. It is two cubes a side and see-through,
-  with light rising inside it. A project's tower has one storey for being there, one for each time
-  somebody posts about it, and two when plenty of people like it, up to seven. No number is shown.
-  The project's picture hangs over the top. The tower of an interest or a hackathon counts all of its
-  people's projects, and grows more slowly.
-- **The skyline.** Past where anyone can walk, tall unlit towers stand in fog. They mean nothing and
-  are there for depth. They never carry a light, so they aren't mistaken for a project.
-- **Lights** drift between the towers and leave a short trail. There is one for each person watching
-  without an account, up to forty, and a few always. They turn slowly toward your person as you walk.
-- **When the crowd regroups,** old towers sink into the floor, the cubes roll outward from the middle,
-  and new ones rise as people arrive.
+Buildings are solid. The page works out where each cube starts and where it is going, once for each
+change, and hands that to the graphics card as one small picture. The same formula runs in the page, so
+feet always meet the floor.
 
-A tower is solid. People walk round it. The page works out where each cube starts and where it is
-going, once for each change, and hands that to the graphics card as one small picture. The same
-formula runs in the page, so feet always meet the floor.
+### Hot projects
+
+A project's heat is this week's upvotes, plus two for each comment this week. It fades as the week
+passes, so nobody holds the light forever. Upvotes from longer ago still count on the card.
+
+| Heat | From | What it looks like |
+| --- | --- | --- |
+| 1 | 5 | A pool of light on the floor and a soft one standing over the group. |
+| 2 | 10 | Brighter, with sparks going round them. |
+| 3 | 20 | Gold, with a firework every few seconds. |
+
+At most six projects are hot at once, and at most two at the top. They stand nearest to where you come
+in, more people walk over to them, their makers cheer and dance, and their cards have a yellow frame.
+An upvote or a comment on any project sets off one firework over its people. With less motion asked
+for, the light stays and nothing moves.
 
 ### Camera
 
@@ -107,23 +118,17 @@ formula runs in the page, so feet always meet the floor.
 
 The world is drawn in three passes. The first finds what the light reaches, for shadows. The second
 draws what everything is, without any light. The third lights every pixel once: a main light in steps,
-a cool edge along the top left of each person, color from towers and tiles onto the people
-near them, and people faintly mirrored in the glass floor. Distance fades to a cool fog.
-
-### Tiles
-
-A tile hangs over its project's tower. It shows the project's picture, or a printed
-cover when there is none. A liked project's tile is brighter, and its
-tower is taller.
+a cool edge along the top left of each person, color from the billboard and the lit places onto
+the people near them, and people faintly mirrored in the glass floor. Distance fades to a cool fog.
 
 ## 4. The crowd rearranges itself (the standout)
 
 1. The visitor picks a way to group, or types a word.
-   - **Projects:** everyone stands with their team, under their tile. This is how it opens.
+   - **Projects:** teams stand together, and everyone else walks about. This is how it opens.
    - **Interests:** one place for each interest.
    - **Hackathons:** one place for each hackathon people are going to.
    - **Search:** people who match gather in one bright place. Everyone else stays back and dims.
-2. The field changes: old towers sink, and new places light up.
+2. The field changes round the new places.
 3. Everyone walks to their new place, each at their own pace, around each other.
 4. A label stands over each place with its name.
 
@@ -136,7 +141,7 @@ out and back in at its new places.
 ### What a place is for
 
 Grouping answers "who shares this with me?". Stepping into one answers "what do we do now?".
-Choose one, by its label, its floor or its signpost, and three things happen:
+Choose one, by its label or its signpost, and three things happen:
 
 1. **Everyone it's about comes.** The first grouping puts a person in one place. Stepping into AI
    brings everybody into AI, wherever they were standing. The rest stand back and dim.
@@ -146,9 +151,9 @@ Choose one, by its label, its floor or its signpost, and three things happen:
 
 | Place | How it sorts itself | What you can do there |
 | --- | --- | --- |
-| An interest | One small place for each open question, with whoever has answered standing by the person who asked. Then those building something, and those looking for something to join. | Answer a question, ask one that goes to everyone here, or see their projects. |
+| An interest | One circle for each open question, with whoever has answered standing by the person who asked. Then those building something, and those looking for something to join. | Answer a question, ask one that goes to everyone here, or see their projects. |
 | A hackathon | One for each team, with a lit square on the ground for each open spot. Then those looking for a team. | Stand on a lit square, or choose a person, to ask to team up. It is the same request as in the Directory. |
-| A project | Its team, and the people who have given it feedback. | Open it, like it, or give feedback. |
+| A project | Its team, and the people who have given it feedback. | Open it, upvote it, or give feedback. |
 | A search | Everyone who matches. | Ask them all one question. |
 
 The suggested next step is worked out from what is there, in this order.
@@ -165,6 +170,7 @@ The world shows the state of things, so looking at it is useful and not only pre
 
 - A person with an open question holds up a sign until it is solved.
 - A lit square is an open spot on a team.
+- Light and sparks over a group mean people are upvoting and commenting on it this week.
 - What someone does with their hands comes from their interests: soldering for hardware, sketching for
   design, a controller for games, a laptop for most others.
 - Two people near each other turn to each other and talk.
@@ -174,7 +180,7 @@ The world shows the state of things, so looking at it is useful and not only pre
 *Default*, from research into the Wii U plaza and worlds like it.
 
 - **It opens with a show.** The crowd holds up cards and spells PROTO, like a stadium. The ground
-  shakes once and everyone walks off to their projects. Any key or click skips it.
+  shakes once and everyone walks off. Any key or click skips it.
 - **Jumping.** Space makes your person jump. The landing sends a ripple through the ground, which
   bounces everyone it passes.
 - **Signposts.** At the edge of the page, a small sign points to each place you can't see. Clicking
@@ -193,15 +199,14 @@ The world shows the state of things, so looking at it is useful and not only pre
 | --- | --- |
 | W A S D or arrow keys | Your person walks. The camera follows. |
 | Pointer over a person | They stop, turn to you and show their bubble: name, project, latest post. |
-| Click a person or a tile | A panel opens with the project, its link, its posts and the like button. |
+| Click a person, a card or the billboard | A panel opens with the project, its link, its posts and its upvotes. |
+| Click a card's arrow | Upvotes it there. |
+| Click the plane | The crowd gathers by who is going to that hackathon. |
 | Click the ground | Your person walks there. |
 | Space | Your person jumps. |
 | Drag | The camera moves away from your person. Walking brings it back. |
 | Wheel, or the + and - buttons | Zoom. |
 | Tab | Goes through the people nearest the middle, so the world works without a pointer. |
-
-Without anyone touching anything, a few bubbles open and close by themselves on people in view. At
-most four are open at once, and they never cover each other. *Default.*
 
 Visitors who are not signed in control the camera and have no person.
 
@@ -224,7 +229,7 @@ The forum opens beside the world, never instead of it. Choosing a post moves the
 2. **See what needs you.** *For You* lists at most five things: answers to your questions, questions
    on your topics that nobody has answered, people still looking for a team at a hackathon you are
    going to, and your first post if you have not made one.
-3. **Do it there.** Answer, ask, like or ask to team up, without leaving the world.
+3. **Do it there.** Answer, ask, upvote or ask to team up, without leaving the world.
 4. **See it happen.** Your person walks over, and the people it was for react.
 5. **Hear back.** An answer or a thank you comes to Mail, with a link straight to the post.
 
@@ -273,11 +278,11 @@ yet, so nobody has signed up under a different promise.
 | Part | Choice | Why |
 | --- | --- | --- |
 | Drawing | WebGL2 directly, with no 3D library or game engine | Every shader is our own, so a library would only add weight. |
-| Field | One instanced mesh, heights in the vertex shader, only the cubes in view | Fifty-seven thousand cubes, towers included, in one draw call. |
+| Field | One instanced mesh, heights in the vertex shader, only the cubes in view | Fifty-seven thousand cubes, buildings included, in one draw call. |
 | People | Shapes on a skeleton, met by the line of sight in the shader | Solid from any angle, and a thousand people in one draw call. |
 | Light | Shadows, then what everything is, then the light | Each pixel is lit once, however many people overlap. |
 | Crowd | Steering in the page over a grid of neighbors, at a fixed 30 steps a second | The same crowd on every screen, and it can be tested without one. |
-| Bubbles, labels, panel | Ordinary HTML over the world | Sharp text, and screen readers can read it. |
+| Cards, bubbles, billboard, plane, panel | Ordinary HTML over or behind the world | Sharp text, and screen readers can read it. |
 | Live | One Cloudflare Durable Object, a small server that holds everyone's open connection | Keeps one shared room. It sleeps when nobody is sending. |
 | Posts | Tables in the D1 database the site already uses | One place for data. |
 
@@ -289,9 +294,9 @@ then the glow. It tries them again later. It stops when the tab is hidden.
 
 ## 11. Order of work
 
-1. **World and crowd, with example people.** Ground, camera, people, tiles, bubbles, walking,
+1. **World and crowd, with example people.** Ground, camera, people, cards, walking,
    regrouping, search. Judged and filmed before anything else is built.
-2. **Real students, posts and the forum.** Tables, the list, the panel, likes, reports, the switch
+2. **Real students, posts and the forum.** Tables, the list, the panel, upvotes, reports, the switch
    for the public view.
 3. **The character editor and drawings.**
 4. **Live people.** The room, reactions, looking together, speech bubbles.
