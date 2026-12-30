@@ -76,8 +76,10 @@ The card opens over the directory, with a close button. It has two columns, and 
 
 - **Left:** name, pace with its face, pronouns, year, major, introduction, the finished icebreaker,
   numbered skills, interests, what they hope to get out of Proto, who they are looking for.
-- **Right:** headshot, *Send Invite*, "Looking for 2", contact icons, gallery, teammates.
-- Clicking a project opens its picture larger, with its title and *View Project* when it has a link.
+- **Right:** headshot, *Send Invite*, "Looking for 2", contact icons, teammates.
+- **Under both:** the gallery, as posts in a carousel. Clicking one opens it: the whole picture, the
+  student's name and the title as a caption, and a link that shows which site it goes to. Arrows, dots
+  or a swipe go to the next.
 - A small *Report* button is at the foot.
 
 ## 4. Pace and matching

@@ -422,8 +422,11 @@
   width: min(640px, 100% - 32px);
 }
 
-.post .slider {
-  clear: both;
+/* Twice, to outweigh a dialog's own: over the picture, which starts at the top. */
+.post.post > button {
+  position: absolute;
+  top: 0;
+  right: 0;
 }
 
 .pictures {
