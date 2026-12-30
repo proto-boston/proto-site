@@ -137,19 +137,29 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
   // As far apart as the field allows.
   for (let gap = spread ? Math.min(26, ((reach - 10) * 1.9) / Math.sqrt(gathered.length || 1)) : CLOSE; ; gap *= 0.88) {
     places = []
+    // Somewhere that was too near another stays too near, so the next one this size looks on from there.
+    const looked = new Map<string, number>()
+    let fits = true
     for (const [index, radius] of radii.entries()) {
       // Where you come in is where the most is going on.
       const from = spread && gathered[index].heat ? { x: Math.round(here.x + 24), z: 0 } : { x: 0, z: 0 }
       let { x, z } = from
       const clear = () => !(spread && (inFront(x, z, reach, radius + 2) || Math.hypot(x - here.x, z - here.z) < radius + 7)) && !places.some((place, other) => apart(place.x - x, place.z - z) < radii[other] + radius + gap)
-      for (let step = 0; !clear(); step++) {
+      const size = `${from.x} ${radius}`
+      let step = looked.get(size) ?? 0
+      for (; ; step++) {
         const [turn, out] = [step * 0.21, 0.12 * step ** 0.86]
         x = from.x + Math.round(Math.cos(turn) * out)
         z = from.z + Math.round(Math.sin(turn) * out)
+        if (clear()) break
       }
+      looked.set(size, step + 1)
       places.push({ x, z })
+      fits &&= Math.hypot(x, z) + radius <= reach - 6
+      // Closer together, then, and there's no need to see where the rest would have gone.
+      if (!fits && gap >= 1.5) break
     }
-    if (gap < 1.5 || !places.some(({ x, z }, index) => Math.hypot(x, z) + radii[index] > reach - 6)) break
+    if (gap < 1.5 || fits) break
   }
   const inner = Math.max(0, ...places.map(({ x, z }, index) => Math.hypot(x, z) + radii[index]))
   const x = new Float32Array(count)

@@ -130,6 +130,10 @@
     animation: wave 1100ms ease-in-out calc(var(--strip) * 90ms - 4s) infinite alternate;
   }
 
+  .sky[data-calm] .banner > span {
+    animation: none;
+  }
+
   .propeller {
     animation: spin 160ms steps(1) infinite;
   }

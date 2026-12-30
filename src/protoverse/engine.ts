@@ -843,6 +843,8 @@ export class Engine {
     const seen = at && at.x < frame.clientWidth / 2 && at.x + wide * unit > -frame.clientWidth / 2 && at.y - (wide / 2) * unit < frame.clientHeight / 2 && at.y + high * unit > -frame.clientHeight / 2
     face.style.visibility = seen ? 'visible' : 'hidden'
     plane?.toggleAttribute('data-up', Boolean(seen))
+    // Its banner is still while the computer can't keep up.
+    plane?.toggleAttribute('data-calm', world.ease > 0)
     if (!seen) return
     if (plane) plane.style.transform = `matrix(${unit}, ${-unit / 2}, 0, ${unit}, ${at.x}, ${at.y})`
     face.style.width = `${wide}px`

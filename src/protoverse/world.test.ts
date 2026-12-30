@@ -83,6 +83,17 @@ test('the city begins at no one distance, leaves its streets open, and keeps cle
   }
 })
 
+test('two hundred gatherings are laid out in a moment, none on another', () => {
+  const people = (g: number) => [g * 3, g * 3 + 1, g * 3 + 2]
+  const teams = Array.from({ length: 200 }, (_, g) => ({ key: `g${g}`, label: '', people: people(g), heat: g < 6 ? 2 : 0 }))
+  const began = performance.now()
+  const { groups } = plan([...teams, { key: 'rest', label: '', loose: true, people: Array.from({ length: 400 }, (_, i) => 600 + i) }], nowhere(1000), { spread: true })
+  assert.ok(performance.now() - began < 2500, `${performance.now() - began} ms`)
+  const circles = groups.filter(({ key }) => key !== 'rest').map(({ patch }) => patch)
+  assert.equal(circles.length, 200)
+  for (const [i, a] of circles.entries()) for (const b of circles.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 3)
+})
+
 test('the floor is level where people have gathered, and before the billboard', () => {
   const { groups, reach } = plan(share(220, topicsOf, 'Everything else'), nowhere(220), { spread: true })
   const { height, ink } = layFloor(reach, groups.map(({ patch }) => patch))
