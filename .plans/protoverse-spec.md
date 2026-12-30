@@ -58,8 +58,9 @@ The ground is a square field of about ten thousand blocks, one step apart in hei
 pattern from Proto's artwork, made solid. When the crowd regroups, blocks rise into islands and the
 old islands sink. Past the last block there is only the dark.
 
-The graphics card works out the height of every block from a short list of islands. The page only
-sends that list. The same formula runs in the page, so feet always meet the ground.
+The page works out where each block starts and where it is going, once for each change, and hands
+that to the graphics card as one small picture. The card moves ten thousand blocks from it on every
+frame. The same formula runs in the page, so feet always meet the ground.
 
 ### Camera
 
@@ -102,7 +103,20 @@ another is crowded. *Default.*
 Nobody jumps across the map, except for a visitor who asked for less motion. For them the crowd fades
 out and back in at its new places.
 
-## 5. Looking and moving
+## 5. What makes it fun
+
+*Default*, from research into the Wii U plaza and worlds like it.
+
+- **It opens with a show.** The crowd holds up cards and spells PROTO, like a stadium. The ground
+  shakes once and everyone walks off to their projects. Any key or click skips it.
+- **Jumping.** Space makes your person jump. The landing sends a ripple through the ground, which
+  bounces everyone it passes.
+- **Signposts.** At the edge of the page, a small sign points to each island you can't see. Clicking
+  it takes you there.
+- **They have lives.** People who have arrived wave, cheer, sit with a laptop and hold up their work.
+- **They notice you.** Someone you point at stops, turns to you and waves.
+
+## 6. Looking and moving
 
 | Input | What happens |
 | --- | --- |
@@ -110,6 +124,7 @@ out and back in at its new places.
 | Pointer over a person | They stop, turn to you and show their bubble: name, project, latest post. |
 | Click a person or a tile | A panel opens with the project, its link, its posts and the like button. |
 | Click the ground | Your person walks there. |
+| Space | Your person jumps. |
 | Drag | The camera moves away from your person. Walking brings it back. |
 | Wheel, or the + and - buttons | Zoom. |
 | Tab | Goes through the people nearest the middle, so the world works without a pointer. |
@@ -119,7 +134,7 @@ most four are open at once, and they never cover each other. *Default.*
 
 Visitors who are not signed in control the camera and have no person.
 
-## 6. Posts and the forum
+## 7. Posts and the forum
 
 - A post has a kind, up to 280 characters, and optionally one picture or one drawing.
 - **Update:** tied to one of the student's linked projects.
@@ -131,7 +146,7 @@ Visitors who are not signed in control the camera and have no person.
   moves the camera to its author.
 - A student who has not posted carries their newest project.
 
-## 7. Together, live
+## 8. Together, live
 
 - A live person has a marker over their head and their own movement.
 - **React:** wave, cheer, laugh and point. Nothing typed, so nothing to moderate.
@@ -139,7 +154,7 @@ Visitors who are not signed in control the camera and have no person.
 - **Speech bubbles:** up to 80 characters over the head for six seconds. They are not kept as posts.
   The last ten minutes are kept on the server so a report has something to show the board.
 
-## 8. Safety
+## 9. Safety
 
 Posts show to everyone right away, so taking one down has to be quick.
 
@@ -159,11 +174,11 @@ never see a last name, headshot, year, major, contact links, pace or team.
 privacy notice says so too. Off means only signed-in students see them. The student home is not live
 yet, so nobody has signed up under a different promise.
 
-## 9. How it is built
+## 10. How it is built
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Drawing | three.js, already on the site, loaded only on this page | No new library. |
+| Drawing | WebGL2 directly, with no 3D library or game engine | Every shader is our own, so a library would only add weight. |
 | Ground | One instanced mesh, heights in the vertex shader | Ten thousand blocks in one draw call. |
 | People | One instanced mesh, one sheet, colors swapped in the shader | A thousand people in one draw call. |
 | Crowd | Steering in the page over a grid of neighbors, at a fixed 30 steps a second | The same crowd on every screen, and it can be tested without one. |
@@ -177,7 +192,7 @@ hidden.
 
 **Without WebGL,** or if the world fails to start, the page shows the forum list.
 
-## 10. Order of work
+## 11. Order of work
 
 1. **World and crowd, with example people.** Ground, camera, people, tiles, bubbles, walking,
    regrouping, search. Judged and filmed before anything else is built.
@@ -188,17 +203,17 @@ hidden.
 
 Example people are only for step 1. They must be gone before this is merged.
 
-## 11. Not in this version
+## 12. Not in this version
 
 Phones, sound, private messages, following people, notifications outside the inbox, a replay of a past
 hackathon, and voice.
 
-## 12. Step 1 is done when
+## 13. Step 1 is done when
 
 - Choosing Interests moves everyone to a new island on foot, and the ground follows.
 - Typing a word gathers the people who match.
 - Two people never stand in the same place once they have arrived.
 - The picture does not shimmer while walking.
 - It holds 60 frames a second with 1,000 people on the development laptop.
-- Every action in section 5 works, by keyboard too.
+- Every action in section 6 works, by keyboard too.
 - With less motion asked for, nothing slides or bobs.
