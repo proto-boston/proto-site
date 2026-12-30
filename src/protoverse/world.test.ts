@@ -128,3 +128,74 @@ test('people turn the short way round, a little at a time', () => {
   crowd.step()
   assert.ok(Math.abs(turnTo(crowd.heading[0], 0)) > 2)
 })
+
+/** Forty people on two islands, left to themselves for a while. */
+const leftAlone = (seconds: number, watch: (crowd: Crowd) => void) => {
+  const crowd = new Crowd(40, 3)
+  const at = plan(share(40, (person) => [person % 2 ? 'AI' : 'Games'], 'Everything else'), nowhere(40))
+  crowd.habits = Array.from({ length: 40 }, () => ['type', 'tinker'])
+  crowd.place(at.x, at.z)
+  crowd.on = at.of
+  for (let step = 0; step < seconds * 30; step++) {
+    crowd.step()
+    watch(crowd)
+  }
+  return { crowd, at }
+}
+
+test('people walk over to someone on their own island, never across the water, and go home after', () => {
+  const visits = new Set<number>()
+  let furthest = 0
+  const { groups, of } = plan(share(40, (person) => [person % 2 ? 'AI' : 'Games'], 'Everything else'), nowhere(40))
+  const { crowd, at } = leftAlone(240, (crowd) => {
+    for (let i = 0; i < 40; i++) {
+      if (crowd.doing[i] === 'walk') visits.add(i)
+      const { island } = groups[of[i]]
+      furthest = Math.max(furthest, Math.hypot(crowd.x[i] - island.x, crowd.z[i] - island.z) - island.radius)
+    }
+  })
+  assert.ok(visits.size > 10, `${visits.size} went anywhere`)
+  assert.ok(furthest < 0.6, `someone was ${furthest} off their island`)
+  // Most are at their own place at any moment, so the islands keep their shape.
+  const out = Array.from({ length: 40 }, (_, i) => Math.hypot(crowd.x[i] - at.x[i], crowd.z[i] - at.z[i])).filter((far) => far > 0.5)
+  assert.ok(out.length < 14, `${out.length} away at once`)
+})
+
+test('a high five takes two, close by, on the same beat', () => {
+  let seen = 0
+  leftAlone(240, (crowd) => {
+    const hands = Array.from({ length: 40 }, (_, i) => i).filter((i) => crowd.doing[i] === 'highfive')
+    for (const i of hands) {
+      const other = hands.find((j) => j !== i && crowd.began[j] === crowd.began[i] && Math.hypot(crowd.x[j] - crowd.x[i], crowd.z[j] - crowd.z[i]) < 1.5)
+      assert.ok(other !== undefined, 'someone high-fived the air')
+      seen++
+    }
+  })
+  assert.ok(seen > 0, 'nobody did')
+})
+
+test('work goes well or badly, and people who watch clap', () => {
+  const seen = new Set<string>()
+  leftAlone(240, (crowd) => { for (const doing of crowd.doing) seen.add(doing) })
+  for (const doing of ['talk', 'listen', 'facepalm', 'cheer', 'clap', 'shrug']) assert.ok(seen.has(doing), `nobody did ${doing}`)
+})
+
+test('someone with a question calls you over when you come near, and running into someone makes them jump', () => {
+  const crowd = new Crowd(3, 5)
+  crowd.place([0, 4, 20], [0, 0, 20])
+  crowd.mine = 0
+  crowd.asking = new Set([1])
+  const seen = new Set<string>()
+  for (let step = 0; step < 120; step++) {
+    crowd.step()
+    seen.add(crowd.doing[1])
+  }
+  assert.ok(seen.has('beckon'))
+  crowd.push = { x: 1, z: 0 }
+  for (let step = 0; step < 90; step++) {
+    crowd.step()
+    seen.add(crowd.doing[1])
+  }
+  assert.ok(seen.has('startle'))
+  assert.notEqual(crowd.doing[2], 'startle')
+})

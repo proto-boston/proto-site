@@ -172,6 +172,7 @@ export class Engine {
     this.after = after
     this.endsAt = 5.2
     ;[plan.x[Math.max(0, crowd.mine)], plan.z[Math.max(0, crowd.mine)]] = [8.5, 8.5]
+    crowd.on = null
     crowd.place(plan.x, plan.z)
     world.reach = crowd.reach = plan.reach
     // The ones with cards face us, and the rest watch them.
@@ -234,6 +235,7 @@ export class Engine {
     ground.raise(next.groups.map(({ island }) => island), first ? -50 : crowd.time, undefined, next.spots)
     world.reach = next.reach
     crowd.reach = next.reach + 8
+    crowd.on = next.of
     if (first) {
       crowd.place(next.x, next.z)
       this.show(next)
