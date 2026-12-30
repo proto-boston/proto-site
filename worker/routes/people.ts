@@ -18,8 +18,10 @@ import {
   type RoleApplication,
   type Stats,
 } from '../../shared/api'
+import { requireGate } from '../lib/access'
 import { bostonToday } from '../lib/dates'
 import { QUEUE_WAITING_TOTAL_SQL } from '../lib/queue'
+import { removeMemberScouting } from '../lib/scouting/people'
 import { ApiError, idParam, readBody } from '../lib/http'
 import { owners } from '../lib/session'
 import type { AppEnv } from '../types'
@@ -185,7 +187,10 @@ app.patch('/api/admin/members/:id', async (c) => {
 // applications and Founders Circle applications too, as the privacy policy promises. One batch, so
 // it all goes or none of it does.
 app.delete('/api/admin/members/:id', async (c) => {
+  // For good, and an admin's call. Anything Scouting has on them goes first.
+  requireGate(c, 'admin')
   const id = idParam(c)
+  await removeMemberScouting(c.env.DB, id)
   const member = await c.env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(id).first<{ email: string }>()
   if (!member) throw new ApiError(404, 'No such member.')
   await c.env.DB.batch([

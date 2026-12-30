@@ -76,9 +76,10 @@ export function fromAddress(from: string): string {
 /**
  * One email to one person, as an ask sends it: Cc and Reply-To the teammate, files attached.
  * Resend's batch endpoint takes no attachments, so this is its own request. The same
- * Idempotency-Key guards its one retry. 'logged' without RESEND_API_KEY.
+ * Idempotency-Key guards its one retry. 'logged' without RESEND_API_KEY. `onRefused` hears what Resend
+ * said to a try it turned down, for a caller that has to tell a used-up quota from a bad address.
  */
-export async function sendPersonalEmail(env: Env, email: PersonalEmail, key: string): Promise<'sent' | 'failed' | 'logged'> {
+export async function sendPersonalEmail(env: Env, email: PersonalEmail, key: string, onRefused?: (status: number, detail: string) => void): Promise<'sent' | 'failed' | 'logged'> {
   if (!env.RESEND_API_KEY) {
     console.log(`[email] (not sent, no RESEND_API_KEY) to=${email.to.join(',')} cc=${email.cc.join(',')} reply_to=${email.replyTo} subject=${email.subject} files=${email.attachments.length}`)
     return 'logged'
@@ -108,6 +109,9 @@ export async function sendPersonalEmail(env: Env, email: PersonalEmail, key: str
       if (response.ok) return 'sent'
       const detail = await response.text().catch(() => '')
       console.error(`[email] Resend ${key} failed: ${response.status} ${detail.slice(0, 500)}`)
+      onRefused?.(response.status, detail)
+      // A used-up quota won't come back in a second.
+      if (/quota_exceeded/.test(detail)) return 'failed'
       if (response.status !== 429 && response.status < 500) return 'failed'
     } catch (error) {
       console.error(`[email] Resend ${key} failed:`, error)

@@ -184,7 +184,8 @@ export const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
   // Discord's slash commands come from Discord, signed with the app's key (routes/discordInteractions.ts).
   // MCP clients aren't browsers and send a bearer token, which no other site can attach; the MCP
   // route still refuses a browser Origin that isn't ours (routes/mcp.ts).
-  const exempt = ['/api/unsubscribe', '/api/inbound/resend', '/api/discord/interactions', '/api/mcp'].includes(c.req.path)
+  // The event check-in form's script sends a secret of its own (routes/scouting/engagement.ts).
+  const exempt = ['/api/unsubscribe', '/api/inbound/resend', '/api/discord/interactions', '/api/mcp', '/api/scouting/checkin'].includes(c.req.path)
   if (!exempt && !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
     const origin = c.req.header('Origin')
     if (origin !== new URL(c.req.url).origin) throw new ApiError(403, 'Cross-site request blocked.')

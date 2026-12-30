@@ -86,6 +86,13 @@ function toColumn(field: FieldSpec, value: unknown): string | number | null {
   }
 }
 
+/** The same, for the public site: without what only the portal should say. */
+export function rowToPublicItem(spec: ResourceSpec, row: DbRow): Item {
+  const item = rowToItem(spec, row)
+  for (const field of spec.fields) if (field.portalOnly) delete item[field.key]
+  return item
+}
+
 /** A D1 row as the API object: field keys, plus id/createdAt/updatedAt (and rsvpCount, applicationCount, holderCount or sentInBy when selected). */
 export function rowToItem(spec: ResourceSpec, row: DbRow): Item {
   const item: Item = { id: row.id }

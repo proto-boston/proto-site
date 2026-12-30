@@ -1,0 +1,140 @@
+import { as, day, dialog, expect, made, test } from './people.ts'
+
+// Scouting in a real browser on a real local D1: the people, handoffs and opportunities.
+// Who may do what is covered case by case in worker/routes/scouting/*.test.ts; here it's that the
+// screens work and agree. Each test starts from a fresh database and makes what it needs.
+
+test('a scout adds a builder, logs a conversation and moves them along', async ({ browser }) => {
+  const page = await as(browser, 'ana')
+  await page.goto('/admin')
+  await page.getByRole('link', { name: 'Scouting' }).click()
+  await expect(page.getByRole('heading', { name: 'Your work queue' })).toBeVisible()
+  await page.getByRole('button', { name: 'Add record' }).click()
+  const add = dialog(page, 'Add record')
+  await add.getByLabel('Name', { exact: true }).fill('Avery Chen')
+  await add.getByLabel('Project or focus').fill('Campus accessibility tool')
+  await add.getByLabel('Source').fill('Hackathon')
+  await add.getByLabel('Next step').fill('Send Build Night invitation')
+  await add.getByLabel('By', { exact: true }).fill(day(2))
+  await add.getByRole('button', { name: 'Add', exact: true }).click()
+
+  const record = dialog(page, 'Avery Chen')
+  await expect(record.getByText('Email', { exact: true })).toBeVisible()
+  await expect(record.getByText('Not known')).toBeVisible()
+  await record.getByRole('button', { name: 'Log conversation' }).click()
+  const log = dialog(page, 'Log a conversation')
+  await log.getByLabel('What happened?').fill('Talked about the prototype')
+  await log.getByRole('button', { name: 'Save' }).click()
+  await expect(record.getByText('Talked about the prototype')).toBeVisible()
+  await record.getByLabel('Stage for Avery Chen').selectOption('conversation')
+  await page.reload()
+  await expect(record.getByLabel('Stage for Avery Chen')).toHaveValue('conversation')
+
+  // Escape closes the drawer and leaves the list where it was.
+  await page.keyboard.press('Escape')
+  await expect(record).toBeHidden()
+  await expect(page.getByRole('row', { name: /Avery Chen/ })).toContainText('Conversation')
+})
+
+test('the Fit Meter scores from evidence and says what’s missing', async ({ browser }) => {
+  const page = await as(browser, 'ana')
+  const { item } = await made(page, 'POST', '/people', { name: 'Avery Chen', tracks: ['builder'] })
+  await made(page, 'POST', `/tracks/${item.builder!.id}/conversations`, { kind: 'meeting', happenedOn: day(-1), body: 'Talked about the prototype' })
+  await page.goto('/admin/scouting/directory')
+  await page.getByRole('link', { name: 'Avery Chen' }).click()
+  const record = dialog(page, 'Avery Chen')
+  await record.getByRole('button', { name: 'Review evidence' }).click()
+  const review = dialog(page, /^Evidence/)
+  for (const [criterion, rating] of [['Project evidence', '100'], ['Community fit', '75']] as const) {
+    await review.getByLabel(`Rating for ${criterion}`).selectOption(rating)
+    await review.getByLabel(`Evidence for ${criterion}`).selectOption({ index: 1 })
+  }
+  await review.getByRole('button', { name: 'Try it' }).click()
+  await expect(review.getByText('/100')).toContainText('88')
+  await review.getByRole('button', { name: 'Save review' }).click()
+  await expect(record.getByText(/65% evidence · could be 58 to 93 · missing: stated collaboration interest, event relevance/)).toBeVisible()
+})
+
+test('a handoff moves a prospect once the other scout accepts, and the first loses the private part', async ({ browser }) => {
+  const [ana, ben] = [await as(browser, 'ana'), await as(browser, 'ben')]
+  await ana.goto('/admin/scouting')
+  await ana.getByRole('button', { name: 'Add record' }).click()
+  const add = dialog(ana, 'Add record')
+  await add.getByLabel('Name', { exact: true }).fill('Leo Martins')
+  await add.getByLabel('Track', { exact: true }).selectOption('prospect')
+  await add.getByLabel('Source').fill('Quiet referral')
+  await add.getByRole('button', { name: 'Add', exact: true }).click()
+  const mine = dialog(ana, 'Leo Martins')
+  await expect(mine.getByText('Quiet referral')).toBeVisible()
+
+  await ben.goto('/admin/scouting/directory?list=prospects&scope=team')
+  await ben.getByRole('link', { name: 'Leo Martins' }).click()
+  await expect(dialog(ben, 'Leo Martins').getByText('Summary only')).toBeVisible()
+  await expect(ben.getByText('Quiet referral')).toHaveCount(0)
+
+  await mine.getByRole('button', { name: 'Offer to another scout' }).click()
+  const ask = dialog(ana, 'Request help')
+  await ask.getByLabel('To', { exact: true }).selectOption('ben@example.com')
+  await ask.getByRole('button', { name: 'Send request' }).click()
+  await expect(mine.getByText('Offered to Ben Osei')).toBeVisible()
+
+  await ben.goto('/admin/scouting')
+  await ben.getByRole('button', { name: /Notifications 1 unread/ }).click()
+  await dialog(ben, 'Notifications').getByRole('link', { name: 'Take on Leo Martins' }).click()
+  // Opened, so it's read.
+  await expect(ben.getByRole('button', { name: 'Notifications', exact: true, includeHidden: true })).toBeVisible()
+  await dialog(ben, 'Take on Leo Martins').getByRole('button', { name: 'Accept' }).click()
+  await expect(dialog(ben, 'Take on Leo Martins').getByText('Settled by Ben Osei')).toBeVisible()
+  await ana.reload()
+  await expect(mine.getByText('Summary only')).toBeVisible()
+  await expect(ana.getByText('Quiet referral')).toHaveCount(0)
+})
+
+test('a VC introduction goes through interest, someone else’s review, and proof', async ({ browser }) => {
+  const [ben, head] = [await as(browser, 'ben'), await as(browser, 'head')]
+  await made(ben, 'POST', '/people', { name: 'Leo Martins', tracks: ['prospect'] })
+  await ben.goto('/admin/scouting/directory?list=prospects')
+  await ben.getByRole('link', { name: 'Leo Martins' }).click()
+  await dialog(ben, 'Leo Martins').getByRole('button', { name: 'Track opportunity' }).click()
+  const form = dialog(ben, 'Track opportunity')
+  await form.getByLabel('Opportunity').fill('Investor introduction')
+  await form.getByLabel('Type').selectOption('vc_introduction')
+  await form.getByRole('button', { name: 'Add', exact: true }).click()
+  await dialog(ben, 'Leo Martins').getByRole('link', { name: 'Investor introduction' }).click()
+  const mine = dialog(ben, 'Investor introduction')
+  await expect(mine.getByRole('button', { name: 'Request review' })).toBeDisabled()
+  await mine.getByRole('button', { name: 'Record interest' }).click()
+  await dialog(ben, 'Their interest').getByLabel('What exactly did they say yes to?').fill('One call')
+  await dialog(ben, 'Their interest').getByRole('button', { name: 'Save' }).click()
+  await mine.getByRole('button', { name: 'Request review' }).click()
+  await expect(mine.getByText('Waiting on a review by someone else.')).toBeVisible()
+
+  await head.goto('/admin/scouting')
+  await head.getByRole('link', { name: 'Investor introduction' }).click()
+  await dialog(head, 'Investor introduction').getByRole('button', { name: 'Approve' }).click()
+  await ben.reload()
+  await mine.getByRole('button', { name: 'Introduction arranged' }).click()
+  await mine.getByRole('button', { name: 'It happened' }).click()
+  const connect = dialog(ben, 'Record the connection')
+  await connect.getByLabel('How did it go?').fill('They’re talking again next week')
+  await connect.getByRole('combobox').selectOption('meeting')
+  await connect.getByLabel('Describe it').fill('Zoom call, both confirmed')
+  await connect.getByRole('button', { name: 'Mark connected' }).click()
+  await expect(mine.getByText('Connected', { exact: true }).first()).toBeVisible()
+})
+
+test('the board sees totals; a teammate with no role sees nothing', async ({ browser }) => {
+  const board = await as(browser, 'board')
+  await made(await as(browser, 'ana'), 'POST', '/people', { name: 'Leo Martins', tracks: ['prospect'] })
+  await board.goto('/admin/scouting')
+  await expect(board.getByText('Prospect relationships')).toBeVisible()
+  await expect(board.getByText('Fewer than 5').first()).toBeVisible()
+  await expect(board.getByRole('button', { name: 'Add record' })).toHaveCount(0)
+  await expect(board.getByText('Leo Martins')).toHaveCount(0)
+  await board.goto('/admin/scouting/directory?list=prospects&scope=team')
+  await expect(board.getByText('This part isn’t yours')).toBeVisible()
+  const plain = await as(browser, 'plain')
+  await plain.goto('/admin')
+  await expect(plain.getByRole('link', { name: 'Events', exact: true })).toBeVisible()
+  await expect(plain.getByRole('link', { name: 'Scouting' })).toHaveCount(0)
+})

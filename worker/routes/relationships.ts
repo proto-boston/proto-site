@@ -13,6 +13,7 @@ import { requireGate } from '../lib/access'
 import { ApiError, idParam, parseInput, readBody } from '../lib/http'
 import { atKey, emailKey, matchesQuery } from '../lib/people'
 import { loadOrgDetail, loadOrgs, loadPeople, loadPersonDetail } from '../lib/peopleData'
+import { removeScouting } from '../lib/scouting/people'
 import type { AppEnv } from '../types'
 
 // People and Orgs: /api/admin/people*, /api/admin/orgs*. Shared work, except an org's wall, wallOrder and logo (Partnerships).
@@ -137,8 +138,11 @@ app.patch('/api/admin/people/:key', async (c) => {
 app.delete('/api/admin/people/:key', async (c) => {
   const ref = keyParam(c)
   if (ref.type === 'member') throw new ApiError(400, 'Delete a member from their page.')
-  const { meta } = await c.env.DB.prepare('DELETE FROM contacts WHERE id = ?').bind(ref.id).run()
-  if (!meta.changes) throw new ApiError(404, 'No such person.')
+  // For good, and their scouting goes too, so it's an admin's call.
+  requireGate(c, 'admin')
+  const found = await c.env.DB.prepare('SELECT 1 FROM contacts WHERE id = ?').bind(ref.id).first()
+  await c.env.DB.batch([...removeScouting(c.env.DB, ref.id), c.env.DB.prepare('DELETE FROM contacts WHERE id = ?').bind(ref.id)])
+  if (!found) throw new ApiError(404, 'No such person.')
   return c.body(null, 204)
 })
 
@@ -221,6 +225,8 @@ app.delete('/api/admin/orgs/:id', async (c) => {
   const db = c.env.DB
   const deals = await db.prepare('SELECT COUNT(*) AS n FROM deals WHERE org_id = ?').bind(id).first<{ n: number }>()
   if (deals && deals.n > 0) throw new ApiError(409, 'This org has deals. Delete or move them in Pipeline first.')
+  const scouted = await db.prepare('SELECT 1 FROM campus_relationships WHERE org_id = ? UNION SELECT 1 FROM campus_orgs WHERE org_id = ?').bind(id, id).first()
+  if (scouted) throw new ApiError(409, 'Scouting has a relationship with this org. Delete that there first.')
   const { meta } = await db.prepare('DELETE FROM orgs WHERE id = ?').bind(id).run()
   if (!meta.changes) throw new ApiError(404, 'No such org.')
   return c.body(null, 204)

@@ -10,6 +10,8 @@ import { displayValue, specFor, type ContentRow } from '../lib/content'
 import { useGated } from '../lib/access'
 import { useSlashFocus } from '../lib/keys'
 import type { contentListLoader } from '../loaders'
+import { useWinMarks } from '../scouting/lib'
+import { VerifiedMark } from '../scouting/WinChecks'
 import styles from './ContentList.module.css'
 
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -31,6 +33,7 @@ export function Component() {
   const { resource, items } = useLoaderData<typeof contentListLoader>()
   const spec = specFor(resource)
   const [params, setParams] = useSearchParams()
+  const marks = useWinMarks(resource === 'wins')
   const searchBox = useRef<HTMLInputElement>(null)
   useSlashFocus(searchBox)
   const locked = useGated()(CONTENT_GATES[resource])
@@ -168,6 +171,7 @@ export function Component() {
                         <Link className={row.published ? admin.rowTitle : `${admin.rowTitle} ${admin.isDraft}`} to={`/admin/${resource}/${row.id}`}>
                           {displayValue(undefined, row[spec.titleKey])}
                         </Link>
+                        <VerifiedMark mark={marks?.find((mark) => mark.id === row.id)} />
                       </td>
                       {summaryFields.map(({ key, field }) => (
                         <td

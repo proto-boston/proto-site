@@ -1,13 +1,19 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { PersonKind, PersonSummary } from '../../../shared/api'
 import ui from '../admin.module.css'
-import { personDetail, toPicked, type PickedPerson } from '../lib/activity'
+import { toPicked, type PickedPerson } from '../lib/activity'
 import { useApi, useDebounced } from '../pages/people/useApi'
 import type { ControlProps } from './Field'
 import { SearchIcon } from './icons'
 import styles from './PersonPicker.module.css'
 
 export type { PickedPerson } from '../lib/activity'
+
+/** Somewhere else to search than People: a path under /api, and how to read what it answers. */
+export interface PickerSource {
+  path: (query: string) => string
+  read: (data: unknown) => PickedPerson[]
+}
 
 interface PersonPickerProps extends Partial<ControlProps> {
   value: PickedPerson | null
@@ -18,6 +24,7 @@ interface PersonPickerProps extends Partial<ControlProps> {
   exclude?: readonly string[]
   placeholder?: string
   disabled?: boolean
+  source?: PickerSource
 }
 
 /**
@@ -26,7 +33,7 @@ interface PersonPickerProps extends Partial<ControlProps> {
  * to change them. People is searched on the server (GET /api/admin/people?q=), so a list of
  * thousands stays quick; if it can't be reached, the list says so instead of breaking the form.
  */
-export function PersonPicker({ value, onChange, kinds, exclude, placeholder = 'Search by name or email', disabled, ...control }: PersonPickerProps) {
+export function PersonPicker({ value, onChange, kinds, exclude, placeholder = 'Search by name or email', disabled, source, ...control }: PersonPickerProps) {
   const listId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -35,14 +42,12 @@ export function PersonPicker({ value, onChange, kinds, exclude, placeholder = 'S
   const debounced = useDebounced(query.trim(), 200)
   // One kind is filtered on the server; several (members and leads) are filtered here.
   const kindParam = kinds?.length === 1 ? `&kind=${kinds[0]}` : ''
-  const { data, error, loading } = useApi<{ items: PersonSummary[] }>(open ? `/admin/people?q=${encodeURIComponent(debounced)}${kindParam}` : null)
-  const results = (data?.items ?? [])
-    .filter((person) => !kinds || kinds.includes(person.kind))
-    .filter((person) => !exclude?.includes(person.key))
-    .slice(0, 8)
+  const { data, error, loading } = useApi<{ items: PersonSummary[] }>(!open ? null : source ? source.path(debounced) : `/admin/people?q=${encodeURIComponent(debounced)}${kindParam}`)
+  const people = source ? (data ? source.read(data) : []) : (data?.items ?? []).filter((person) => !kinds || kinds.includes(person.kind)).map(toPicked)
+  const results = people.filter((person) => !exclude?.includes(person.key)).slice(0, 8)
 
-  function pick(person: PersonSummary) {
-    onChange(toPicked(person))
+  function pick(person: PickedPerson) {
+    onChange(person)
     setQuery('')
     setOpen(false)
   }
@@ -149,7 +154,7 @@ export function PersonPicker({ value, onChange, kinds, exclude, placeholder = 'S
                 onMouseEnter={() => setActive(index)}
               >
                 <span className={styles.optionName}>{person.name}</span>
-                <span className={styles.optionDetail}>{personDetail(person)}</span>
+                <span className={styles.optionDetail}>{person.detail}</span>
               </li>
             ))
           )}

@@ -10,10 +10,12 @@ import {
   type Contact,
   type Fact,
 } from '../../shared/api'
+import { requireGate } from '../lib/access'
 import { ASK_SELECT, draftAsk, loadAsk, loadAskRow, toAsk, type AskRow, type Author } from '../lib/asks'
 import { bostonDay, bostonToday } from '../lib/dates'
 import { ApiError, idParam, readBody } from '../lib/http'
 import { createThread, inboxOn, sendInThread } from '../lib/inbox'
+import { removeScouting } from '../lib/scouting/people'
 import type { AppEnv } from '../types'
 
 // Asks (emails to people we need something from), the contacts they go to, and Proto's facts.
@@ -30,7 +32,8 @@ export const setup = (env: Env): AskSetup => ({ claude: Boolean(env.ANTHROPIC_AP
 interface ContactRow {
   id: number
   name: string
-  email: string
+  /** Null for someone added in Scouting before anyone knew their address. */
+  email: string | null
   organization: string
   notes: string
   created_by: string
@@ -42,7 +45,7 @@ interface ContactRow {
 const toContact = (row: ContactRow): Contact => ({
   id: row.id,
   name: row.name,
-  email: row.email,
+  email: row.email ?? '',
   organization: row.organization,
   notes: row.notes,
   createdBy: row.created_by,
@@ -92,8 +95,11 @@ app.patch('/api/admin/contacts/:id', async (c) => {
 })
 
 // Their asks stay (each keeps the name and email it was sent to).
+// Deleting someone for good is an admin's call, here and in People: it takes their history with them.
 app.delete('/api/admin/contacts/:id', async (c) => {
-  await c.env.DB.prepare('DELETE FROM contacts WHERE id = ?').bind(idParam(c)).run()
+  requireGate(c, 'admin')
+  const id = idParam(c)
+  await c.env.DB.batch([...removeScouting(c.env.DB, id), c.env.DB.prepare('DELETE FROM contacts WHERE id = ?').bind(id)])
   return c.body(null, 204)
 })
 
@@ -166,6 +172,7 @@ app.post('/api/admin/asks', async (c) => {
   if ('contactId' in input.to) {
     const row = await db.prepare('SELECT id, name, email, organization FROM contacts WHERE id = ?').bind(input.to.contactId).first<typeof contact>()
     if (!row) throw new ApiError(404, 'That contact no longer exists.', { to: 'Pick someone else' })
+    if (!row.email) throw new ApiError(422, `We don’t have an email for ${row.name} yet.`, { to: 'No email yet' })
     contact = row
   } else {
     // Someone new becomes a contact, unless their email already is one.

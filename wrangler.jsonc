@@ -45,9 +45,11 @@
     }
   ],
 
-  // Daily at 09:17 UTC (4–5 AM in Boston): import upcoming hackathons from MLH and Devpost into
-  // the portal's review queue, and draft follow-ups for asks nobody has answered.
-  "triggers": { "crons": ["17 9 * * *"] },
+  // One trigger for everything, since the free plan has five for the whole account (worker/index.ts).
+  // At 09:17 UTC (4–5 AM in Boston): import upcoming hackathons from MLH and Devpost into the
+  // portal's review queue, and draft follow-ups for asks nobody has answered.
+  // Every other hour: Scouting's reports and reminders, and only those (worker/lib/scouting/jobs.ts).
+  "triggers": { "crons": ["17 * * * *"] },
 
   // Branch previews (`wrangler preview`, run by Workers Builds on every non-main push). They get
   // their own database, so a preview never reads or writes production. Its tables come from the
@@ -56,7 +58,9 @@
   "previews": {
     "vars": {
       "EMAIL_FROM": "Proto Preview <hello@proto.boston>",
-      "EMAIL_REPLY_TO": ""
+      "EMAIL_REPLY_TO": "",
+      // On here too, to try a branch. Its database has to have the migrations first.
+      "SCOUTING_ENABLED": "on"
     },
     "d1_databases": [
       {
@@ -84,7 +88,10 @@
     // General Information). Ids, not secrets. Empty until the bot is set up: the portal then says
     // Discord isn't connected yet. See README, Setting up the Discord bot.
     "DISCORD_GUILD_ID": "1573118875837403267",
-    "DISCORD_APP_ID": "1581578638766252156"
+    "DISCORD_APP_ID": "1581578638766252156",
+    // Talent Scouting (docs/scouting.md): on. The emergency switch: "off" and a deploy takes away its
+    // routes, jobs and nav item, and keeps its data.
+    "SCOUTING_ENABLED": "on"
   }
 
   // Secrets: `wrangler secret put <NAME>` in production, .dev.vars locally (see .dev.vars.example).
@@ -101,4 +108,6 @@
   //                                            portal's Discord pages say it isn't connected
   //   DISCORD_PUBLIC_KEY                       the app's public key (General Information), to check that
   //                                            slash commands really come from Discord
+  //   CHECKIN_HOOK_SECRET                      Scouting's event check-in form sends answers with this; without
+  //                                            it the hook is off and answers are imported by hand
 }

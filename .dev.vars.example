@@ -26,3 +26,6 @@ DISCORD_BOT_TOKEN=
 DISCORD_PUBLIC_KEY=
 DISCORD_GUILD_ID=
 DISCORD_APP_ID=
+
+# Scouting's event check-in form sends its answers with this (docs/scouting.md). Empty: the hook is off.
+CHECKIN_HOOK_SECRET=

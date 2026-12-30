@@ -49,7 +49,7 @@ export function foldContacts(
   const memberByEmail = new Map(members.map((member) => [emailKey(member.email), member.id]))
   const fold = new Map<number, number>()
   for (const contact of contacts) {
-    const memberId = memberByEmail.get(emailKey(contact.email))
+    const memberId = contact.email ? memberByEmail.get(emailKey(contact.email)) : undefined
     if (memberId !== undefined) fold.set(contact.id, memberId)
   }
   return fold

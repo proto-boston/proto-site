@@ -3,6 +3,7 @@ import { gateWrites } from './lib/access'
 import { draftFollowUps } from './lib/asks'
 import { errorBody } from './lib/http'
 import { runImports } from './lib/importers'
+import { runScoutingJobs } from './lib/scouting/jobs'
 import { requireAdmin, sameOrigin } from './lib/session'
 import activity from './routes/activity'
 import admins from './routes/admins'
@@ -23,6 +24,7 @@ import pictures from './routes/pictures'
 import pipeline from './routes/pipeline'
 import publicForms from './routes/public'
 import relationships from './routes/relationships'
+import scouting from './routes/scouting'
 import team from './routes/team'
 import today from './routes/today'
 import uploads from './routes/uploads'
@@ -62,6 +64,7 @@ app.route('/', activity) //     /api/admin/interactions*, /follow-ups*, /intros*
 app.route('/', today) //        /api/admin/today, /api/admin/queue*
 app.route('/', discord) //      /api/admin/discord/* (the Proto bot: channels, messages, members, roles, sync)
 app.route('/', discordInteractions) // /api/discord/interactions (the bot's slash commands, signed by Discord)
+app.route('/', scouting) //     /api/admin/scouting/* (Talent Scouting), /api/scouting/checkin (its check-in form)
 app.route('/', team) //         /api/board, /api/admin/team, /api/admin/profile*, /api/admin/roles/:id/holders*
 app.route('/', pages) //        /privacy, /terms rendered for crawlers; /admin kept out of search
 // /api/mcp (the portal as an MCP server, bearer token) and /api/admin/mcp-tokens. Its tools call
@@ -76,9 +79,14 @@ app.onError((error, c) => {
 
 // The daily Cron Trigger (wrangler.jsonc) imports upcoming hackathons from MLH and Devpost, and
 // drafts a follow-up for each ask that's gone unanswered past its day (drafted, never sent).
+const DAILY_HOUR = 9
+
 export default {
   fetch: app.fetch,
-  scheduled(_controller, env, ctx) {
+  scheduled(controller, env, ctx) {
+    // The trigger fires every hour. This is the 09:17 UTC one's work; the other hours are Scouting's, so
+    // neither ever shares a run, or its CPU time, with the other.
+    if (new Date(controller.scheduledTime).getUTCHours() !== DAILY_HOUR) return runScoutingJobs(env, ctx)
     ctx.waitUntil(runImports(env))
     ctx.waitUntil(draftFollowUps(env))
   },

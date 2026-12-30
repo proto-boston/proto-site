@@ -1,9 +1,10 @@
 import { Hono, type Context } from 'hono'
 import { CONTENT_INPUTS, type ResourceSpec, type Rsvp } from '../../shared/api'
 import { NAME_FIELDS, slugOf, type NamedResource } from '../../shared/slug'
-import { adminSelect, inputToColumns, PUBLIC_ROWS, rowToItem, specFor, type DbRow, type Item } from '../lib/content'
+import { adminSelect, inputToColumns, PUBLIC_ROWS, rowToItem, rowToPublicItem, specFor, type DbRow, type Item } from '../lib/content'
 import { eventsFeed } from '../lib/eventsFeed'
 import { ApiError, idParam, readBody } from '../lib/http'
+import { saveWin } from '../lib/scouting/wins'
 import type { AppEnv } from '../types'
 import { guardRoleChange } from './team'
 
@@ -28,6 +29,10 @@ async function readContent(c: Context<AppEnv>, spec: ResourceSpec, id?: number):
   if (spec.resource === 'roles' && input.tier !== 'board') input.areas = []
   return input
 }
+
+/** An item back in the shape its form sends: no link or photo is '' there. */
+const blankNulls = (value: unknown): unknown =>
+  value === null ? '' : Array.isArray(value) ? value.map(blankNulls) : typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, blankNulls(entry)])) : value
 
 /**
  * Event, win and role pages live at their name (/events/spring-demo-night), so no two of one kind
@@ -65,7 +70,7 @@ app.get('/api/content/:resource', async (c) => {
     `SELECT * FROM ${spec.table} WHERE ${PUBLIC_ROWS} ORDER BY ${spec.orderBy}`,
   ).all<DbRow>()
   c.header('Cache-Control', 'no-store')
-  return c.json({ items: results.map((row) => rowToItem(spec, row)) })
+  return c.json({ items: results.map((row) => rowToPublicItem(spec, row)) })
 })
 
 // One published row, for detail pages like /wins/:id.
@@ -76,7 +81,7 @@ app.get('/api/content/:resource/:id', async (c) => {
     .first<DbRow>()
   if (!row) throw new ApiError(404, 'Not found.')
   c.header('Cache-Control', 'no-store')
-  return c.json({ item: rowToItem(spec, row) })
+  return c.json({ item: rowToPublicItem(spec, row) })
 })
 
 app.get('/api/admin/content/:resource', async (c) => {
@@ -88,6 +93,11 @@ app.get('/api/admin/content/:resource', async (c) => {
 app.post('/api/admin/content/:resource', async (c) => {
   const spec = specFor(c.req.param('resource'))
   const { columns, values } = inputToColumns(spec, await readContent(c, spec))
+  if (spec.resource === 'wins') {
+    const win = await saveWin(c.env, { now: null, id: null, columns, values, returning: adminSelect(spec), by: c.var.admin.email })
+    if (!win) throw new ApiError(500, 'Could not save that.')
+    return c.json({ item: rowToItem(spec, win) }, 201)
+  }
   const row = await c.env.DB.prepare(
     `INSERT INTO ${spec.table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})
      RETURNING ${adminSelect(spec)}`,
@@ -104,6 +114,16 @@ app.put('/api/admin/content/:resource/:id', async (c) => {
   const input = await readContent(c, spec, id)
   if (spec.resource === 'roles') await guardRoleChange(c, id, { tier: String(input.tier) })
   const { columns, values } = inputToColumns(spec, input)
+  if (spec.resource === 'wins') {
+    const now = await c.env.DB.prepare('SELECT * FROM wins WHERE id = ?').bind(id).first<DbRow>()
+    if (!now) throw new ApiError(404, 'Not found.')
+    // Read the way the editor's version was, so the same win saved again counts as unchanged.
+    const current = rowToItem(spec, now)
+    const parsed = CONTENT_INPUTS.wins.safeParse(blankNulls(current))
+    const win = await saveWin(c.env, { now: { row: now, values: inputToColumns(spec, parsed.success ? parsed.data : current).values }, id, columns, values, returning: adminSelect(spec), by: c.var.admin.email })
+    if (!win) throw new ApiError(404, 'Not found.')
+    return c.json({ item: rowToItem(spec, win) })
+  }
   const row = await c.env.DB.prepare(
     `UPDATE ${spec.table} SET ${columns.map((column) => `${column} = ?`).join(', ')}, updated_at = datetime('now')
      WHERE id = ? RETURNING ${adminSelect(spec)}`,
@@ -118,6 +138,10 @@ app.delete('/api/admin/content/:resource/:id', async (c) => {
   const spec = specFor(c.req.param('resource'))
   const id = idParam(c)
   if (spec.resource === 'roles') await guardRoleChange(c, id, null)
+  if (spec.resource === 'events') {
+    const kept = await c.env.DB.prepare('SELECT 1 FROM event_checkins WHERE event_id = ? UNION SELECT 1 FROM event_participation WHERE event_id = ? UNION SELECT 1 FROM event_attendance_totals WHERE event_id = ?').bind(id, id, id).first()
+    if (kept) throw new ApiError(409, 'Attendance is recorded for this event, so it can’t be deleted. Unpublish it instead.')
+  }
   const { meta } = await c.env.DB.prepare(`DELETE FROM ${spec.table} WHERE id = ?`).bind(id).run()
   if (!meta.changes) throw new ApiError(404, 'Not found.')
   return c.body(null, 204)

@@ -1,0 +1,66 @@
+import { as, day, dialog, expect, test } from './people.ts'
+
+// Scouting on top of what Proto already has: people it knows, files it didn't write, and its settings.
+
+test('a member already in People is added from their own page, and shows as here afterwards', async ({ browser }) => {
+  const page = await as(browser, 'ana')
+  await page.goto('/admin/people/m1')
+  await page.getByRole('link', { name: 'Add to Scouting' }).click()
+  const add = dialog(page, 'Add record')
+  await expect(add.getByText('Maya Brooks')).toBeVisible()
+  expect(page.url()).not.toContain('Maya')
+  await add.getByLabel('Project or focus').fill('Climate tools')
+  await add.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(dialog(page, 'Maya Brooks').getByText('Climate tools').first()).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Add record' }).click()
+  await dialog(page, 'Add record').getByRole('combobox', { name: /Already known/ }).fill('maya')
+  await expect(dialog(page, 'Add record').getByRole('option', { name: /Already in Scouting/ })).toBeVisible()
+})
+
+test('a file with unfamiliar headings imports once the columns are picked, and is remembered', async ({ browser }) => {
+  const page = await as(browser, 'community')
+  await page.goto('/admin/scouting/directory')
+  await page.getByLabel('Event', { exact: true }).selectOption({ label: await page.getByRole('option', { name: /Spring Build Night 1/ }).innerText() })
+  await page.getByRole('button', { name: 'Event check-in' }).click()
+  const sheet = dialog(page, 'Spring Build Night 1')
+  await sheet.getByRole('button', { name: 'Open check-in' }).click()
+  const [year, month, date] = day(-7).split('-').map(Number)
+  const file = { name: 'odd.csv', mimeType: 'text/csv', buffer: Buffer.from(`Arrived,Who,School mail\n${month}/${date}/${year} 18:04:12,Ola Berg,ola@example.com\n`) }
+  await sheet.getByRole('button', { name: 'Import' }).click()
+  const load = dialog(page, 'Import')
+  await load.getByLabel('The CSV file').setInputFiles(file)
+  await expect(load.getByRole('button', { name: 'Preview' })).toBeDisabled()
+  await load.getByLabel('Name', { exact: true }).selectOption('Who')
+  await load.getByLabel('Email', { exact: true }).selectOption('School mail')
+  await load.getByLabel('When', { exact: true }).selectOption('Arrived')
+  await load.getByRole('button', { name: 'Preview' }).click()
+  await expect(load.getByText('What this would do')).toBeVisible()
+  await load.getByRole('button', { name: 'Import' }).click()
+  await expect(load.getByText('Imported')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet.getByText('Ola Berg')).toBeVisible()
+  await sheet.getByRole('button', { name: 'Import' }).click()
+  await dialog(page, 'Import').getByLabel('The CSV file').setInputFiles(file)
+  await expect(dialog(page, 'Import').getByLabel('Email', { exact: true })).toHaveValue('School mail')
+})
+
+test('an admin checks who can get in, sets how long things are kept, and sends themselves a test', async ({ browser }) => {
+  const page = await as(browser, 'admin')
+  await page.goto('/admin/scouting?view=team')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const settings = dialog(page, 'Scouting settings')
+  await settings.getByRole('button', { name: 'Check' }).click()
+  await expect(settings.getByRole('listitem').filter({ hasText: 'Hana Cole' }).first()).toContainText('Every record')
+  await expect(settings.getByRole('listitem').filter({ hasText: 'Pat Moss' }).first()).toContainText('Nothing')
+  await settings.getByLabel('Conversations and notes, in months').fill('12')
+  await settings.getByRole('region', { name: 'How long things are kept' }).getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved')).toBeVisible()
+  await expect(settings.getByLabel('Conversations and notes, in months')).toHaveValue('12')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Reports', exact: true }).click()
+  await page.getByRole('button', { name: 'Send me a test' }).first().click()
+  // No email key here, so it's written and nothing leaves.
+  await expect(page.getByText(/not sent: this copy of the site has no email key/)).toBeVisible()
+})

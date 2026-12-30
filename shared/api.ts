@@ -165,6 +165,10 @@ export const roleInput = z.object({
   tier: z.enum(ROLE_TIERS).default('team'),
   /** For a board role, the parts of the portal its holders look after. Ignored for other tiers. */
   areas: z.array(z.enum(AREAS)).max(AREAS.length).default([]),
+  /** What holding it opens in Talent Scouting: nothing, a scout's work, or leading the team. */
+  scouting: z.enum(['', 'scout', 'head']).default(''),
+  /** Whether its holders approve scouting's content, or record it going out. */
+  contentAccess: z.enum(['', 'reviewer', 'publisher']).default(''),
   /** The part of Proto it belongs to, e.g. Events or Scouting, shown as a label. Optional. */
   team: optionalText(40),
   /** One or two lines for the list. */
@@ -257,6 +261,8 @@ export interface FieldSpec {
   /** What to call each option in the portal, when its stored value isn't readable on its own. */
   optionLabels?: Readonly<Record<string, string>>
   hint?: string
+  /** Left out of what the public site is sent. */
+  portalOnly?: true
 }
 
 export interface ResourceSpec {
@@ -427,6 +433,26 @@ export const RESOURCE_SPECS: Record<ContentResource, ResourceSpec> = {
         options: AREAS,
         optionLabels: AREA_LABELS,
         hint: 'The parts of the portal whoever holds this role can change.',
+      },
+      {
+        key: 'scouting',
+        column: 'scouting',
+        label: 'Talent Scouting',
+        type: 'select',
+        portalOnly: true,
+        options: ['', 'scout', 'head'],
+        optionLabels: { '': 'No access', scout: 'Scout', head: 'Head of Scouting' },
+        hint: 'Scouts see private notes only on people they look after. The Head sees every record.',
+      },
+      {
+        key: 'contentAccess',
+        column: 'content_access',
+        label: 'Scouting content',
+        type: 'select',
+        portalOnly: true,
+        options: ['', 'reviewer', 'publisher'],
+        optionLabels: { '': 'No access', reviewer: 'Reviews submissions', publisher: 'Publishes approved ones' },
+        hint: 'Nobody can approve what they submitted.',
       },
       {
         key: 'team',

@@ -5,6 +5,7 @@ import { api } from '../../lib/api'
 import type { ContentRow } from '../lib/content'
 import { COMMAND_KEYS } from '../lib/keys'
 import { NAV_ITEMS, type Icon } from '../nav'
+import { useScoutingOpen } from '../scouting/lib'
 import { ArrowOutIcon, ImportIcon, PlusIcon, ReturnIcon, SearchIcon, SignOutIcon } from './icons'
 import { Kbd } from './Kbd'
 import styles from './CommandMenu.module.css'
@@ -54,6 +55,7 @@ const MAX_RECORDS = 8
  */
 export function CommandMenu({ open, onClose, onSignOut }: CommandMenuProps) {
   const navigate = useNavigate()
+  const scouting = useScoutingOpen()
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -102,7 +104,7 @@ export function CommandMenu({ open, onClose, onSignOut }: CommandMenuProps) {
 
   const commands = useMemo<Command[]>(() => {
     const go = (to: string) => () => navigate(to)
-    const pages: Command[] = NAV_ITEMS.flatMap((item) => [
+    const pages: Command[] = NAV_ITEMS.filter((item) => !item.scouting || scouting).flatMap((item) => [
       { id: item.to, group: 'Go to' as const, label: item.label, icon: item.icon, run: go(item.to) },
       ...[...(item.tabs ?? []).slice(1), ...(item.pages ?? [])].map((tab) => ({
         id: tab.to,
@@ -162,7 +164,7 @@ export function CommandMenu({ open, onClose, onSignOut }: CommandMenuProps) {
       { id: 'sign-out', group: 'Account', label: 'Sign out', keywords: 'log out logout', icon: SignOutIcon, run: onSignOut },
     ]
     return [...pages, ...create, ...found, ...account]
-  }, [navigate, onSignOut, records])
+  }, [navigate, onSignOut, records, scouting])
 
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)

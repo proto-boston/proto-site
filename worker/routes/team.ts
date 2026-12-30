@@ -11,7 +11,7 @@ import {
   type RoleHolder,
   type TeamMember,
 } from '../../shared/api'
-import { PUBLIC_ROWS, rowToItem } from '../lib/content'
+import { PUBLIC_ROWS, rowToPublicItem } from '../lib/content'
 import { ApiError, idParam, readBody } from '../lib/http'
 import { sendInvite } from '../lib/invite'
 import { assertPresidentStays, boardData, heldRolesByEmail, holderById, holdersOf, profileOf, saveProfile, teamList } from '../lib/roles'
@@ -35,7 +35,7 @@ import type { AppEnv } from '../types'
 
 const app = new Hono<AppEnv>()
 
-const toRole = (row: Record<string, unknown>) => rowToItem(RESOURCE_SPECS.roles, row) as unknown as Role
+const toRole = (row: Record<string, unknown>) => rowToPublicItem(RESOURCE_SPECS.roles, row) as unknown as Role
 
 // ---- Public ------------------------------------------------------------------------------------
 

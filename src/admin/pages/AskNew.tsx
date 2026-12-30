@@ -84,7 +84,7 @@ export function Component() {
                   <option value="" disabled>
                     Choose someone
                   </option>
-                  {list.map((contact) => (
+                  {list.filter((contact) => contact.email).map((contact) => (
                     <option key={contact.id} value={contact.id}>
                       {contact.name}
                       {contact.organization ? `, ${contact.organization}` : ''} ({contact.email})

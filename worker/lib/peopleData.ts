@@ -82,7 +82,9 @@ interface NextRow {
 }
 
 const MEMBER_COLUMNS = 'id, name, email, school, field, year, track, building, skill, notes, unsubscribed, owner_email, created_at'
-const CONTACT_SELECT = `SELECT c.id, c.name, c.email, c.kind, c.org_id, o.name AS org_name, c.title, c.notes, c.link,
+// Someone found before we knew how to reach them has no email. It reads as '' here, and every match on
+// an email below has to leave '' out.
+const CONTACT_SELECT = `SELECT c.id, c.name, COALESCE(c.email, '') AS email, c.kind, c.org_id, o.name AS org_name, c.title, c.notes, c.link,
   c.owner_email, c.created_by, c.created_at FROM contacts c LEFT JOIN orgs o ON o.id = c.org_id`
 
 /** What a touch's raw label (an interaction's kind, or a source) reads as. */
@@ -194,7 +196,7 @@ export async function loadPeople(db: D1Database): Promise<PeopleIndex> {
   }
   for (const contact of contacts) {
     if (fold.has(contact.id)) continue
-    const keys = [`c:${contact.id}`, `e:${emailKey(contact.email)}`]
+    const keys = [`c:${contact.id}`, ...(contact.email ? [`e:${emailKey(contact.email)}`] : [])]
     summaries.push({
       key: personKey({ type: 'contact', id: contact.id }),
       type: 'contact',
@@ -418,9 +420,9 @@ export async function loadPersonDetail(db: D1Database, ref: PersonRef, index?: P
         `SELECT t.id, t.subject, t.status, t.last_message_at, (SELECT COUNT(*) FROM mail_messages m WHERE m.thread_id = t.id) AS count
          FROM mail_threads t
          WHERE t.ask_id IS NULL AND (t.contact_id IN ${ids}
-           OR t.id IN (SELECT thread_id FROM mail_messages WHERE from_email = ? OR to_addrs LIKE ?))`,
+           OR (? <> '' AND t.id IN (SELECT thread_id FROM mail_messages WHERE from_email = ? OR to_addrs LIKE ?)))`,
       )
-      .bind(...contactIds, email, `%${email.replace(/[%_]/g, '')}%`),
+      .bind(...contactIds, email, email, `%${email.replace(/[%_]/g, '')}%`),
     db
       .prepare(
         `SELECT i.id, i.kind, i.happened_on, i.summary, i.deal_id, i.created_by, o.name AS org_name, d.title AS deal_title

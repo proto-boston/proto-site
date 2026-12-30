@@ -28,6 +28,8 @@ import {
   type FormValues,
 } from '../lib/content'
 import { formatRelative, formatTimestamp } from '../lib/format'
+import { useWinMarks } from '../scouting/lib'
+import { WinChecks } from '../scouting/WinChecks'
 import { messageFor, useAuthGuard } from '../lib/session'
 import type { contentEditorLoader } from '../loaders'
 import styles from './ContentEditor.module.css'
@@ -69,6 +71,15 @@ function Editor({ resource, item, rsvps }: Loaded) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [saves, setSaves] = useState(0)
+  // With Scouting on, a win starts as a draft and goes through its checks first.
+  const gated = useWinMarks(resource === 'wins') !== null
+  const [drafted, setDrafted] = useState(false)
+  if (gated && !row && !drafted) {
+    setDrafted(true)
+    setBaseline((current) => ({ ...current, published: false }))
+    setValues((current) => ({ ...current, published: false }))
+  }
 
   const dirty = JSON.stringify(values) !== JSON.stringify(baseline)
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !leaving.current && currentLocation.pathname !== nextLocation.pathname)
@@ -107,6 +118,7 @@ function Editor({ resource, item, rsvps }: Loaded) {
         setBaseline(next)
         setValues(next)
         setIssues({})
+        setSaves((count) => count + 1)
         toast(`${spec.singular} saved`)
       } else {
         const { item: created } = await api<{ item: ContentRow }>(`/admin/content/${resource}`, { method: 'POST', body })
@@ -308,6 +320,23 @@ function Editor({ resource, item, rsvps }: Loaded) {
           )}
         </aside>
       </form>
+
+      {resource === 'wins' && row && gated && (
+        <div className={styles.below}>
+          <WinChecks
+            key={saves}
+            id={row.id}
+            changed={dirty}
+            onSite={(published) => {
+              // Someone's no took it off the site: the switch has to say so.
+              if (published || !row.published || row.placeholder) return
+              setRow({ ...row, published: false })
+              setBaseline((current) => ({ ...current, published: false }))
+              setValues((current) => ({ ...current, published: false }))
+            }}
+          />
+        </div>
+      )}
 
       {resource === 'events' && row && (
         <div className={styles.below}>

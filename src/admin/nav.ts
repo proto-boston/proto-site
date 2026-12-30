@@ -16,6 +16,7 @@ import {
   PersonIcon,
   PipelineIcon,
   RocketIcon,
+  SearchIcon,
   SeatIcon,
   SheetIcon,
   TrophyIcon,
@@ -43,6 +44,8 @@ export interface NavItem {
    * page and the command menu, each with a way back to the section.
    */
   pages?: readonly NavTab[]
+  /** Only listed for people with a part in Scouting (scouting/lib.ts useScoutingOpen). */
+  scouting?: true
   /** Something new in this section, for the command menu ("New event"). */
   create?: { to: string; label: string }
 }
@@ -142,6 +145,18 @@ export const NAV: readonly NavGroup[] = [
           { to: '/admin/email/automatic', label: 'Automatic', command: 'Automatic emails' },
         ],
         create: { to: '/admin/email/asks/new', label: 'New ask' },
+      },
+      {
+        to: '/admin/scouting',
+        label: 'Scouting',
+        icon: SearchIcon,
+        scouting: true,
+        tabs: [
+          { to: '/admin/scouting', label: 'Dashboard' },
+          { to: '/admin/scouting/directory', label: 'Directory', command: 'Scouting directory' },
+          { to: '/admin/scouting/content', label: 'Content & Wins', command: 'Scouting content' },
+          { to: '/admin/scouting/scouts', label: 'Scouts', command: 'Scouts and requests' },
+        ],
       },
     ],
   },

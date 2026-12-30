@@ -25,6 +25,7 @@ import { useToast } from './lib/toast'
 import { isUnauthorized, messageFor, SessionContext } from './lib/session'
 import type { layoutLoader } from './loaders'
 import { NAV, type NavItem } from './nav'
+import { useScoutingOpen } from './scouting/lib'
 import { SignIn } from './SignIn'
 
 export function Component() {
@@ -196,6 +197,7 @@ function Nav({ pathname, badges, onNavigate }: { pathname: string; badges: Recor
   const [glider, setGlider] = useState<{ top: number; height: number } | null>(null)
   // The first placement is a jump, not a slide in from the top.
   const [settled, setSettled] = useState(false)
+  const scouting = useScoutingOpen()
 
   useLayoutEffect(() => {
     const element = nav.current
@@ -209,7 +211,7 @@ function Nav({ pathname, badges, onNavigate }: { pathname: string; badges: Recor
     const observer = new ResizeObserver(place)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [pathname])
+  }, [pathname, scouting])
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setSettled(true))
@@ -233,7 +235,7 @@ function Nav({ pathname, badges, onNavigate }: { pathname: string; badges: Recor
             </p>
           )}
           <ul className={styles.navList} aria-labelledby={group.label ? `nav-${group.label.toLowerCase()}` : undefined}>
-            {group.items.map((item) => (
+            {group.items.filter((item) => !item.scouting || scouting).map((item) => (
               <NavEntry key={item.to} item={item} badge={badges[item.to] ?? 0} onNavigate={onNavigate} />
             ))}
           </ul>

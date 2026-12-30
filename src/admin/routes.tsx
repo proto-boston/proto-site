@@ -89,6 +89,11 @@ export const adminRoutes: RouteObject[] = [
           { path: 'board/interest', loader: () => redirect('/admin/roles/interest') },
           { path: 'board/:id', loader: () => redirect('/admin/roles') },
           { path: 'roles/applications', lazy: () => import('./pages/Applications') },
+          // Talent Scouting. Before ':resource', which would take "scouting" for a content type.
+          { path: 'scouting', lazy: () => import('./scouting/Dashboard') },
+          { path: 'scouting/directory', lazy: () => import('./scouting/Directory') },
+          { path: 'scouting/content', lazy: () => import('./scouting/Content') },
+          { path: 'scouting/scouts', lazy: () => import('./scouting/Scouts') },
           // events | hackathons | wins | board | roles; anything else is a 404 from the loader.
           {
             path: ':resource',

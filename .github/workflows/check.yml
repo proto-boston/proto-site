@@ -1,4 +1,4 @@
-# Lint and build every pull request, so broken code is caught before it reaches main.
+# Lint, test and build every pull request, so broken code is caught before it reaches main.
 # No deploy and no Cloudflare credentials.
 name: Check
 
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   check:
-    name: Lint and build
+    name: Lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,5 +31,41 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Test
+        run: npm test
+
+      - name: Fits Cloudflare's free plan
+        run: npm run limits:scouting
+
       - name: Build
         run: npm run build
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: npm run test:e2e
+
+      # What the page looked like and did, for a test that failed. Made-up data only.
+      - name: Keep what failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: test-results
+          retention-days: 14
