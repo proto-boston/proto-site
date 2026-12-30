@@ -70,7 +70,6 @@ export function Component() {
             const words = [
               ['Pronouns', student.pronouns],
               ['About', student.bio],
-              ['Icebreaker', student.answer],
               ['Skills', student.skills.join(', ')],
               ['Hopes', student.hopes],
               ['Looking for', student.wants],

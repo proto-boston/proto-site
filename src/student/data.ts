@@ -60,7 +60,6 @@ export const tidied = (me: Student): Student => ({
   name: me.name.trim(),
   pronouns: me.pronouns.trim(),
   bio: paragraphs(me.bio),
-  answer: paragraphs(me.answer),
   hopes: paragraphs(me.hopes),
   skills: [...new Set(me.skills.map((skill) => skill.trim()).filter(Boolean))],
 })

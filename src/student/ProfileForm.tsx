@@ -2,11 +2,11 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useRevalidator } from 'react-router'
 import { YEARS } from '../../shared/constants'
 import type { Project, Student, StudentProfileInput } from '../../shared/home'
-import { DOMAINS, LIMITS, MAX_BRINGS, MAX_SKILLS, PROMPTS, yearName, type Prompt } from '../../shared/match'
+import { DOMAINS, LIMITS, MAX_BRINGS, MAX_SKILLS, yearName } from '../../shared/match'
 import { Field, FieldIssue, Form } from '../components/Form'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
-import { PROFILE, PROMPT_COPY } from '../content/studentHome'
+import { PROFILE } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { asShown, isOut, tidied } from './data'
 import { GalleryField, ProjectDialog, Sheet } from './Gallery'
@@ -41,7 +41,7 @@ const REACH = [
   { name: 'linkedin', Icon: LinkedInIcon },
 ] as const
 
-const TYPED = ['name', 'pronouns', 'bio', 'answer', 'hopes', 'discord', 'instagram', 'x', 'linkedin', 'github'] as const
+const TYPED = ['name', 'pronouns', 'bio', 'hopes', 'discord', 'instagram', 'x', 'linkedin', 'github'] as const
 
 /** A row of three skills says what's wrong at its first line. */
 const atField = (error: unknown) => {
@@ -58,7 +58,6 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
   const [brings, setBrings] = useState(me.brings)
   const [major, setMajor] = useState(me.major)
   const [year, setYear] = useState(me.year as (typeof YEARS)[number] | '')
-  const [icebreaker, setIcebreaker] = useState<Prompt | ''>(me.icebreaker)
   // What's been typed since the page opened, by field; the form itself keeps the fields.
   const [typed, setTyped] = useState<Record<string, string>>({})
   const [project, setProject] = useState<Project | null | undefined>(undefined)
@@ -72,7 +71,7 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
   const live = isOut(me)
   const now = (field: (typeof TYPED)[number]) => typed[field] ?? me[field]
   const words = Object.fromEntries(TYPED.map((field) => [field, now(field)])) as Record<(typeof TYPED)[number], string>
-  const draft: Student = { ...me, ...words, skills: LINES.map((index) => typed[`skill-${index}`] ?? me.skills[index] ?? ''), major, year, icebreaker, brings }
+  const draft: Student = { ...me, ...words, skills: LINES.map((index) => typed[`skill-${index}`] ?? me.skills[index] ?? ''), major, year, brings }
   const saved: Student = { ...me, skills: LINES.map((index) => me.skills[index] ?? '') }
   const changed = JSON.stringify(draft) !== JSON.stringify(saved)
 
@@ -84,7 +83,6 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
       ...Object.fromEntries(TYPED.map((field) => [field, values[field] ?? ''])),
       year,
       major,
-      icebreaker,
       brings,
       skills: LINES.map((index) => values[`skill-${index}`]),
       publish: by === 'publish',
@@ -158,11 +156,6 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
                 </div>
               </div>
               <LongAnswer label={PROFILE.bio} name="bio" max={LIMITS.bio} value={me.bio} />
-              <Field label={PROFILE.icebreaker} wide>
-                <Select className={styles.box} listClassName={styles.menu} name="icebreaker" options={PROMPTS.map((value) => ({ value, label: PROMPT_COPY[value] }))} placeholder={PROFILE.icebreakerPlaceholder} value={icebreaker} onChange={setIcebreaker} />
-              </Field>
-              {/* Nothing to answer until there's a line to finish. */}
-              {icebreaker && <LongAnswer label={PROFILE.answer} name="answer" max={LIMITS.answer} value={now('answer')} />}
             </Part>
             <Part title={PROFILE.strengths}>
               <FieldIssue name="skill-0">

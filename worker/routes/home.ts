@@ -207,7 +207,7 @@ app.put('/api/home/profile', async (c) => {
   const issues = { ...(whole && !me.photo && { photo: 'Upload a headshot' }), ...(error && issuesOf(error)) }
   if (!data || Object.keys(issues).length) throw new ApiError(400, whole ? 'Something’s missing above.' : 'Something above needs fixing.', issues)
   await c.env.DB.prepare(
-    `UPDATE students SET name = ?, year = ?, major = ?, pronouns = ?, bio = ?, icebreaker = ?, answer = ?, skills = ?, brings = ?, hopes = ?, discord = ?, instagram = ?, x = ?, linkedin = ?, github = ?,
+    `UPDATE students SET name = ?, year = ?, major = ?, pronouns = ?, bio = ?, skills = ?, brings = ?, hopes = ?, discord = ?, instagram = ?, x = ?, linkedin = ?, github = ?,
        saved_at = COALESCE(saved_at, ${NOW}), published_at = ${publish && me.stage !== 'down' ? `COALESCE(published_at, ${NOW})` : 'published_at'}, updated_at = ${NOW} WHERE id = ?`,
   )
     .bind(
@@ -216,9 +216,6 @@ app.put('/api/home/profile', async (c) => {
       data.major,
       data.pronouns,
       data.bio,
-      // A line nobody finished isn't kept.
-      data.answer ? data.icebreaker : '',
-      data.icebreaker ? data.answer : '',
       JSON.stringify(data.skills),
       JSON.stringify(data.brings),
       data.hopes,

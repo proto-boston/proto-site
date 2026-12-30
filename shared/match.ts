@@ -14,8 +14,6 @@ export const DOMAINS = ['AI', 'Data Science', 'Game Dev', 'Hardware', 'Design/UI
 const SUBJECTS: readonly string[] = ['Education', 'Health', 'Climate', 'Finance', 'AR/VR', 'Security'] satisfies (typeof DOMAINS)[number][]
 
 /** Lines to finish, one of which someone can pick to go under their bio. The words are in the pages' copy. */
-export const PROMPTS = ['night', 'proud', 'team', 'whiteboard'] as const
-export type Prompt = (typeof PROMPTS)[number]
 
 /** Skills in their own words, and picks from DOMAINS. */
 export const MAX_SKILLS = 3
@@ -140,7 +138,7 @@ export function filterToDrop(people: readonly Listed[], filters: Filters): { key
 }
 
 /** The most characters each answer takes. The forms count towards them and the server holds to them. */
-export const LIMITS = { bio: 200, answer: 240, hopes: 200, skill: 50, wants: 200, title: 60, note: 240, report: 500 } as const
+export const LIMITS = { bio: 200, hopes: 200, skill: 50, wants: 200, title: 60, note: 240, report: 500 } as const
 
 /** A long answer as it's kept and shown: its line breaks stay, with at most one blank line in a row. */
 export const paragraphs = (text: string) =>

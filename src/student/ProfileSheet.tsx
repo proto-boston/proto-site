@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Person } from '../../shared/home'
 import { yearName, type Pace } from '../../shared/match'
 import ui from '../components/ui.module.css'
-import { PERSON, PROMPT_COPY } from '../content/studentHome'
+import { PERSON } from '../content/studentHome'
 import { GalleryStrip } from './Gallery'
 import { DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, XIcon } from './icons'
 import { Avatar, PaceMark, Tile } from './parts'
@@ -33,36 +33,32 @@ export const WhoLines = ({ pronouns, year, major }: { pronouns?: string; year: s
   </div>
 )
 
-/** Major, year, how they go at a weekend and whether they've room: a label and its answer on each line. */
-export function WhoFacts({ year, major, pace, room }: { year: string; major: string; pace?: Pace; room?: number }) {
-  const facts: [string, ReactNode][] = [
-    [PERSON.major, major],
-    [PERSON.year, yearName(year)],
-    [PERSON.pace, pace && <PaceMark key="pace" pace={pace} label />],
-    [PERSON.team, room !== undefined && PERSON.after(room)],
-  ]
-  return (
-    <dl className={styles.whoFacts}>
-      {facts.map(
-        ([label, value]) =>
-          value && (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ),
-      )}
-    </dl>
-  )
-}
+/** Who they are, under their name: a line each, and always in this order. */
+export const Lines = ({ pronouns, major, year }: { pronouns: string; major: string; year: string }) => (
+  <div className={styles.lines}>
+    {pronouns && <p>{pronouns}</p>}
+    {major && <p>{major}</p>}
+    {year && <p>{yearName(year)}</p>}
+  </div>
+)
 
-/** The line they picked, as a heading like any other, and how they finished it. */
-export const Quote = ({ person: { icebreaker, answer } }: { person: Pick<Person, 'icebreaker' | 'answer'> }) =>
-  icebreaker && answer ? (
-    <Part title={PROMPT_COPY[icebreaker]}>
-      <p className={styles.written}>{answer}</p>
-    </Part>
-  ) : null
+/** What wouldn't make sense without its label: how they go at a weekend, and whether they've room. */
+export const Facts = ({ pace, room }: { pace: Pace; room?: number }) => (
+  <dl className={styles.whoFacts}>
+    <div>
+      <dt>{PERSON.pace}</dt>
+      <dd>
+        <PaceMark pace={pace} label />
+      </dd>
+    </div>
+    {room !== undefined && (
+      <div>
+        <dt>{PERSON.team}</dt>
+        <dd>{PERSON.after(room)}</dd>
+      </div>
+    )}
+  </dl>
+)
 
 export const SkillList = ({ items }: { items: readonly string[] }) => (
   <ol className={styles.skills}>
@@ -72,41 +68,56 @@ export const SkillList = ({ items }: { items: readonly string[] }) => (
   </ol>
 )
 
-/** How to reach someone: a line for each place, its mark and their name there. Discord has no page to open. */
-function Reach({ person: { linkedin, instagram, x, github, discord } }: { person: Person }) {
+/** How to reach someone: an icon for each place. Discord has no page to open, so its icon copies their name there. */
+function Reach({ person: { linkedin, instagram, x, github, discord }, email }: { person: Person; email?: string }) {
+  const [copied, setCopied] = useState('')
   const pages = [
-    { site: 'LinkedIn', href: linkedin, name: 'LinkedIn', icon: <LinkedInIcon /> },
-    { site: 'GitHub', href: github, name: github.replace(/\/$/, '').split('/').at(-1), icon: <GitHubIcon /> },
-    { site: 'Instagram', href: instagram && `https://www.instagram.com/${instagram}/`, name: instagram, icon: <InstagramIcon /> },
-    { site: 'X', href: x && `https://x.com/${x}`, name: x, icon: <XIcon /> },
+    { site: 'LinkedIn', href: linkedin, icon: <LinkedInIcon /> },
+    { site: 'GitHub', href: github, icon: <GitHubIcon /> },
+    { site: 'Instagram', href: instagram && `https://www.instagram.com/${instagram}/`, icon: <InstagramIcon /> },
+    { site: 'X', href: x && `https://x.com/${x}`, icon: <XIcon /> },
   ].filter(({ href }) => href)
-  if (!pages.length && !discord) return null
+  if (!pages.length && !discord && !email) return null
   return (
-    <ul className={styles.places} role="list">
-      {discord && (
-        <li>
-          <DiscordIcon />
-          <span className={ui.srOnly}>{PERSON.discord}: </span>
-          {discord}
-        </li>
-      )}
-      {pages.map(({ site, href, name, icon }) => (
-        <li key={site}>
-          <a href={href} target="_blank" rel="noopener noreferrer" title={site}>
+    <div className={styles.contacts}>
+      <div className={styles.icons}>
+        {pages.map(({ site, href, icon }) => (
+          <a key={site} className={styles.iconLink} href={href} target="_blank" rel="noopener noreferrer" title={site} aria-label={`${site} (opens in a new tab)`}>
             {icon}
-            {name !== site && <span className={ui.srOnly}>{site}: </span>}
-            {name}
-            <span className={ui.srOnly}> (opens in a new tab)</span>
           </a>
-        </li>
-      ))}
-    </ul>
+        ))}
+        {discord && (
+          <button
+            type="button"
+            className={styles.iconLink}
+            title={PERSON.copy(discord)}
+            aria-label={PERSON.copy(discord)}
+            onClick={() =>
+              navigator.clipboard.writeText(discord).then(
+                () => setCopied(PERSON.copied(discord)),
+                () => setCopied(PERSON.copyFailed(discord)),
+              )
+            }
+          >
+            <DiscordIcon />
+          </button>
+        )}
+      </div>
+      <p role="status" className={ui.small}>
+        {copied}
+      </p>
+      {email && (
+        <a className={ui.textLink} href={`mailto:${email}`}>
+          {email}
+        </a>
+      )}
+    </div>
   )
 }
 
 /**
- * Someone's card in full. Who they are is down the left: their picture, their name, the facts, what
- * you can do and how to reach them. What they say is beside it, most useful first to someone
+ * Someone's card in full. Who they are is down the left: their picture, their name, what you can do,
+ * how they go at a weekend and how to reach them. What they say is beside it, most useful first to someone
  * deciding whether to ask: about them, why you'd fit, what they can do, what they want.
  */
 export function ProfileSheet({
@@ -136,16 +147,11 @@ export function ProfileSheet({
           <h2 id={titleId} className={ui.sectionTitle}>
             {person.name}
           </h2>
-          {person.pronouns && <p>{person.pronouns}</p>}
+          <Lines pronouns={person.pronouns} major={person.major} year={person.year} />
         </div>
-        <WhoFacts year={person.year} major={person.major} {...(planned && { pace: person.pace, room: person.room })} />
         {actions && <div className={styles.actions}>{actions}</div>}
-        <Reach person={person} />
-        {email && (
-          <a className={ui.textLink} href={`mailto:${email}`}>
-            {email}
-          </a>
-        )}
+        {planned && <Facts pace={person.pace} room={person.room} />}
+        <Reach person={person} email={email} />
         {person.teammates.length > 0 && (
           <Part title={PERSON.teammates}>
             <ul className={styles.mates}>
@@ -199,7 +205,6 @@ export function ProfileSheet({
             </Part>
           )}
         </div>
-        <Quote person={person} />
         {person.projects.length > 0 && (
           <Part title={PERSON.gallery}>
             <GalleryStrip projects={person.projects} name={person.name} />

@@ -2,7 +2,7 @@
 // and to others (lib/teams.ts). No email, so it can't slip out with the rest.
 
 import type { Profile, Project } from '../../shared/home.ts'
-import type { Pace, Prompt } from '../../shared/match.ts'
+import type { Pace } from '../../shared/match.ts'
 import { PHOTO_SQL, PROJECTS_SQL } from './studentPhotos.ts'
 
 /** A JSON list column. A hand-edited row with bad JSON reads as empty. */
@@ -16,7 +16,7 @@ export function listOf(value: unknown): string[] {
 }
 
 /** For a query on `students s`: everything profileOf reads. */
-export const PROFILE_SQL = `s.name, ${PHOTO_SQL}, s.year, s.major, s.pronouns, s.bio, s.icebreaker, s.answer, s.skills, s.brings, s.hopes,
+export const PROFILE_SQL = `s.name, ${PHOTO_SQL}, s.year, s.major, s.pronouns, s.bio, s.skills, s.brings, s.hopes,
   ${PROJECTS_SQL}, s.discord, s.instagram, s.x, s.linkedin, s.github, s.pace, s.wants`
 
 export interface ProfileRow {
@@ -26,8 +26,6 @@ export interface ProfileRow {
   major: string
   pronouns: string
   bio: string
-  icebreaker: Prompt | ''
-  answer: string
   skills: string
   brings: string
   hopes: string
@@ -49,8 +47,6 @@ export const profileOf = (row: ProfileRow, own = false): Profile => ({
   major: row.major,
   pronouns: row.pronouns,
   bio: row.bio,
-  icebreaker: row.icebreaker,
-  answer: row.answer,
   skills: listOf(row.skills),
   brings: listOf(row.brings),
   hopes: row.hopes,

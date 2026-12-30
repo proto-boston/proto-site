@@ -56,7 +56,6 @@ server enforces every row of this table. The pages only explain it.
 | | Pronouns | Optional |
 | | Year, Major | Required (default: they were required before) |
 | | Introduce yourself | Required, 200 characters |
-| | Break the Ice | Optional: pick a line and finish it |
 | Skills & Interests | Top 3 strongest skills | At least one, 50 characters each, in order |
 | | Interests | 1 to 5, from the existing list of 14 |
 | | What are you hoping to get out of Proto? | Optional, 200 characters |
@@ -74,12 +73,14 @@ server enforces every row of this table. The pages only explain it.
 
 The card opens over the directory, with a close button. It has two columns, and one on a phone.
 
-- **Left, who they are:** headshot, name, pronouns, then major, year, pace and team as labels with
-  their answers. Under those: *Send Invite*, contacts by name, teammates.
+- **Left, who they are:** headshot, name, then pronouns, major and year on a line each. Under those:
+  *Send Invite*, pace and team, an icon for each contact, teammates. Usernames are not shown. The
+  Discord icon copies the username, because Discord has no page to open.
 - **Right, what they say, most useful first:** introduction, why they fit you, numbered skills beside
-  interests, who they are looking for beside what they hope to get out of Proto, the finished
-  icebreaker, the gallery.
+  interests, who they are looking for beside what they hope to get out of Proto, the gallery. A line
+  separates each row.
 - **Text:** four sizes (name, heading, reading, label) and two colours. Every part has the same heading.
+  The layout is checked with every field at its limit.
 - **The gallery** is small posts in a carousel. Clicking one opens it: the whole picture, the
   student's name and the title as a caption, and a link that shows which site it goes to. Arrows, dots
   or a swipe go to the next.

@@ -37,7 +37,6 @@ interface Row {
   email: string
   pronouns: string
   bio: string
-  answer: string
   hopes: string
   wants: string
   skills: string
@@ -57,7 +56,7 @@ export async function reports(db: D1Database): Promise<StudentReport[]> {
   const { results } = await db
     .prepare(
       `SELECT r.id, r.reason, r.note, r.created_at, r.closed_by, f.name AS reporter, f.email AS reporter_email,
-         s.id AS student_id, s.name, s.email, s.pronouns, s.bio, s.answer, s.hopes, s.wants, s.skills, s.discord, s.instagram, s.x, s.linkedin, s.github,
+         s.id AS student_id, s.name, s.email, s.pronouns, s.bio, s.hopes, s.wants, s.skills, s.discord, s.instagram, s.x, s.linkedin, s.github,
          s.taken_down_at IS NOT NULL AS down, p.key AS photo_key, p.hidden AS photo_hidden,
          (SELECT json_group_array(json_object('id', j.id, 'title', j.title, 'link', j.link, 'key', j.key, 'hidden', j.hidden)) FROM student_projects j WHERE j.student_id = s.id) AS projects
        FROM student_reports r JOIN students s ON s.id = r.student_id LEFT JOIN students f ON f.id = r.reporter_id LEFT JOIN student_photos p ON p.student_id = s.id
@@ -77,7 +76,6 @@ export async function reports(db: D1Database): Promise<StudentReport[]> {
       email: row.email,
       pronouns: row.pronouns,
       bio: row.bio,
-      answer: row.answer,
       hopes: row.hopes,
       wants: row.wants,
       skills: listOf(row.skills),

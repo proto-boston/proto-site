@@ -6,7 +6,7 @@ import type { Announcement } from './announcements.ts'
 import type { Hackathon, ProtoEvent } from './api.ts'
 import { YEARS } from './constants.ts'
 import { MAJORS } from './majors.ts'
-import { APPLICATIONS, LIMITS, DOMAINS, MAX_BRINGS, MAX_SKILLS, PACES, paragraphs, PROMPTS, SOCIALS, type Application, type Pace, type Prompt, type Social, type Stage } from './match.ts'
+import { APPLICATIONS, LIMITS, DOMAINS, MAX_BRINGS, MAX_SKILLS, PACES, paragraphs, SOCIALS, type Application, type Pace, type Social, type Stage } from './match.ts'
 
 const line = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
 const prose = (max: number) => z.string().transform(paragraphs).pipe(line(max))
@@ -45,8 +45,6 @@ const draftFields = {
   major: z.string().refine((major) => major === '' || MAJORS.includes(major), 'Pick one from the list.'),
   pronouns: line(30),
   bio: prose(LIMITS.bio),
-  icebreaker: z.enum(['', ...PROMPTS], 'Pick one from the list.'),
-  answer: prose(LIMITS.answer),
   skills: z
     .array(line(LIMITS.skill))
     .max(MAX_SKILLS, `Up to ${MAX_SKILLS}`)
@@ -141,8 +139,6 @@ export interface Profile {
   pronouns: string
   bio: string
   /** The line they picked to finish, if they did, and how they finished it. */
-  icebreaker: Prompt | ''
-  answer: string
   /** Up to three, strongest first, in their own words. */
   skills: string[]
   /** What they're into, from DOMAINS (shared/match.ts). */

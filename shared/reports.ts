@@ -26,7 +26,7 @@ export interface StudentReport {
   reporter: { name: string; email: string } | null
   /** Who dealt with it, or null while it's open. */
   closedBy: string | null
-  student: Pick<Profile, 'name' | 'pronouns' | 'bio' | 'answer' | 'hopes' | 'wants' | 'skills' | 'discord' | 'instagram' | 'x' | 'linkedin' | 'github'> & {
+  student: Pick<Profile, 'name' | 'pronouns' | 'bio' | 'hopes' | 'wants' | 'skills' | 'discord' | 'instagram' | 'x' | 'linkedin' | 'github'> & {
     id: number
     email: string
     down: boolean

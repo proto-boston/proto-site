@@ -315,7 +315,7 @@
 
 .strip {
   grid-auto-columns: min(44%, 176px);
-  gap: 12px;
+  gap: 20px;
 }
 
 .strip > li,
@@ -330,7 +330,8 @@
 
 .strip button {
   display: grid;
-  gap: 8px;
+  align-content: start;
+  gap: 12px;
   width: 100%;
   padding: 0;
   border: 0;

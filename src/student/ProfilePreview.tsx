@@ -3,7 +3,7 @@ import ui from '../components/ui.module.css'
 import { PERSON, PROFILE } from '../content/studentHome'
 import { tidied } from './data'
 import { Tile } from './parts'
-import { Part, Quote, SkillList, Tags, WhoFacts } from './ProfileSheet'
+import { Part, SkillList, Tags, Facts, Lines } from './ProfileSheet'
 import styles from './student.module.css'
 
 /** Something that's still empty, by its name. */
@@ -22,8 +22,8 @@ export function ProfilePreview({ me: typed }: { me: Student }) {
           <Tile name={name} photo={me.photo} pace={me.planned ? me.pace : undefined} />
           <div>
             <p className={ui.name}>{name}</p>
-            {me.pronouns && <p>{me.pronouns}</p>}
-            <WhoFacts year={me.year || PROFILE.year} major={me.major || PROFILE.major} pace={me.planned ? me.pace : undefined} />
+            <Lines pronouns={me.pronouns} major={me.major || PROFILE.major} year={me.year || PROFILE.year} />
+            {me.planned && <Facts pace={me.pace} />}
           </div>
         </div>
         <Part title={PERSON.about}>{me.bio ? <p className={styles.written}>{me.bio}</p> : <Blank>{PROFILE.bio}</Blank>}</Part>
@@ -33,7 +33,6 @@ export function ProfilePreview({ me: typed }: { me: Student }) {
         <Part title={PERSON.brings}>
           {me.brings.length > 0 ? <Tags items={me.brings} /> : <Blank>{PROFILE.brings}</Blank>}
         </Part>
-        <Quote person={me} />
       </div>
     </aside>
   )

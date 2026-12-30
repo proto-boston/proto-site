@@ -1,7 +1,7 @@
 // Copy for the student home, everything under /home: signing in, the dashboard, a hackathon's
 // directory. The people, cards and teams are students' own (worker/routes/home.ts).
 
-import type { Pace, Prompt, ReportReason, SetupStep, Sort } from '../../shared/match.ts'
+import type { Pace, ReportReason, SetupStep, Sort } from '../../shared/match.ts'
 import { guideHref, SLUGS } from './guides/links.ts'
 
 export const HOME_PATH = '/home'
@@ -221,9 +221,6 @@ export const PROFILE = {
   major: 'Major',
   pronouns: 'Pronouns (optional)',
   bio: 'Introduce yourself',
-  icebreaker: 'Break the ice (optional)',
-  icebreakerPlaceholder: 'Pick a line to finish',
-  answer: 'Your answer',
   skills: 'Your top 3 skills, strongest first',
   skill: (number: number) => `Skill ${number}`,
   brings: 'Interests (up to 5)',
@@ -247,14 +244,6 @@ export const PROFILE = {
   removeYes: 'Delete it all',
   removeNo: 'Keep it',
 } as const
-
-/** The line someone finishes. */
-export const PROMPT_COPY: Record<Prompt, string> = {
-  night: 'At 3 AM at a hackathon, I’m…',
-  proud: 'The thing I’m proudest of making is…',
-  team: 'On a team, you can count on me to…',
-  whiteboard: 'Hand me a whiteboard marker and I’ll…',
-}
 
 /** Your own card, as others see it, on your profile. */
 export const CARD = {
@@ -361,8 +350,6 @@ export const BEFORE = {
 export const PERSON = {
   close: 'Close',
   /** Beside their answers, under the name. */
-  major: 'Major',
-  year: 'Year',
   pace: 'Pace',
   team: 'Team',
   after: (count: number) => (count > 0 ? `Looking for ${count}` : 'Not looking'),
@@ -374,7 +361,10 @@ export const PERSON = {
   looking: 'Looking For',
   gallery: 'Gallery',
   teammates: 'Teammates',
-  discord: 'Discord',
+  /** Discord has no page to open, so its icon copies the name to look for there. */
+  copy: (name: string) => `Copy Discord username, ${name}`,
+  copied: (name: string) => `Copied ${name}`,
+  copyFailed: (name: string) => `On Discord: ${name}`,
   note: 'Say why (optional)',
   invite: 'Send Invite',
   inviting: 'Sending…',

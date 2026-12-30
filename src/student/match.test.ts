@@ -83,7 +83,7 @@ test('search reads the skills people typed', () => {
   assert.deepEqual(names(applyFilters(people, { ...NO_FILTERS, q: 'solder' })), ['Ana'])
 })
 
-const empty = { name: '', year: '', major: '', pronouns: '', bio: '', icebreaker: '', answer: '', skills: [], brings: [], hopes: '', discord: '', instagram: '', x: '', linkedin: '', github: '' }
+const empty = { name: '', year: '', major: '', pronouns: '', bio: '', skills: [], brings: [], hopes: '', discord: '', instagram: '', x: '', linkedin: '', github: '' }
 const profile = { ...empty, name: 'Ana', year: 'First year', major: 'Physics', bio: 'Hi.', skills: ['CAD'], brings: ['Design/UI'] }
 
 test('a draft can leave anything out; publishing says everything that’s missing at once', () => {
@@ -99,7 +99,6 @@ test('a profile drops skills left empty or said twice, and takes three at most',
   assert.deepEqual(studentProfileInput.parse({ ...profile, skills: ['', ' CAD ', 'CAD'] }).skills, ['CAD'])
   assert.equal(studentProfileInput.safeParse({ ...profile, skills: ['', ' '] }).success, false)
   assert.equal(studentProfileInput.safeParse({ ...profile, skills: ['a', 'b', 'c', 'd'] }).success, false)
-  assert.equal(studentProfileInput.safeParse({ ...profile, icebreaker: 'else' }).success, false)
 })
 
 test('a bio keeps its line breaks, one blank line at most, and its limit', () => {

@@ -79,7 +79,7 @@ export const PRIVACY: LegalDoc = {
             [{ strong: 'Event RSVPs.' }, ' Your name and an email address (any address works, not just BU).'],
             [
               { strong: 'The student home.' },
-              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address and Google account ID. We don’t keep your Google picture. On your profile you add the name you go by, a photo of yourself, your year and major, an introduction, up to three skills and your interests and, if you want, your pronouns, an icebreaker, what you hope to get out of Proto, up to three projects (a picture, a name and a link each), and your Discord, Instagram, X, LinkedIn and GitHub. Only people signed in to the student home can open your pictures. Until you publish it, your profile is a draft that other students can’t see. If you’d already joined Proto, we fill in the year you gave then.',
+              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address and Google account ID. We don’t keep your Google picture. On your profile you add the name you go by, a photo of yourself, your year and major, an introduction, up to three skills and your interests and, if you want, your pronouns, what you hope to get out of Proto, up to three projects (a picture, a name and a link each), and your Discord, Instagram, X, LinkedIn and GitHub. Only people signed in to the student home can open your pictures. Until you publish it, your profile is a draft that other students can’t see. If you’d already joined Proto, we fill in the year you gave then.',
             ],
             [
               { strong: 'Hackathon cards and teams.' },
