@@ -161,6 +161,7 @@ export function More({ of: { left, next, show } }: { of: Pick<Some<unknown>, 'le
 export function JoinIn({ label = BOARD.signIn, main }: { label?: string; main?: boolean }) {
   const { me, href, view } = useVerse()
   const look = main ? ui.primary : ui.secondary
+  if (me?.stopped) return <p className={styles.quietly}>{BOARD.stopped}</p>
   if (me && !me.can) {
     return (
       <Link className={look} to={PROFILE_PATH}>

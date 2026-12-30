@@ -87,13 +87,13 @@ function lookOf(json: string | null): Look | null {
  * a draft included, gets what a visitor does. `hackathonRows` is the site's own rule for which
  * hackathons are public (lib/content.ts).
  */
-export async function verseOf(db: D1Database, viewer: Member | null, { today = bostonToday(), hackathonRows = 'published = 1 AND placeholder = 0' } = {}): Promise<Verse> {
+export async function verseOf(db: D1Database, viewer: Member | null, { today = bostonToday(), hackathonRows = 'published = 1 AND placeholder = 0', post = 0 } = {}): Promise<Verse> {
   const inside = viewer?.stage === 'published'
   const me = viewer?.id ?? 0
   const visible = seen(inside)
   const open = `SELECT id FROM hackathons WHERE ${hackathonRows} AND ends >= ?1`
 
-  const [own, people, going, hackathons, projects, posts] = await Promise.all([
+  const [own, people, going, hackathons, projects, posts, asked] = await Promise.all([
     db.prepare('SELECT public, muted_at FROM students WHERE id = ?').bind(me).first<{ public: number; muted_at: string | null }>(),
     db.prepare(`SELECT s.id, s.name, s.look, s.brings, s.skills FROM students s WHERE ${visible} ORDER BY s.id`).all<{ id: number; name: string; look: string | null; brings: string; skills: string }>(),
     db
@@ -118,9 +118,10 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
       .bind(me)
       .all<{ id: number; title: string; link: string; key: string | null; cover: string; student_id: number; bright: number; liked: number }>(),
     db
-      .prepare(`SELECT p.* FROM protoverse_posts p JOIN students s ON s.id = p.student_id WHERE ${visible} AND ${up('p', '?1')} ORDER BY p.id DESC LIMIT 100`)
-      .bind(me)
+      .prepare(`SELECT p.* FROM protoverse_posts p JOIN students s ON s.id = p.student_id WHERE ${visible} AND ${up('p', '?1')} ORDER BY p.id = ?2 DESC, p.id DESC LIMIT 100`)
+      .bind(me, post)
       .all<PostRow>(),
+    db.prepare(`SELECT hackathon_id AS hackathon, to_id AS person FROM team_requests WHERE from_id = ? AND status = 'pending' ORDER BY id`).bind(me).all<{ hackathon: number; person: number }>(),
   ])
   const { results: replies } = await db
     .prepare(`SELECT r.* FROM protoverse_replies r JOIN students s ON s.id = r.student_id WHERE ${visible} AND ${up('r', '?1')} AND r.post_id IN (SELECT value FROM json_each(?2)) ORDER BY r.id`)
@@ -143,7 +144,7 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
   }
 
   return {
-    me: viewer && own ? { id: viewer.id, can: inside && !own.muted_at, public: own.public === 1 } : null,
+    me: viewer && own ? { id: viewer.id, can: inside && !own.muted_at, stopped: own.muted_at !== null, public: own.public === 1, asked: asked.results } : null,
     people: people.results.map((person) => ({
       id: person.id,
       name: inside ? person.name : person.name.trim().split(/\s+/)[0],
@@ -168,7 +169,7 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
       bright: project.bright === 1,
       liked: project.liked === 1,
     })),
-    posts: posts.results.map((post) =>
+    posts: posts.results.toSorted((a, b) => b.id - a.id).map((post) =>
       postOf(
         post,
         replies.filter((reply) => reply.post_id === post.id).map(replyOf),
@@ -208,8 +209,15 @@ export async function addPost(db: D1Database, me: Member, post: PostInput): Prom
   await takePart(db, me)
   if (hasBlockedWord(post.text)) throw new ApiError(400, UNKIND)
   if (post.project !== null) {
-    const mine = await db.prepare('SELECT 1 FROM student_projects WHERE id = ? AND student_id = ? AND NOT hidden').bind(post.project, me.id).first()
-    if (!mine) throw new ApiError(400, 'Pick one of your own projects.', { project: 'Pick one of your own projects.' })
+    const theirs = await db
+      .prepare(`SELECT p.student_id FROM student_projects p JOIN students s ON s.id = p.student_id WHERE p.id = ? AND NOT p.hidden AND ${seen(true)}`)
+      .bind(post.project)
+      .first<{ student_id: number }>()
+    // Anybody can talk about a project. Only its maker says how it's going, or asks for help with it.
+    if (!theirs || (post.kind !== 'talk' && theirs.student_id !== me.id)) {
+      const issue = theirs ? 'Pick one of your own projects.' : 'That project isn’t there any more.'
+      throw new ApiError(400, issue, { project: issue })
+    }
   }
   // Counted as it's written, so two at once can't both take the last place.
   const row = await db
@@ -221,6 +229,16 @@ export async function addPost(db: D1Database, me: Member, post: PostInput): Prom
     .bind(me.id, post.kind, post.text, post.project, JSON.stringify(post.topics), post.drawing)
     .first<PostRow>()
   if (!row) throw new ApiError(429, `That’s ${POSTS_AN_HOUR} posts this hour. Try again later.`)
+  // Whoever has the project on their card hears about it: news of a reply with no reply to it, since the post is what was said.
+  if (row.kind === 'talk' && row.project_id !== null) {
+    await db
+      .prepare(
+        `INSERT INTO protoverse_news (student_id, kind, post_id, from_id)
+         SELECT DISTINCT p.student_id, 'reply', ?1, ?2 FROM student_projects p WHERE (p.id = ?3 OR (p.link <> '' AND p.link = (SELECT link FROM student_projects WHERE id = ?3))) AND NOT p.hidden AND p.student_id <> ?2`,
+      )
+      .bind(row.id, me.id, row.project_id)
+      .run()
+  }
   return postOf(row, [], row.project_id, null)
 }
 
@@ -355,16 +373,16 @@ export async function reportVerse(db: D1Database, me: Member, what: 'post' | 're
 export async function newsOf(db: D1Database, studentId: number): Promise<VerseNews[]> {
   const { results } = await db
     .prepare(
-      `SELECT n.id, n.kind, n.post_id, p.kind AS about, n.created_at, n.read_at, s.id AS from_id, s.name, ${PHOTO_SQL}, CASE n.kind WHEN 'reply' THEN r.text ELSE p.text END AS text
+      `SELECT n.id, n.kind, n.post_id, p.kind AS about, n.created_at, n.read_at, n.reply_id, s.id AS from_id, s.name, ${PHOTO_SQL}, COALESCE(r.text, p.text) AS text
        FROM protoverse_news n JOIN students s ON s.id = n.from_id JOIN protoverse_posts p ON p.id = n.post_id LEFT JOIN protoverse_replies r ON r.id = n.reply_id
        WHERE n.student_id = ?1 AND ${seen(true)} AND ${up('p', '?1')} AND (n.reply_id IS NULL OR ${up('r', '?1')})
        ORDER BY n.id DESC LIMIT 30`,
     )
     .bind(studentId)
-    .all<{ id: number; kind: VerseNews['kind']; post_id: number; about: PostKind; created_at: string; read_at: string | null; from_id: number; name: string; photo: string | null; text: string }>()
+    .all<{ id: number; kind: VerseNews['kind']; post_id: number; about: PostKind; created_at: string; read_at: string | null; reply_id: number | null; from_id: number; name: string; photo: string | null; text: string }>()
   return results.map((row) => ({
     id: row.id,
-    kind: row.kind,
+    kind: row.kind === 'reply' && row.reply_id === null ? 'feedback' : row.kind,
     post: row.post_id,
     question: row.about === 'help',
     person: { id: row.from_id, name: row.name, photo: row.photo },

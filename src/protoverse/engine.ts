@@ -64,6 +64,8 @@ export interface Events {
   onZoom: (step: number, steps: number) => void
   /** The groups as they've been laid out, in the order the other events number them. */
   onPlan?: (groups: readonly Group[]) => void
+  /** The graphics card has taken the world away. */
+  onLost?: () => void
 }
 
 /** How hard the world pulls on someone in the air, in texels a second each second, and how hard you jump. */
@@ -97,7 +99,7 @@ export class Engine {
   private readonly changed: Float32Array
   private readonly left: Float32Array
   private readonly shown: Float32Array
-  private readonly lights: readonly (readonly number[])[]
+  private readonly lights: (readonly number[])[]
   /** What they do once they've spelled the word they open with. */
   private after: (() => void) | null = null
   private spelling = new Set<number>()
@@ -152,6 +154,11 @@ export class Engine {
     const art = [...made.map(({ title, topics }) => tileArt(title, topics[0] ?? '')), ...DOMAINS.map((topic) => tileArt(topic, topic))]
     this.lights = art.map(tileLight)
     this.world = new World(canvas, this.ground, kit, looks, art)
+    this.world.onLost = () => this.events.onLost?.()
+    // Their own pictures come in over the printed covers, as each arrives.
+    for (const [index, { picture }] of made.entries()) {
+      if (picture) void this.world.picture(index, picture).then((cells) => cells && (this.lights[index] = tileLight(cells)))
+    }
     this.watcher = new ResizeObserver(() => this.world.fit())
     this.watcher.observe(frame)
     this.listen()

@@ -100,7 +100,7 @@ export function Person({ id }: { id: number }) {
 /** Ask someone to join you, or to let you join them. The same request as in the Directory. */
 function TeamUp({ them, at }: { them: Member; at: number }) {
   const { cast, world } = useVerse()
-  const { intent, viewKey, asked, markAsked } = useBoard()
+  const { intent, viewKey, asked } = useBoard()
   const meant = intent?.to === viewKey && intent.hackathon !== undefined ? intent.hackathon : null
   const [open, setOpen] = useState<boolean | null>(meant !== null || null)
   const [chosen, setChosen] = useState(meant)
@@ -120,7 +120,6 @@ function TeamUp({ them, at }: { them: Member; at: number }) {
     if (!done) return
     const { kind } = done.value
     setResult(ASK[kind](them.name, hackathon.name))
-    if (kind === 'sent') markAsked(askedKey(hackathon.id, them.id))
     setOpen(false)
     setNote('')
     if (kind === 'teamed') glad(world(), at)

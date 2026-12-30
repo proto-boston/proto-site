@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { REPORT_REASONS, type ReportReason } from '../../shared/match'
-import { SAY_MAX } from '../../shared/protoverse'
+import { SAY_MAX } from '../../shared/protoverseInks'
 import ui from '../components/ui.module.css'
 import { TOGETHER } from '../content/protoverse'
 import { REPORTING } from '../content/protoverseBoard'

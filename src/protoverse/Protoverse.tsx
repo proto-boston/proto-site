@@ -3,7 +3,7 @@ import { Link, useLoaderData, useSearchParams } from 'react-router'
 import type { Verse } from '../../shared/protoverse'
 import { CloseIcon } from '../components/icons'
 import ui from '../components/ui.module.css'
-import { FORUM, ISLAND, PROTOVERSE, PROTOVERSE_PATH, TOGETHER, WRITE } from '../content/protoverse'
+import { FORUM, PROTOVERSE, PROTOVERSE_PATH, TOGETHER } from '../content/protoverse'
 import { BRAND } from '../content/site'
 import { HOME_PATH } from '../content/studentHome'
 import { signInHref, useAct } from '../student/data'
@@ -102,6 +102,11 @@ export function Protoverse() {
       onIsland: (group, spot) => chosen(group, spot),
       onZoom: (step, steps) => setZoom({ step, steps }),
       onPlan: (groups) => setGroups(groups as RoomGroup[]),
+      onLost: () => {
+        engine.current?.close()
+        engine.current = null
+        setFailed(true)
+      },
     })
     // Someone who followed a link to one thing goes straight to it.
     if (deep || cast.people.length < 90) queueMicrotask(() => setReady(true))
@@ -117,7 +122,7 @@ export function Protoverse() {
       engine.current = start(canvas)
     } catch (error) {
       console.error(error)
-      setFailed(true)
+      queueMicrotask(() => setFailed(true))
     }
     if (import.meta.env.DEV) Object.assign(window, { protoverse: engine.current })
     return () => {
@@ -180,7 +185,7 @@ export function Protoverse() {
       else next.set('by', way)
       return next
     })
-  const app = useMemo((): VerseApp => ({ cast, me: verse.me, view, href, go, act, busy, error, together, world: () => engine.current }), [cast, verse.me, view, href, go, act, busy, error, together])
+  const app = useMemo((): VerseApp => ({ cast, me: verse.me, view, href, go, act, busy, error, together, alone: failed, world: () => engine.current }), [cast, verse.me, view, href, go, act, busy, error, together, failed])
   const waiting = forYou(cast).some(({ kind }) => kind === 'answers')
   const labelled = stood !== null || by !== 'projects'
   const bubbles = [...chatter.filter((at) => at !== look && !spoken.has(at)), ...(look >= 0 && look !== cast.mine && !spoken.has(look) ? [look] : [])]
@@ -260,15 +265,15 @@ export function Protoverse() {
             </button>
             {verse.me?.can ? (
               <button type="button" className={ui.primary} onClick={() => go({ on: 'write' })}>
-                {WRITE.open}
+                {FORUM.post}
               </button>
-            ) : verse.me ? (
+            ) : verse.me?.stopped ? null : verse.me ? (
               <Link className={ui.primary} to={`${HOME_PATH}/profile`}>
-                {ISLAND.finish}
+                {FORUM.finish}
               </Link>
             ) : (
               <a className={ui.primary} href={signInHref(href(view))}>
-                {ISLAND.signIn}
+                {FORUM.signIn}
               </a>
             )}
           </div>
@@ -314,7 +319,6 @@ export function Protoverse() {
             </div>
           </footer>
         )}
-        {failed && view.on === 'world' && <p className={styles.sorry}>{PROTOVERSE.failed}</p>}
         <ul className={ui.srOnly} aria-label={PROTOVERSE.people}>
           {near.map((at) => (
             <li key={at}>

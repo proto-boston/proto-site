@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { DRAWING } from '../../shared/protoverse'
-import { DRAWING_INKS } from '../../shared/protoverseInks'
+import { DRAWING, DRAWING_INKS } from '../../shared/protoverseInks'
 import type { Made } from './cast'
 import styles from './protoverse.module.css'
 import { TILE, TILE_INKS, tileArt } from './tiles'

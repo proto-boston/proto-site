@@ -24,7 +24,7 @@ export function WorldBubble({ cast, person, full, spoken, hang }: { cast: Cast; 
           {them.name}
           {them.asking && <span>{PROTOVERSE.asks}</span>}
         </p>
-        {said?.drawing && <DrawingPicture drawing={said.drawing} label={FORUM.kind.drawing} className={styles.drawn} />}
+        {said?.drawing && <DrawingPicture drawing={said.drawing} label={FORUM.drawing} className={styles.drawn} />}
         <p className={styles.line}>{said?.text || made?.title || PROTOVERSE.noProject}</p>
         {full && made && (
           <p className={styles.making}>

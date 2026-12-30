@@ -2,7 +2,7 @@
 // as you pick; a second small world in the panel holds them close and turns them round, and is
 // where the little pictures of each hairstyle and outfit are taken. Nothing is kept until Save.
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Link } from 'react-router'
 import type { Look } from '../../shared/protoverse'
 import ui from '../components/ui.module.css'
@@ -107,9 +107,9 @@ function useClose(person: Member, look: Look) {
     const it: Close = { engine, canvas, look, heading: 0.45, clip: null }
     close.current = it
     let last = 0
-    let request = 0
+    const request = { id: 0 }
     const turn = (now: number) => {
-      request = requestAnimationFrame(turn)
+      request.id = requestAnimationFrame(turn)
       const since = last ? Math.min(0.1, (now - last) / 1000) : 0
       last = now
       // Slowly past their face, quicker round the back.
@@ -124,12 +124,12 @@ function useClose(person: Member, look: Look) {
     }
     engine.zoomBy(zoom - engine.world.scale)
     centre(engine)
-    request = requestAnimationFrame(turn)
+    request.id = requestAnimationFrame(turn)
     // It takes a few frames for the ground to be up and their feet on it.
     const settled = setTimeout(() => setReady(true), 250)
     return () => {
       clearTimeout(settled)
-      cancelAnimationFrame(request)
+      cancelAnimationFrame(request.id)
       engine.close()
       canvas.remove()
       close.current = null
@@ -267,7 +267,9 @@ function Editor({ person, at }: { person: Member; at: number }) {
   const { frame, close, ready, play, drag } = useClose(person, look)
 
   const now = useRef({ engine, look, saved })
-  now.current = { engine, look, saved }
+  useLayoutEffect(() => {
+    now.current = { engine, look, saved }
+  })
   const reacted = useRef(0)
   /** Your own person in the crowd does something, and the people around them answer. Not every time. */
   const react = (doing: 'wave' | 'cheer', always = false) => {
@@ -282,10 +284,11 @@ function Editor({ person, at }: { person: Member; at: number }) {
     if (!mine) return
     let before = 0
     let close = 0
-    let timer = setTimeout(function begin() {
+    const timer = { id: 0 as ReturnType<typeof setTimeout> | number }
+    timer.id = setTimeout(function begin() {
       const world = now.current.engine()
       // Not until the crowd is standing: taking their places also sets the zoom.
-      if (!world?.current) return void (timer = setTimeout(begin, 100))
+      if (!world?.current) return void (timer.id = setTimeout(begin, 100))
       before = world.world.scale
       close = Math.max(before, Math.min(6, Math.round(4 * window.devicePixelRatio)))
       if (close !== before) world.zoomBy(close - before)
@@ -293,7 +296,7 @@ function Editor({ person, at }: { person: Member; at: number }) {
       world.hold(at)
     }, 80)
     return () => {
-      clearTimeout(timer)
+      clearTimeout(timer.id)
       const world = now.current.engine()
       if (!world) return
       world.dress(now.current.saved)

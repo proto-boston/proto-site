@@ -47,8 +47,11 @@
   width: max-content;
 }
 
-.board[data-alone] ~ p {
-  display: none;
+/* Where something would be, when there's nothing they can press. */
+.quietly {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 15px;
 }
 
 .alone {

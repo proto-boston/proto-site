@@ -532,12 +532,6 @@
   background: var(--rose);
 }
 
-.sorry {
-  position: absolute;
-  inset: 112px 24px auto;
-  margin: 0;
-}
-
 /* With the board open the keys make way for it. */
 .page[data-board] .foot {
   right: 440px;

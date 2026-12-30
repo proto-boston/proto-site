@@ -19,7 +19,10 @@ export const signInRoute: RouteObject = {
 /** Everyone's projects as a crowd to walk through. Anyone can look, so it's outside the signed-in pages. */
 export const protoverseRoute: RouteObject = {
   path: 'protoverse',
-  loader: ({ request }) => api<Verse>('/protoverse', { signal: request.signal }),
+  loader: ({ request }) => {
+    const post = /^post:(\d+)$/.exec(new URL(request.url).searchParams.get('at') ?? '')?.[1]
+    return api<Verse>(post ? `/protoverse?post=${post}` : '/protoverse', { signal: request.signal })
+  },
   // What's open and how they're grouped is in the address too, and none of it needs new data.
   shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) => (currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate),
   lazy: { Component: async () => (import.meta.env.DEV && window.location.search.includes('stage=') ? (await import('../protoverse/Stage')).Stage : (await import('../protoverse/Protoverse')).Protoverse) },

@@ -17,6 +17,7 @@ export const BOARD = {
   you: 'You',
   signIn: 'Sign In to Join',
   finish: 'Finish Your Profile to Join',
+  stopped: 'Proto has stopped you from posting. You can still look around.',
   alone: 'This browser can’t draw the world, so here’s the forum by itself.',
   more: (count: number) => `Show ${count} More`,
   cancel: 'Cancel',
@@ -173,7 +174,6 @@ export const PROJECT = {
   give: 'Give Feedback',
   label: (title: string) => `Your feedback on ${title}`,
   /** How feedback starts when it can't be tied to the project itself. */
-  about: (title: string, text: string) => `About ${title}: ${text}`,
 } as const
 
 export const PERSON = {

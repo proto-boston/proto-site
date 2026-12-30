@@ -28,7 +28,7 @@ function world() {
   db.exec(`INSERT INTO team_requests (id, hackathon_id, from_id, to_id, status) VALUES (5, 901, 1, 2, 'accepted')`)
   db.exec(`INSERT INTO teams (id, hackathon_id, request_id, name, size_goal) VALUES (7, 901, 5, 'Lamp', 3)`)
   for (const id of [1, 2]) db.exec(`INSERT INTO team_members (team_id, student_id, hackathon_id) VALUES (7, ${id}, 901)`)
-  const see = (id: number | null) => verseOf(db.d1, id === null ? null : member(id, id === 6 ? 'draft' : 'published'), { today: TODAY })
+  const see = (id: number | null, post = 0) => verseOf(db.d1, id === null ? null : member(id, id === 6 ? 'draft' : 'published'), { today: TODAY, post })
   return { ...db, see }
 }
 
@@ -54,7 +54,7 @@ test('a visitor gets first names of public students, and no skills or teams', as
   assert.equal(await publicPicture(db.d1, 'b'.repeat(32)), null)
 
   const inside = await db.see(2)
-  assert.deepEqual(inside.me, { id: 2, can: true, public: true })
+  assert.deepEqual(inside.me, { id: 2, can: true, stopped: false, public: true, asked: [] })
   assert.equal(inside.people.length, 5)
   assert.deepEqual(inside.people[0], { id: 1, name: 'Maya Okafor', look: null, interests: ['Health'], going: [{ hackathon: 901, team: 7, open: true }], skills: ['Soldering'] })
   assert.deepEqual(inside.teams, [{ id: 7, hackathon: 901, name: 'Lamp', people: [1, 2], room: 1 }])
@@ -66,7 +66,7 @@ test('a draft sees what a visitor does, can turn public off and change their per
   await setPublic(db.d1, 6, false)
   await setLook(db.d1, 1, { hair: 1, outfit: 1, skin: 1, locks: 1, top: 1, trim: 1, legs: 1, shoes: 1 })
   const out = await db.see(6)
-  assert.deepEqual(out.me, { id: 6, can: false, public: false })
+  assert.deepEqual(out.me, { id: 6, can: false, stopped: false, public: false, asked: [] })
   assert.equal(out.people.length, 4)
   assert.equal(out.people[0].look?.hair, 1)
   await assert.rejects(addPost(db.d1, member(6, 'draft'), post()), says(/Publish your profile/))
@@ -91,6 +91,51 @@ test('a post is about their own project, and takes what its kind needs', async (
   const drawn = await addPost(db.d1, member(2), post({ kind: 'drawing', text: '', drawing: '1'.repeat(DRAWING.w * DRAWING.h) }))
   assert.match(drawn.at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/)
   assert.equal(postInput.safeParse(post({ kind: 'help' })).success, false)
+})
+
+test('anyone can say something about a project, and only the people who made it hear', async () => {
+  const db = world()
+  // 4 has the same project on their card, by its link; 5 has another with no link, like the game's.
+  db.exec(`UPDATE student_projects SET link = 'https://plant.example' WHERE id = 11`)
+  db.exec(`INSERT INTO student_projects (id, student_id, title, link) VALUES (14, 4, 'Plant', 'https://plant.example'), (15, 5, 'Lamp', '')`)
+  const heard = async () => Promise.all([1, 2, 3, 4, 5].map(async (id) => (await newsOf(db.d1, id)).map(({ kind, text }) => [kind, text])))
+
+  const said = await addPost(db.d1, member(2), post({ project: 11, text: 'It droops well' }))
+  assert.equal((await db.see(1)).posts[0].project, 11)
+  assert.deepEqual(await heard(), [[['feedback', 'It droops well']], [], [], [['feedback', 'It droops well']], []])
+  await addPost(db.d1, member(2), post({ project: 13, text: 'Fun' }))
+  assert.deepEqual((await heard())[2], [['feedback', 'Fun']])
+  assert.deepEqual((await heard())[4], [])
+  // Talking about your own tells nobody.
+  await addPost(db.d1, member(5), post({ project: 15 }))
+  assert.deepEqual((await heard())[4], [])
+  await deletePost(db.d1, member(2), said.id)
+  assert.deepEqual((await heard())[0], [])
+  db.exec(`UPDATE student_projects SET hidden = 1 WHERE id = 13`)
+  await assert.rejects(addPost(db.d1, member(2), post({ project: 13 })), says(/isn’t there any more/))
+})
+
+test('it says who you’ve asked and are waiting on, and whether you’ve been stopped', async () => {
+  const db = world()
+  db.exec(`INSERT INTO team_requests (hackathon_id, from_id, to_id, status) VALUES (901, 3, 1, 'pending'), (901, 3, 2, 'declined'), (901, 2, 3, 'pending')`)
+  assert.deepEqual((await db.see(3)).me?.asked.map(({ hackathon, person }) => [hackathon, person]), [[901, 1]])
+  db.exec(`UPDATE students SET muted_at = datetime('now') WHERE id = 3`)
+  const { me } = await db.see(3)
+  assert.deepEqual([me?.can, me?.stopped], [false, true])
+  assert.deepEqual([(await db.see(6)).me?.can, (await db.see(6)).me?.stopped], [false, false])
+})
+
+test('a link to a post finds it, however many have come since', async () => {
+  const db = world()
+  const first = await addPost(db.d1, member(1), post({ text: 'The first' }))
+  for (let i = 0; i < 100; i++) db.exec(`INSERT INTO protoverse_posts (student_id, kind, text, topics) VALUES (2, 'talk', 'Later', '[]')`)
+  assert.ok(!(await db.see(2)).posts.some(({ id }) => id === first.id))
+  const { posts } = await db.see(2, first.id)
+  assert.equal(posts.length, 100)
+  assert.equal(posts.at(-1)?.id, first.id)
+  // Only if it's one they could see.
+  db.exec(`UPDATE students SET public = 0 WHERE id = 1`)
+  assert.ok(!(await db.see(null, first.id)).posts.some(({ id }) => id === first.id))
 })
 
 test('ten posts and thirty replies an hour, counting ones they’ve deleted', async () => {

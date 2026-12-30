@@ -9,7 +9,7 @@ import type { View } from './view'
 
 export interface VerseApp {
   cast: Cast
-  /** Null for a visitor; `can` is false for someone whose profile isn't out yet. */
+  /** Null for a visitor; `can` is false for someone whose profile isn't out yet, or who's been stopped from posting. */
   me: Verse['me']
   view: View
   /** The address that opens something, for a Link. */
@@ -21,6 +21,8 @@ export interface VerseApp {
   error: string | null
   /** Who else has the project that's open, open too, as places in the cast. */
   together: readonly number[]
+  /** Whether the world can't be drawn, so the board is the whole page. */
+  alone: boolean
   /** Null where the world can't be drawn. */
   world: () => Engine | null
 }

@@ -16,7 +16,6 @@ export interface BoardApp {
   mean: (intent: Intent | null) => void
   /** Hackathon and person, for everyone you've asked to team up (askedKey in logic.ts). */
   asked: ReadonlySet<string>
-  markAsked: (key: string) => void
   /** Where Back goes. */
   back: View
   /** Filters and how far down each view was, until the board closes. */

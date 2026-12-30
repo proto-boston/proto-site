@@ -207,6 +207,7 @@ export const VERSE_NEWS = {
   answered: (name: string) => `${name} answered your question`,
   replied: (name: string) => `${name} replied to your post`,
   thanked: (name: string) => `${name} thanked you`,
+  feedback: (name: string) => `${name} has feedback on your project`,
   /** Over a thank you's words, which are your own reply's question. */
   helped: 'For helping with',
   open: 'See the Post',

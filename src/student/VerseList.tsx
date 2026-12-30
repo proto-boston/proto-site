@@ -9,7 +9,7 @@ import { formatDay } from '../lib/dates'
 import look from './inbox.module.css'
 import { Tile } from './parts'
 
-const saying = ({ kind, question, person }: VerseNews) => VERSE_NEWS[kind === 'thanks' ? 'thanked' : question ? 'answered' : 'replied'](person.name.split(/\s+/)[0])
+const saying = ({ kind, question, person }: VerseNews) => VERSE_NEWS[kind === 'thanks' ? 'thanked' : kind === 'feedback' ? 'feedback' : question ? 'answered' : 'replied'](person.name.split(/\s+/)[0])
 
 /** Answers and thanks from the Protoverse. Like announcements, having them open here is reading them, and what was new keeps its mark until you leave. */
 export function VerseList({ items }: { items: readonly VerseNews[] }) {

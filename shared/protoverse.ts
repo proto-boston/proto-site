@@ -3,16 +3,15 @@
 
 import { z } from 'zod'
 import { DOMAINS, paragraphs } from './match.ts'
+import { DRAWING } from './protoverseInks.ts'
 
 export const POST_KINDS = ['update', 'help', 'drawing', 'talk'] as const
 export type PostKind = (typeof POST_KINDS)[number]
 export const POST_MAX = 280
 export const REPLY_MAX = 280
-export const SAY_MAX = 80
 /** Reports from this many different students hide something until the board looks. */
 export const HIDE_AT = 3
-/** A drawing's squares, across and down, and how many inks there are. 0 is the paper. */
-export const DRAWING = { w: 48, h: 32, inks: 9 } as const
+export { DRAWING, SAY_MAX } from './protoverseInks.ts'
 
 /** A drawing as it's sent and kept: one digit a square, row by row. */
 const drawing = z.string().regex(new RegExp(`^[0-${DRAWING.inks - 1}]{${DRAWING.w * DRAWING.h}}$`), 'That drawing didn’t come through.')
@@ -22,7 +21,7 @@ export const postInput = z
   .object({
     kind: z.enum(POST_KINDS),
     text: words(POST_MAX),
-    /** One of their own projects, by its id. An update is about one. */
+    /** A project, by its id. An update is about one of their own; open talk can be about anybody's, which is how feedback is given. */
     project: z.number().int().positive().nullable(),
     /** What it's about, which is how a question finds the people who'd know. */
     topics: z.array(z.enum(DOMAINS)).max(3, 'Pick up to 3'),
@@ -105,21 +104,24 @@ export interface VerseTeam {
 }
 
 export interface Verse {
-  /** Null for a visitor. `can` is false for a draft, or for someone the board has stopped posting: they can look but not take part. */
-  me: { id: number; can: boolean; public: boolean } | null
+  /**
+   * Null for a visitor. `can` is false for a draft, or for someone the board has stopped posting (`stopped`):
+   * they can look but not take part. `asked` is everyone they've asked to team up who hasn't answered.
+   */
+  me: { id: number; can: boolean; stopped: boolean; public: boolean; asked: { hackathon: number; person: number }[] } | null
   people: VersePerson[]
   projects: VerseProject[]
-  /** Newest first, up to 100. */
+  /** Newest first, up to 100, and the one that was asked for however old it is. */
   posts: VersePost[]
   hackathons: { id: number; name: string; starts: string; ends: string }[]
   /** Signed in only: which team is whose is not for visitors. */
   teams: VerseTeam[]
 }
 
-/** For Mail: someone answered your post, or thanked you. */
+/** For the inbox: someone answered your post, thanked you, or said something about your project. */
 export interface VerseNews {
   id: number
-  kind: 'reply' | 'thanks'
+  kind: 'reply' | 'thanks' | 'feedback'
   post: number
   /** Whether that post asked for help, so a reply to it is an answer. */
   question: boolean

@@ -10,7 +10,7 @@ const person = (id: number, interests: string[], going: Verse['people'][number][
 const post = (id: number, who: number, more: Partial<VersePost> = {}): VersePost => ({ id, person: who, kind: 'talk', text: `post ${id}`, topics: [], project: null, drawing: null, at: `2026-12-0${id}T10:00:00Z`, replies: [], solved: false, helper: null, ...more })
 const at = (team: number | null, open: boolean) => [{ hackathon: 1, team, open }]
 const verse = (): Verse => ({
-  me: { id: 1, can: true, public: true },
+  me: { id: 1, can: true, stopped: false, public: true, asked: [] },
   people: [person(1, ['AI', 'Frontend'], at(null, true)), person(2, ['AI'], at(7, true)), person(3, ['Hardware', 'Health'], at(7, true)), person(4, ['AI', 'Hardware'], at(null, true)), person(5, ['Climate']), person(6, ['AI'], at(8, false))],
   projects: [
     { id: 10, title: 'Plant', link: 'https://www.example.com/plant/', picture: '', person: 2, bright: false, liked: false },

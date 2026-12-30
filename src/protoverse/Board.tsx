@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { CloseIcon } from '../components/icons'
 import ui from '../components/ui.module.css'
 import { BOARD, LIST, PLACE, WRITING } from '../content/protoverseBoard'
@@ -6,8 +6,7 @@ import styles from './board.module.css'
 import { type BoardApp, BoardContext, type Intent } from './board/boardContext'
 import { Forum } from './board/Forum'
 import { Island } from './board/Island'
-import { keepAsked, readAsked } from './board/kept'
-import { follow, keyOf } from './board/logic'
+import { askedKey, follow, keyOf } from './board/logic'
 import { Person } from './board/Person'
 import { Post } from './board/Post'
 import { Body, To } from './board/pieces'
@@ -29,17 +28,6 @@ function toTitle(panel: HTMLElement) {
   title?.focus({ preventScroll: true })
 }
 
-/** Whether the world can't be drawn, which the page finds out just after this first shows. */
-function useAlone(): boolean {
-  const { world, cast } = useVerse()
-  const [alone, setAlone] = useState(false)
-  useEffect(() => {
-    const soon = requestAnimationFrame(() => setAlone(world() === null))
-    return () => cancelAnimationFrame(soon)
-  }, [world, cast])
-  return alone
-}
-
 /** The time to the next ten seconds, so it holds still while a page is being put together and no post is ever from the future. */
 const clock = () => Math.ceil(Date.now() / 10_000) * 10_000
 function eachMinute(tell: () => void) {
@@ -49,8 +37,7 @@ function eachMinute(tell: () => void) {
 
 /** What's open beside the world. Without a world it's the whole page, and starts at the forum. */
 export function Board() {
-  const { view, go, cast, me } = useVerse()
-  const alone = useAlone()
+  const { view, go, cast, me, alone } = useVerse()
   const on: View = view.on === 'world' && alone ? { on: 'forum' } : view
   const viewKey = on.on === 'world' ? '' : keyOf(on)
 
@@ -64,16 +51,7 @@ export function Board() {
   const now = useSyncExternalStore(eachMinute, clock, clock)
 
   const [intent, mean] = useState<Intent | null>(null)
-  const [asked, setAsked] = useState(() => (me ? readAsked(me.id) : new Set<string>()))
-  const markAsked = useCallback(
-    (key: string) =>
-      setAsked((was) => {
-        const next = new Set(was).add(key)
-        if (me) keepAsked(me.id, next)
-        return next
-      }),
-    [me],
-  )
+  const asked = useMemo(() => new Set(me?.asked.map(({ hackathon, person }) => askedKey(hackathon, person))), [me])
   const [kept] = useState(() => new Map<string, unknown>())
 
   const panel = useRef<HTMLElement>(null)
@@ -122,7 +100,7 @@ export function Board() {
     return () => window.removeEventListener('keydown', press)
   }, [viewKey, alone, go])
 
-  const board = useMemo((): BoardApp => ({ now, intent, mean, asked, markAsked, back: back ?? { on: 'forum' }, kept, returned, viewKey }), [now, intent, asked, markAsked, back, kept, returned, viewKey])
+  const board = useMemo((): BoardApp => ({ now, intent, mean, asked, back: back ?? { on: 'forum' }, kept, returned, viewKey }), [now, intent, asked, back, kept, returned, viewKey])
   if (!viewKey) return null
 
   const nameOf = (one: View): string => {

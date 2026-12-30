@@ -29,7 +29,8 @@ async function viewer(c: Context<AppEnv>) {
 
 app.get('/api/protoverse', async (c) => {
   const student = await viewer(c)
-  const verse = await verseOf(c.env.DB, student, { hackathonRows: PUBLIC_ROWS })
+  // A link to one post finds it, though the world only carries the newest.
+  const verse = await verseOf(c.env.DB, student, { hackathonRows: PUBLIC_ROWS, post: Number(c.req.query('post')) || 0 })
   // A visitor's answer is the same for every visitor. A signed-in one is nobody else's to keep, and
   // signing in changes the cookie, so a browser doesn't go on showing the visitor's.
   c.header('Cache-Control', student ? 'private, no-store' : 'public, max-age=30')

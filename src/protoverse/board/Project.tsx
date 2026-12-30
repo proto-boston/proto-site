@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { VersePost, VerseReply } from '../../../shared/protoverse'
 import ui from '../../components/ui.module.css'
 import { BOARD, PROJECT } from '../../content/protoverseBoard'
-import { api, ApiError } from '../../lib/api'
+import { api } from '../../lib/api'
 import styles from '../board.module.css'
 import type { Made } from '../cast'
 import { useVerse } from '../context'
@@ -123,7 +123,7 @@ function Feedback({ made }: { made: Made }) {
   const send = async () => {
     if (busy || !text.trim()) return
     const done = await run('feedback', async () => {
-      if (!update) return (await postAbout(made, text)).id
+      if (!update) return (await api<VersePost>('/home/posts', { body: { kind: 'talk', text, project: made.ids[0], topics: [], drawing: null } })).id
       await api<VerseReply>(`/home/posts/${update.id}/replies`, { body: { text } })
       return update.id
     })
@@ -140,7 +140,7 @@ function Feedback({ made }: { made: Made }) {
         void send()
       }}
     >
-      <Words label={PROJECT.label(made.title)} value={text} max={update ? POST_MAX : POST_MAX - PROJECT.about(made.title, '').length} rows={2} onChange={setText} focus onSend={send} />
+      <Words label={PROJECT.label(made.title)} value={text} max={POST_MAX} rows={2} onChange={setText} focus onSend={send} />
       <Problem>{problem('feedback')}</Problem>
       <div className={styles.buttons}>
         <button type="submit" className={ui.primary} disabled={busy !== null || !text.trim()}>
@@ -152,15 +152,4 @@ function Feedback({ made }: { made: Made }) {
       </div>
     </form>
   )
-}
-
-/** Open talk about somebody else's project. A server that only ties a post to its author's own project gets the title in the words instead. */
-async function postAbout(made: Made, text: string): Promise<VersePost> {
-  const post = { kind: 'talk', topics: [], drawing: null }
-  try {
-    return await api<VersePost>('/home/posts', { body: { ...post, text, project: made.ids[0] } })
-  } catch (error) {
-    if (!(error instanceof ApiError && error.issues.project)) throw error
-    return api<VersePost>('/home/posts', { body: { ...post, text: PROJECT.about(made.title, text), project: null } })
-  }
 }
