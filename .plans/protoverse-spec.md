@@ -74,12 +74,20 @@ frame. The same formula runs in the page, so feet always meet the ground.
 
 ### People
 
-- A person is a flat sprite that always faces the camera, about 24 pixels tall.
-- One sheet holds a few plain bodies in marker colors. The graphics card replaces each marker with
-  that person's own skin, hair, top, trousers and shoes. So one small sheet makes everyone different,
-  and a thousand people are one draw call.
-- They stand, breathe, look around, walk, wave, cheer, sit and hold up a sign.
+- A person is a 3D figure, not a sprite: about 26 rounded shapes on a skeleton of joints, drawn about
+  38 pixels tall. For each pixel the graphics card works out where the line of sight meets each shape,
+  so a person is solid from every side and there is no picture of them anywhere.
+- They have faces that change, hair and clothes with thickness, and hold real things: a laptop, a
+  soldering iron, a sketchbook, a phone.
+- Movement is a set of poses the card blends between. Legs go by distance walked, so feet do not slide.
 - They never stand inside each other. Each one steers around its neighbors.
+
+### Light
+
+The world is drawn in three passes. The first finds what the light reaches, for shadows. The second
+draws what everything is, without any light. The third lights every pixel once: a main light in steps,
+a cool edge along the top left of each person, color from the tiles onto the people under them, and
+people mirrored in the sea at the edge of an island.
 
 ### Tiles
 
@@ -103,6 +111,42 @@ another is crowded. *Default.*
 Nobody jumps across the map, except for a visitor who asked for less motion. For them the crowd fades
 out and back in at its new places.
 
+### What an island is for
+
+Grouping answers "who shares this with me?". Stepping onto an island answers "what do we do now?".
+Choose an island, by its label, its ground or its signpost, and three things happen:
+
+1. **Everyone it's about comes.** The first grouping puts a person on one island. Stepping onto AI
+   brings everybody into AI, wherever they were standing. The rest stand back and dim.
+2. **They sort themselves by what they need**, onto smaller islands inside it.
+3. **Its board opens** beside the world, with one suggested next step for you, then its people and
+   posts.
+
+| Island | How it sorts itself | What you can do there |
+| --- | --- | --- |
+| An interest | One small island for each open question, with whoever has answered standing by the person who asked. Then those building something, and those looking for something to join. | Answer a question, ask one that goes to everyone here, or see their projects. |
+| A hackathon | One for each team, with a lit square on the ground for each open spot. Then those looking for a team. | Stand on a lit square, or choose a person, to ask to team up. It is the same request as in the Directory. |
+| A project | Its team, and the people who have given it feedback. | Open it, like it, or give feedback. |
+| A search | Everyone who matches. | Ask them all one question. |
+
+The suggested next step is worked out from what is there, in this order.
+
+- **An interest:** your own question has answers to read; somebody has a question nobody has answered;
+  ask one of your own.
+- **A hackathon:** say you're going; ask the person or team that adds the most to yours; see your team.
+
+*Back* returns everyone to the islands they came from.
+
+### Signs of what's happening
+
+The world shows the state of things, so looking at it is useful and not only pretty.
+
+- A person with an open question holds up a sign until it is solved.
+- A lit square is an open spot on a team.
+- What someone does with their hands comes from their interests: soldering for hardware, sketching for
+  design, a controller for games, a laptop for most others.
+- Two people on an island turn to each other and talk.
+
 ## 5. What makes it fun
 
 *Default*, from research into the Wii U plaza and worlds like it.
@@ -115,6 +159,9 @@ out and back in at its new places.
   it takes you there.
 - **They have lives.** People who have arrived wave, cheer, sit with a laptop and hold up their work.
 - **They notice you.** Someone you point at stops, turns to you and waves.
+- **They answer you.** Wave and the people near you wave back. Dance and some of them join in.
+- **What you do shows.** Post a question and the people who know the topic turn and put a hand up.
+  Answer one and your person walks over to whoever asked. When it is solved, both of them cheer.
 
 ## 6. Looking and moving
 
@@ -136,15 +183,31 @@ Visitors who are not signed in control the camera and have no person.
 
 ## 7. Posts and the forum
 
-- A post has a kind, up to 280 characters, and optionally one picture or one drawing.
+- A post has a kind, up to 280 characters, and optionally one drawing.
 - **Update:** tied to one of the student's linked projects.
-- **Question or help wanted:** the person holds up a sign. The author can mark it solved.
+- **Question:** has one to three topics, so the right people see it. The person holds up a sign. The
+  author can mark it solved and thank whoever helped.
 - **Drawing:** 48 by 32 squares, in Proto's inks. It shows in the bubble at full size.
 - **Open talk:** any topic.
-- Replies are one level deep. A reply shows in both views.
-- The list is newest first, with a filter for the kind. Each post has *Show in the Protoverse*, which
-  moves the camera to its author.
+- Replies are one level deep. A reply shows in both views, and as news in Mail.
 - A student who has not posted carries their newest project.
+
+### How someone uses it
+
+The forum opens beside the world, never instead of it. Choosing a post moves the camera to its author.
+
+1. **Arrive.** The crowd spells PROTO and walks off to its projects.
+2. **See what needs you.** *For You* lists at most five things: answers to your questions, questions
+   on your topics that nobody has answered, people still looking for a team at a hackathon you are
+   going to, and your first post if you have not made one.
+3. **Do it there.** Answer, ask, like or ask to team up, without leaving the world.
+4. **See it happen.** Your person walks over, and the people it was for react.
+5. **Hear back.** An answer or a thank you comes to Mail, with a link straight to the post.
+
+Every post, project and island has its own address, so any of them can be sent to someone.
+
+A visitor who is not signed in can read all of it. Trying to take part offers sign-in and comes back
+to the same place.
 
 ## 8. Together, live
 
@@ -180,7 +243,8 @@ yet, so nobody has signed up under a different promise.
 | --- | --- | --- |
 | Drawing | WebGL2 directly, with no 3D library or game engine | Every shader is our own, so a library would only add weight. |
 | Ground | One instanced mesh, heights in the vertex shader | Ten thousand blocks in one draw call. |
-| People | One instanced mesh, one sheet, colors swapped in the shader | A thousand people in one draw call. |
+| People | Shapes on a skeleton, met by the line of sight in the shader | Solid from any angle, and a thousand people in one draw call. |
+| Light | Shadows, then what everything is, then the light | Each pixel is lit once, however many people overlap. |
 | Crowd | Steering in the page over a grid of neighbors, at a fixed 30 steps a second | The same crowd on every screen, and it can be tested without one. |
 | Bubbles, labels, panel | Ordinary HTML over the world | Sharp text, and screen readers can read it. |
 | Live | One Cloudflare Durable Object, a small server that holds everyone's open connection | Keeps one shared room. It sleeps when nobody is sending. |

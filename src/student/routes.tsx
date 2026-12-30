@@ -1,6 +1,8 @@
 import { redirect, type RouteObject, type ShouldRevalidateFunction } from 'react-router'
+import type { Verse } from '../../shared/protoverse'
 import { LoadError, PageLoading } from '../components/RouteStates'
 import { DIRECTORY_PATH } from '../content/studentHome'
+import { api } from '../lib/api'
 import { loadHackathon, loadHome } from './data'
 import { StudentHome } from './StudentHome'
 
@@ -12,6 +14,17 @@ export const signInRoute: RouteObject = {
   path: 'home/sign-in',
   lazy: { Component: async () => (await import('./SignIn')).SignIn },
   HydrateFallback: PageLoading,
+}
+
+/** Everyone's projects as a crowd to walk through. Anyone can look, so it's outside the signed-in pages. */
+export const protoverseRoute: RouteObject = {
+  path: 'protoverse',
+  loader: ({ request }) => api<Verse>('/protoverse', { signal: request.signal }),
+  // What's open and how they're grouped is in the address too, and none of it needs new data.
+  shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) => (currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate),
+  lazy: { Component: async () => (import.meta.env.DEV && window.location.search.includes('stage=') ? (await import('../protoverse/Stage')).Stage : (await import('../protoverse/Protoverse')).Protoverse) },
+  HydrateFallback: PageLoading,
+  ErrorBoundary: LoadError,
 }
 
 const page = { HydrateFallback: PageLoading, ErrorBoundary: LoadError }

@@ -1,7 +1,7 @@
 import { createBrowserRouter, redirect, RouterProvider } from 'react-router'
 import { adminRoutes } from './admin/routes'
 import { Layout } from './components/Layout'
-import { signInRoute, studentRoute } from './student/routes'
+import { protoverseRoute, signInRoute, studentRoute } from './student/routes'
 import { LoadError, PageLoading } from './components/RouteStates'
 import { BUSINESS_PLAYBOOK_HREF } from './content/businessGuides'
 import { PLAYBOOK_HREF } from './content/guides/links'
@@ -166,6 +166,7 @@ const router = createBrowserRouter([
     ],
   },
   studentRoute,
+  protoverseRoute,
   ...adminRoutes,
 ])
 

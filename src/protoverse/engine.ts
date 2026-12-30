@@ -1,0 +1,644 @@
+// Runs the Protoverse on a page: the clock, the camera, the keys and the pointer. It tells the page
+// who's being looked at and whose bubbles are open, and moves those bubbles itself, since that
+// happens on every frame.
+
+import { reducedMotion } from '../lib/useInView'
+import { seeded } from '../student/skyline'
+import { DOMAINS } from '../../shared/match'
+import type { Look } from '../../shared/protoverse'
+import type { Cast } from './cast'
+import { Crowd, type Doing, headingOf, STEP, turnTo } from './crowd'
+import { CLIPS, type Clip, FACE_OF, FACES, SIT_LOOP, STRIDE } from './figure'
+import { type Group, type Plan, plan, spell } from './groups'
+import { dress, habitsOf } from './looks'
+import { across, down, Ground } from './space'
+import { TILE, tileArt, tileLight } from './tiles'
+import { type Lamp, PERSON_SIZE, TILE_SIZE, World } from './world'
+
+/** How far off the ground a tile floats, in texels. One people like floats higher. */
+const FLOAT = 46
+const LIKED = 12
+/** Bubbles that open by themselves: how many at once, and for how long each. */
+const CHATTER = 4
+const CHAT_SECONDS = 5.5
+const ZOOMS = [1, 2, 3, 4, 5, 6] as const
+
+const KEYS: Record<string, readonly [number, number]> = {
+  KeyW: [-1, -1], ArrowUp: [-1, -1], KeyS: [1, 1], ArrowDown: [1, 1],
+  KeyA: [-1, 1], ArrowLeft: [-1, 1], KeyD: [1, -1], ArrowRight: [1, -1],
+}
+
+export interface Events {
+  /** The person under the pointer, or -1. */
+  onLook: (person: number) => void
+  /** People whose bubbles are open by themselves. */
+  onChatter: (people: number[]) => void
+  onOpen: (person: number) => void
+  /** Somewhere on an island was chosen: which of the plan's groups, and whether it was an open spot. */
+  onIsland: (group: number, spot: boolean) => void
+  /** People near the middle of the view, for the keyboard. */
+  onNear: (people: number[]) => void
+  onZoom: (step: number, steps: number) => void
+}
+
+/** How hard the world pulls on someone in the air, in texels a second each second, and how hard you jump. */
+const PULL = 330
+/** How long their knees bend when they come down, in seconds, and how tall they are, in texels. */
+const LANDING = 0.14
+const TALL = 40
+/** How long it takes to go from one thing they do into the next, in seconds. */
+const BLEND = 0.16
+const JUMP = 128
+
+export class Engine {
+  readonly crowd: Crowd
+  readonly ground = new Ground()
+  readonly world: World
+  current: Plan | null = null
+  private readonly frame: HTMLElement
+  private cast: Cast
+  private readonly events: Events
+  private readonly still = reducedMotion()
+  private readonly random = seeded(99)
+  private readonly down = new Set<string>()
+  private readonly stop = new AbortController()
+  private readonly heights: Float32Array
+  /** How fast each is going up. The ground throws people when it rises under them. */
+  private readonly rising: Float32Array
+  private airborne = false
+  private readonly landed: Float32Array
+  /** For going smoothly from one movement into another: what they're doing, since when, and the frame they left it at. */
+  private readonly doing: Clip[]
+  private readonly changed: Float32Array
+  private readonly left: Float32Array
+  private readonly shown: Float32Array
+  private readonly lights: readonly (readonly number[])[]
+  /** What they do once they've spelled the word they open with. */
+  private after: (() => void) | null = null
+  private spelling = new Set<number>()
+  private endsAt = Infinity
+  private readonly pointers = new Map<number, HTMLElement>()
+  private readonly bubbles = new Map<string, { element: HTMLElement; person: number }>()
+  private readonly labels = new Map<number, HTMLElement>()
+  private tileOf: (group: Group) => number = () => -1
+  private tilesSince = 0
+  private chatter: { person: number; until: number }[] = []
+  private nextChat = 1.5
+  private nextNear = 0
+  private pointer: { x: number; y: number } | null = null
+  private drag: { x: number; y: number; moved: boolean } | null = null
+  private looked = -1
+  private held = -1
+  private covered = 0
+  /** For the art stage (Stage.tsx): what each person does, in place of what the crowd would have them do. */
+  staged: readonly { clip: Clip; heading: number; face?: string; frame?: number }[] | null = null
+  private following = true
+  /** Where the camera is going, when it isn't following anyone. */
+  private aim = { x: 0, y: 0 }
+  private last = 0
+  private spare = 0
+  private request = 0
+  private readonly watcher: ResizeObserver
+  /** Milliseconds a frame takes to work out, evened out, and frames in the last second. For measuring. */
+  readonly stats = { work: 0, fps: 0 }
+
+  constructor(frame: HTMLElement, canvas: HTMLCanvasElement, cast: Cast, events: Events) {
+    ;[this.frame, this.cast, this.events] = [frame, cast, events]
+    const { people, made, mine } = cast
+    this.crowd = new Crowd(people.length)
+    this.crowd.mine = mine
+    this.crowd.still = this.still
+    this.ground.still = this.still
+    this.crowd.habits = people.map(({ interests }) => habitsOf(interests))
+    this.crowd.asking = new Set(people.flatMap(({ asking }, i) => (asking ? [i] : [])))
+    this.heights = new Float32Array(people.length)
+    this.rising = new Float32Array(people.length)
+    this.landed = new Float32Array(people.length).fill(-1)
+    this.doing = people.map(() => 'idle')
+    ;[this.changed, this.left, this.shown] = [new Float32Array(people.length).fill(-1), new Float32Array(people.length), new Float32Array(people.length)]
+    const { kit, looks } = dress(people)
+    const art = [...made.map(({ title, topics }) => tileArt(title, topics[0] ?? '')), ...DOMAINS.map((topic) => tileArt(topic, topic))]
+    this.lights = art.map(tileLight)
+    this.world = new World(canvas, this.ground, kit, looks, art)
+    this.watcher = new ResizeObserver(() => this.world.fit())
+    this.watcher.observe(frame)
+    this.listen()
+    this.request = requestAnimationFrame(this.tick)
+  }
+
+  /** The picture for an interest. The projects' own come first. */
+  interestTile = (interest: string) => {
+    const at = DOMAINS.findIndex((topic) => topic === interest)
+    return at < 0 ? -1 : this.cast.made.length + at
+  }
+
+  /** What's been said, liked or asked has changed. The people are the same ones in the same order. */
+  update(cast: Cast): void {
+    this.cast = cast
+    this.crowd.asking = new Set(cast.people.flatMap(({ asking }, i) => (asking ? [i] : [])))
+  }
+
+  /** You've changed how you look. */
+  dress(look: Look): void {
+    const { cast } = this
+    const { kit, looks } = dress(cast.people.map((person, i) => (i === cast.mine ? { ...person, look } : person)))
+    this.world.dress(kit, looks)
+  }
+
+  /** Walk over to someone, and have them notice. */
+  approach(person: number, doing: Doing = 'wave'): void {
+    const { crowd } = this
+    if (crowd.mine < 0 || person < 0) return this.hold(person)
+    this.held = -1
+    crowd.approach(person)
+    this.following = true
+    crowd.cue(person, doing, 0.8, crowd.mine)
+  }
+
+  /** Several people turn to someone and do something, one after another. */
+  hail(people: readonly number[], doing: Doing, toward = this.crowd.mine): void {
+    for (const [order, person] of people.entries()) this.crowd.cue(person, doing, 0.4 + order * 0.09, toward)
+  }
+
+  /** How it opens: everyone holds up a card and they spell a word. A few seconds on, or as soon as anyone does anything, `after` sends them off. */
+  open(word: string, after: () => void): void {
+    const { crowd, ground, world } = this
+    if (this.still) return after()
+    const plan = spell(word, Array.from({ length: crowd.count }, (_, i) => i).filter((i) => i !== crowd.mine), crowd)
+    this.current = plan
+    this.spelling = plan.spelling
+    this.after = after
+    this.endsAt = 5.2
+    ;[plan.x[Math.max(0, crowd.mine)], plan.z[Math.max(0, crowd.mine)]] = [8.5, 8.5]
+    crowd.place(plan.x, plan.z)
+    world.reach = crowd.reach = plan.reach
+    // The ones with cards face us, and the rest watch them.
+    for (let i = 0; i < crowd.count; i++) crowd.aim[i] = crowd.heading[i] = plan.spelling.has(i) || i === crowd.mine ? 0 : headingOf(-plan.x[i], -plan.z[i])
+    world.cards = true
+    // On the word, and not on you, until it's done.
+    this.following = false
+    this.aim = { x: 0, y: -18 }
+    // The ground comes up from under them, from the middle out.
+    ground.raise(plan.groups.map(({ island }) => island), 0.3)
+    this.zoomToFit()
+  }
+
+  private begin(): void {
+    const { after } = this
+    this.cardsDown()
+    // One stamp of the ground, and they're off.
+    this.ground.ripple(0, 0, this.crowd.time, 11)
+    after?.()
+  }
+
+  private cardsDown(): void {
+    if (this.after) this.following = true
+    this.after = null
+    this.spelling = new Set()
+    this.world.cards = false
+  }
+
+  /** Up you go. What you land on feels it. */
+  jump(): void {
+    const { crowd } = this
+    if (crowd.mine < 0 || this.airborne || this.still) return
+    this.rising[crowd.mine] = JUMP
+    this.airborne = true
+  }
+
+  signpost = (group: number, element: HTMLElement | null) => {
+    if (element) this.pointers.set(group, element)
+    else this.pointers.delete(group)
+  }
+
+  /** Take the camera to an island. */
+  visit(group: number): void {
+    const island = this.current?.groups[group]?.island
+    if (!island) return
+    this.following = false
+    this.aim = { x: across(island.x, island.z), y: down(island.x, island.z, 24) }
+  }
+
+  /** Bring the crowd together another way. The first time, they're there already. */
+  gather<G extends Group>(groups: readonly G[], tileOf: (group: Group) => number, close = false): Plan<G> {
+    const { crowd, ground, world } = this
+    const first = !this.current
+    const mine = groups.map((group) => ({ ...group, people: group.people.filter((person) => person !== crowd.mine) })).filter((group) => group.people.length)
+    this.cardsDown()
+    const next = plan(mine, crowd, { close })
+    this.current = next
+    this.tileOf = tileOf
+    this.tilesSince = first || this.still ? -10 : crowd.time + 1.6
+    ground.raise(next.groups.map(({ island }) => island), first ? -50 : crowd.time, undefined, next.spots)
+    world.reach = next.reach
+    crowd.reach = next.reach + 8
+    if (first) {
+      crowd.place(next.x, next.z)
+      this.zoomToFit()
+    } else {
+      crowd.send(next.x, next.z)
+      // Look at where they're gathering. You come along, and the camera is yours again once you move.
+      const [{ island }] = next.groups
+      this.following = false
+      this.aim = close ? { x: 0, y: 0 } : { x: across(island.x, island.z), y: down(island.x, island.z, 20) }
+      crowd.goal = { x: island.x + island.radius * 0.75 + 0.6, z: island.z + island.radius * 0.75 + 0.6 }
+    }
+    this.chatter = []
+    this.nextChat = crowd.time + (this.still ? 1 : 4)
+    this.events.onChatter([])
+    return next
+  }
+
+  private zoomToFit(): void {
+    const { world } = this
+    const dots = window.devicePixelRatio || 1
+    const { clientWidth, clientHeight } = this.frame
+    const fits = ZOOMS.findLast((zoom) => (world.reach * 22.6 * zoom) / dots < clientWidth * 1.3 && (world.reach * 11.3 * zoom) / dots < clientHeight * 1.3)
+    this.zoom(fits ?? 1)
+    ;[world.camera.x, world.camera.y] = [this.aim.x, this.aim.y]
+  }
+
+  /** In or out by one, keeping what's under the pointer where it is. */
+  zoomBy(by: number, at = { x: 0, y: 0 }): void {
+    const { world } = this
+    const before = world.unit
+    this.zoom(world.scale + by)
+    const shift = 1 / before - 1 / world.unit
+    world.camera.x += at.x * shift
+    world.camera.y += at.y * shift
+    this.aim = { x: world.camera.x - this.covered / 2 / world.unit, y: world.camera.y }
+  }
+
+  private zoom(to: number): void {
+    this.world.scale = Math.min(ZOOMS.length, Math.max(1, to))
+    this.world.fit()
+    this.events.onZoom(this.world.scale, ZOOMS.length)
+  }
+
+  /** Look at one person, from the keyboard or the panel, until told otherwise. */
+  hold(person: number): void {
+    this.held = person
+    if (person < 0) return
+    this.following = false
+    this.aim = this.over(person)
+  }
+
+  react = (doing: Doing) => this.crowd.react(doing)
+
+  /** Something covers this much of the page's right side, in CSS pixels, so the middle is the middle of the rest. */
+  beside(width: number): void {
+    this.covered = width
+  }
+
+  private over = (person: number) => ({ x: across(this.crowd.x[person], this.crowd.z[person]), y: down(this.crowd.x[person], this.crowd.z[person], this.heights[person]) - 14 })
+
+  /** A bubble's element, to be kept over someone's head. */
+  bubble = (key: string, person: number, element: HTMLElement | null) => {
+    if (element) this.bubbles.set(key, { element, person })
+    else this.bubbles.delete(key)
+  }
+
+  label = (group: number, element: HTMLElement | null) => {
+    if (element) this.labels.set(group, element)
+    else this.labels.delete(group)
+  }
+
+  close(): void {
+    cancelAnimationFrame(this.request)
+    this.stop.abort()
+    this.watcher.disconnect()
+    this.world.close()
+  }
+
+  private listen(): void {
+    const { signal } = this.stop
+    const { frame } = this
+    const typing = (event: Event) => event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable], [role="dialog"]')
+    const middle = (event: MouseEvent) => {
+      const box = frame.getBoundingClientRect()
+      return { x: event.clientX - box.left - box.width / 2, y: event.clientY - box.top - box.height / 2 }
+    }
+    window.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || typing(event)) return
+      if (KEYS[event.code] || event.code === 'Space') this.endsAt = 0
+      if (event.code === 'Space' && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault()
+        if (!event.repeat) this.jump()
+      } else if (KEYS[event.code]) {
+        this.down.add(event.code)
+        event.preventDefault()
+      } else if (event.key === '+' || event.key === '=') this.zoomBy(1)
+      else if (event.key === '-') this.zoomBy(-1)
+    }, { signal })
+    window.addEventListener('keyup', (event) => this.down.delete(event.code), { signal })
+    // A key let go in another window is never heard of.
+    window.addEventListener('blur', () => this.down.clear(), { signal })
+    document.addEventListener('visibilitychange', () => {
+      cancelAnimationFrame(this.request)
+      this.last = 0
+      if (!document.hidden) this.request = requestAnimationFrame(this.tick)
+    }, { signal })
+    frame.addEventListener('pointerdown', (event) => {
+      if (event.button) return
+      frame.setPointerCapture(event.pointerId)
+      this.endsAt = 0
+      this.drag = { ...middle(event), moved: false }
+    }, { signal })
+    frame.addEventListener('pointermove', (event) => {
+      const at = middle(event)
+      this.pointer = at
+      if (!this.drag) return
+      const [dx, dy] = [at.x - this.drag.x, at.y - this.drag.y]
+      if (!this.drag.moved && Math.hypot(dx, dy) < 5) return
+      this.following = false
+      this.world.camera.x -= dx / this.world.unit
+      this.world.camera.y -= dy / this.world.unit
+      this.aim = { x: this.world.camera.x - this.covered / 2 / this.world.unit, y: this.world.camera.y }
+      this.drag = { ...at, moved: true }
+    }, { signal })
+    frame.addEventListener('pointerup', (event) => {
+      const dragged = this.drag?.moved
+      this.drag = null
+      if (dragged || event.button) return
+      const at = middle(event)
+      const person = this.at(at)
+      const island = person < 0 ? this.islandAt(at) : null
+      if (person >= 0) this.events.onOpen(person)
+      else if (island && (island.spot || island.group !== this.stoodOn())) this.events.onIsland(island.group, island.spot)
+      else if (this.crowd.mine >= 0) {
+        const flat = this.world.under(at.x, at.y)
+        // The ground may stand higher than the sea there, which moves the spot a little.
+        this.crowd.goal = this.world.under(at.x, at.y, this.ground.heightAt(flat.x, flat.z, this.crowd.time))
+        this.following = true
+      }
+    }, { signal })
+    frame.addEventListener('pointercancel', () => (this.drag = null), { signal })
+    frame.addEventListener('pointerleave', () => (this.pointer = null), { signal })
+    let turned = 0
+    frame.addEventListener('wheel', (event) => {
+      event.preventDefault()
+      turned += event.deltaY * (event.deltaMode ? 30 : 1)
+      if (Math.abs(turned) < 60) return
+      this.zoomBy(turned < 0 ? 1 : -1, middle(event))
+      turned = 0
+    }, { signal, passive: false })
+  }
+
+  /** Who's at a point on the page, the nearest to us when several are: a person, or whoever is first under a tile. */
+  private at(point: { x: number; y: number }): number {
+    const { crowd, world, heights } = this
+    const x = point.x / world.unit + world.camera.x
+    const y = point.y / world.unit + world.camera.y
+    let best = -1
+    let nearest = -Infinity
+    // Zoomed out they're small, so a near miss counts.
+    const slack = Math.max(0, 6 / world.unit - 2)
+    for (let i = 0; i < crowd.count; i++) {
+      if (i === crowd.mine) continue
+      const right = x - across(crowd.x[i], crowd.z[i])
+      const above = down(crowd.x[i], crowd.z[i], heights[i]) - y
+      if (Math.abs(right) > 8 + slack || above < -2 - slack || above > TALL + slack) continue
+      const near = crowd.x[i] + crowd.z[i]
+      if (near > nearest) [best, nearest] = [i, near]
+    }
+    if (best >= 0) return best
+    for (const group of this.current?.groups ?? []) {
+      if (this.tileOf(group) < 0) continue
+      const top = this.tileAt(group)
+      if (Math.abs(x - top.x) < TILE.w / 2 && y < top.y && y > top.y - TILE.h) return group.people[0]
+    }
+    return -1
+  }
+
+  /** Which island is at a point on the page, and whether it's one of its open spots. Null for the sea, and for people set back. */
+  private islandAt(point: { x: number; y: number }): { group: number; spot: boolean } | null {
+    const { current, world, ground, crowd } = this
+    if (!current) return null
+    const flat = world.under(point.x, point.y)
+    const { x, z } = world.under(point.x, point.y, ground.heightAt(flat.x, flat.z, crowd.time))
+    const spot = current.spots.find((place) => Math.abs(place.x - x) < 0.9 && Math.abs(place.z - z) < 0.9)
+    if (spot) return { group: spot.group, spot: true }
+    const group = current.groups.findIndex(({ island, dim }) => !dim && Math.hypot(island.x - x, island.z - z) < island.radius)
+    return group < 0 ? null : { group, spot: false }
+  }
+
+  /** The island your own person is on, or -1. */
+  private stoodOn(): number {
+    const { crowd, current } = this
+    if (crowd.mine < 0 || !current) return -1
+    return current.groups.findIndex(({ island }) => Math.hypot(island.x - crowd.x[crowd.mine], island.z - crowd.z[crowd.mine]) < island.radius)
+  }
+
+  private liked = (group: Group) => this.cast.made[this.tileOf(group)]?.bright ?? false
+
+  private tileAt(group: Plan['groups'][number]) {
+    const { island } = group
+    const bob = this.still ? 0 : Math.round(Math.sin(this.crowd.time * 1.1 + island.x) * 1.5)
+    const height = island.height + FLOAT + (this.liked(group) ? LIKED : 0) + bob
+    // At the back of its island, so it stands over its people and doesn't hide them.
+    const [x, z] = [island.x - island.radius * 0.5, island.z - island.radius * 0.5]
+    return { x: across(x, z), y: down(x, z, height), height, at: { x, z } }
+  }
+
+  private readonly tick = (now: number) => {
+    this.request = requestAnimationFrame(this.tick)
+    // A tab that was away doesn't catch up on everything it missed.
+    const since = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60
+    this.last = now
+    const began = performance.now()
+    const { crowd, world } = this
+
+    let [x, z] = [0, 0]
+    for (const key of this.down) [x, z] = [x + KEYS[key][0], z + KEYS[key][1]]
+    // Up the screen is half as many texels as across it, so walking up covers more ground to look as quick.
+    crowd.push = { x, z }
+    if (x || z) {
+      this.following = crowd.mine >= 0
+      if (!this.following) {
+        this.aim.x += across(x, z) * since * 26
+        this.aim.y += down(x, z) * since * 26
+      }
+    }
+    this.looked = this.pointer && !this.drag?.moved ? this.at(this.pointer) : -1
+    const watched = this.looked >= 0 ? this.looked : this.held
+    if (watched !== crowd.watched) crowd.watched = watched
+    this.events.onLook(watched)
+    this.frame.style.cursor = this.drag?.moved ? 'grabbing' : this.looked >= 0 || (this.pointer && this.islandAt(this.pointer)) ? 'pointer' : 'default'
+
+    if (this.after && crowd.time > this.endsAt) this.begin()
+    for (this.spare += since; this.spare >= STEP; this.spare -= STEP) crowd.step()
+    const between = this.spare / STEP
+    const time = crowd.time + this.spare
+    this.fill(between, time, since)
+
+    if (this.following && crowd.mine >= 0) this.aim = this.over(crowd.mine)
+    const ease = this.still ? 1 : 1 - Math.exp(-since * 7)
+    world.camera.x += (this.aim.x + (this.drag ? 0 : this.covered / 2 / world.unit) - world.camera.x) * ease
+    world.camera.y += (this.aim.y - world.camera.y) * ease
+    world.draw(time)
+    this.hang(between)
+    this.point()
+    this.chat()
+    const { stats } = this
+    stats.work += (performance.now() - began - stats.work) * 0.05
+    stats.fps += (1 / since - stats.fps) * 0.05
+  }
+
+  /** This frame's numbers for everyone and every tile. */
+  private fill(between: number, time: number, since: number): void {
+    const { crowd, ground, world, heights, current } = this
+    const { people } = world
+    for (let i = 0; i < crowd.count; i++) {
+      const x = crowd.px[i] + (crowd.x[i] - crowd.px[i]) * between
+      const z = crowd.pz[i] + (crowd.z[i] - crowd.pz[i]) * between
+      const floor = ground.heightAt(x, z, time)
+      if (this.still) heights[i] = floor
+      else {
+        this.rising[i] -= PULL * since
+        heights[i] += this.rising[i] * since
+        if (heights[i] <= floor) {
+          // The ground pushes back, which on a step up or a passing ripple throws them a little.
+          const push = Math.min(105, (floor - heights[i]) * 9)
+          if (i === crowd.mine && this.airborne && this.rising[i] < -60) {
+            ground.ripple(x, z, time, 9)
+            this.airborne = false
+          }
+          if (this.rising[i] < -45) this.landed[i] = time
+          this.rising[i] = push > 9 ? push : 0
+          heights[i] = floor
+        }
+      }
+      const [from, to, between_] = this.frames(i, heights[i] - floor, time)
+      const at = i * PERSON_SIZE
+      people[at] = x
+      people[at + 1] = z
+      people[at + 2] = heights[i]
+      people[at + 3] = from
+      people[at + 4] = to
+      people[at + 5] = between_
+      people[at + 6] = crowd.pheading[i] + turnTo(crowd.pheading[i], crowd.heading[i]) * between
+      const staged = this.staged?.[i]
+      if (staged) people[at + 6] = staged.heading
+      const face = staged?.face ?? (i === crowd.watched ? 'happy' : (FACE_OF[this.doing[i]] ?? 'calm'))
+      people[at + 7] = (current?.groups[current.of[i]]?.dim ? 1 : 0) + 2 * Math.max(0, (FACES as readonly string[]).indexOf(face))
+    }
+    world.marked = [crowd.watched, crowd.mine]
+    const shown = (current?.groups ?? []).filter((group) => this.tileOf(group) >= 0)
+    if (world.tiles.length !== shown.length * TILE_SIZE) world.tiles = new Float32Array(shown.length * TILE_SIZE)
+    world.tileCount = shown.length
+    const lamps: Lamp[] = []
+    for (const [index, group] of shown.entries()) {
+      // They come up one after another once people are under them.
+      const inside = Math.min(1, Math.max(0, (crowd.time - this.tilesSince - index * 0.03) / 0.5))
+      const { at, height } = this.tileAt(group)
+      world.tiles.set([at.x, at.z, height - (1 - inside) * 14, this.tileOf(group), inside, this.liked(group) ? 1 : 0], index * TILE_SIZE)
+      lamps.push({ x: at.x + 0.6, z: at.z + 0.6, height: height + 8, reach: this.liked(group) ? 105 : 78, color: this.lights[this.tileOf(group)].map((value) => value * inside * 0.8) })
+    }
+    world.lamps = lamps
+  }
+
+  /** What someone is doing right now, and how many frames into it they are. */
+  private pose(i: number, up: number, time: number): readonly [Clip, number] {
+    const { crowd } = this
+    const staged = this.staged?.[i]
+    if (staged) return [staged.clip, staged.frame ?? time * CLIPS[staged.clip].fps]
+    if (this.still) return [this.spelling.has(i) ? 'hold' : 'idle', 0]
+    // In the air it's how fast they're rising that says which part of the jump it is.
+    if (up > 5) return ['jump', Math.min(3, Math.max(1, 2 - this.rising[i] / 75))]
+    const doing = this.spelling.has(i) ? 'hold' : crowd.doing[i]
+    // Legs go by how far they've come and not by the clock, so feet don't slide.
+    if (doing === 'walk' || doing === 'run') return [doing, (crowd.walked[i] / STRIDE[doing]) * CLIPS[doing].frames]
+    if (time - this.landed[i] < LANDING) return ['jump', 4]
+    return [doing, Math.max(0, time - crowd.began[i]) * CLIPS[doing].fps]
+  }
+
+  /** The two frames someone is between and how far, going smoothly from the last thing they did into this one. */
+  private frames(i: number, up: number, time: number): readonly [number, number, number] {
+    const [doing, at] = this.pose(i, up, time)
+    if (doing !== this.doing[i]) {
+      this.doing[i] = doing
+      this.changed[i] = time
+      this.left[i] = this.shown[i]
+    }
+    const { start, frames, loop } = CLIPS[doing]
+    const first = doing === 'sit' ? SIT_LOOP : 0
+    const frame = (index: number) => start + (index < frames ? index : loop ? first + ((index - first) % (frames - first)) : frames - 1)
+    const [low, high] = [frame(Math.floor(at)), frame(Math.floor(at) + (at % 1 ? 1 : 0))]
+    this.shown[i] = at % 1 < 0.5 ? low : high
+    const since = (time - this.changed[i]) / BLEND
+    if (since < 1 && !this.still) return [this.left[i], this.shown[i], since * since * (3 - 2 * since)]
+    return [low, high, at % 1]
+  }
+
+  /** Put the bubbles and labels where the people and islands are. */
+  private hang(between: number): void {
+    const { crowd, world, heights, current } = this
+    for (const { element, person } of this.bubbles.values()) {
+      const x = crowd.px[person] + (crowd.x[person] - crowd.px[person]) * between
+      const z = crowd.pz[person] + (crowd.z[person] - crowd.pz[person]) * between
+      const at = world.shown(x, z, heights[person] + TALL + 3)
+      element.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
+    }
+    for (const [index, element] of this.labels) {
+      const group = current?.groups[index]
+      if (!group) continue
+      const { island } = group
+      const tile = this.tileOf(group) >= 0
+      const top = this.tileAt(group)
+      const at = tile ? world.shown(top.at.x, top.at.z, top.height + TILE.h + 3) : world.shown(island.x - island.radius * 0.7, island.z - island.radius * 0.7, island.height + 34)
+      element.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
+    }
+  }
+
+  /** At the edge of the page, point the way to islands past it. */
+  private point(): void {
+    const { world, current } = this
+    const [w, h] = [this.frame.clientWidth / 2 - 28, this.frame.clientHeight / 2 - 28]
+    for (const [index, element] of this.pointers) {
+      const island = current?.groups[index]?.island
+      if (!island) continue
+      const { x, y } = world.shown(island.x, island.z, island.height + 20)
+      const out = Math.max(Math.abs(x) / w, Math.abs(y) / h)
+      element.toggleAttribute('data-out', out > 1.08)
+      if (out <= 1.08) continue
+      // Clear of the bars along the top and bottom.
+      const [px, py] = [x / out, Math.max(-h + 72, Math.min(h - 64, y / out))]
+      element.style.setProperty('--turn', `${Math.atan2(y, x)}rad`)
+      element.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px) translate(${px > w * 0.6 ? '-100%' : px < -w * 0.6 ? '0' : '-50%'}, -50%)`
+    }
+  }
+
+  /** Open a bubble now and then on somebody in view who's standing still, clear of the ones already open. */
+  private chat(): void {
+    if (this.after) return
+    const { crowd, world, heights } = this
+    const { clientWidth, clientHeight } = this.frame
+    const place = (person: number) => world.shown(crowd.x[person], crowd.z[person], heights[person] + TALL)
+    const visible = (person: number, inset: number) => {
+      const { x, y } = place(person)
+      return Math.abs(x) < clientWidth / 2 - inset && y > -clientHeight / 2 + inset && y < clientHeight / 2 - 60
+    }
+    if (crowd.time > this.nextNear) {
+      this.nextNear = crowd.time + 1
+      const from = ({ x, y }: { x: number; y: number }) => x * x + y * y * 3
+      this.events.onNear(Array.from({ length: crowd.count }, (_, i) => i).filter((i) => i !== crowd.mine && visible(i, 40)).toSorted((a, b) => from(place(a)) - from(place(b))).slice(0, 12))
+    }
+    const open = this.chatter.filter(({ person, until }) => crowd.time < until && person !== crowd.watched && visible(person, 60))
+    let changed = open.length !== this.chatter.length
+    this.chatter = open
+    if (crowd.time > this.nextChat && open.length < CHATTER && world.scale / (window.devicePixelRatio || 1) >= 1) {
+      this.nextChat = crowd.time + 0.9 + this.random() * 1.4
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const person = Math.floor(this.random() * crowd.count)
+        const at = place(person)
+        const taken = [...open.map((item) => item.person), ...(crowd.watched >= 0 ? [crowd.watched] : [])]
+        if (person === crowd.mine || crowd.doing[person] === 'walk' || !visible(person, 150) || taken.some((other) => Math.abs(place(other).x - at.x) < 270 && Math.abs(place(other).y - at.y) < 130)) continue
+        if (this.current?.groups[this.current.of[person]]?.dim) continue
+        this.chatter = [...open, { person, until: crowd.time + CHAT_SECONDS + this.random() * 2 }]
+        changed = true
+        break
+      }
+    }
+    if (changed) this.events.onChatter(this.chatter.map(({ person }) => person))
+  }
+}
