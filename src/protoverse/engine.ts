@@ -15,9 +15,10 @@ import { across, down, Ground } from './space'
 import { TILE, tileArt, tileLight } from './tiles'
 import { type Lamp, PERSON_SIZE, TILE_SIZE, World } from './world'
 
-/** How far off the ground a tile floats, in texels. One people like floats higher. */
+/** How far off the ground a tile floats where there is no tower, in texels. */
 const FLOAT = 46
-const LIKED = 12
+/** How far over its tower one hangs. */
+const ABOVE = 5
 /** Bubbles that open by themselves: how many at once, and for how long each. */
 const CHATTER = 4
 const CHAT_SECONDS = 5.5
@@ -172,7 +173,8 @@ export class Engine {
     this.after = after
     this.endsAt = 5.2
     ;[plan.x[Math.max(0, crowd.mine)], plan.z[Math.max(0, crowd.mine)]] = [8.5, 8.5]
-    crowd.on = null
+    crowd.roams = false
+    crowd.towers = []
     crowd.place(plan.x, plan.z)
     world.reach = crowd.reach = plan.reach
     // The ones with cards face us, and the rest watch them.
@@ -232,10 +234,11 @@ export class Engine {
     this.current = next
     this.tileOf = tileOf
     this.tilesSince = first || this.still ? -10 : crowd.time + 1.6
-    ground.raise(next.groups.map(({ island }) => island), first ? -50 : crowd.time, undefined, next.spots)
+    ground.raise(next.groups.map(({ island }) => island), first ? -50 : crowd.time, undefined, next.spots, next.towers)
     world.reach = next.reach
     crowd.reach = next.reach + 8
-    crowd.on = next.of
+    crowd.roams = true
+    crowd.towers = next.towers
     if (first) {
       crowd.place(next.x, next.z)
       this.show(next)
@@ -256,13 +259,13 @@ export class Engine {
   }
 
   /** Bring every island that isn't set back into view, as near as they all fit. */
-  private show({ groups }: Plan): void {
+  private show({ groups, towers }: Plan): void {
     const seen = groups.filter(({ dim }) => !dim)
     if (!seen.length) return
     const edge = (side: 1 | -1, of: (island: Plan['groups'][number]['island']) => number) => Math.max(...seen.map(({ island }) => side * of(island)))
     const [right, left] = ([1, -1] as const).map((side) => edge(side, ({ x, z, radius }) => across(x, z) + side * radius * 11.3) * side)
     const bottom = edge(1, ({ x, z, radius }) => down(x, z) + radius * 5.7)
-    const top = -edge(-1, ({ x, z, radius, height }) => down(x, z, height) - radius * 5.7 - FLOAT - TILE.h)
+    const top = Math.min(-edge(-1, ({ x, z, radius, height }) => down(x, z, height) - radius * 5.7 - TALL), ...towers.map(({ x, z, height }) => down(x, z, height + ABOVE + TILE.h)))
     const dots = window.devicePixelRatio || 1
     const [w, h] = [(this.frame.clientWidth - this.covered - 40) * dots, (this.frame.clientHeight - 150) * dots]
     // A few islands all fit. A page full of them may run a little over its edges.
@@ -458,9 +461,10 @@ export class Engine {
   private tileAt(group: Plan['groups'][number]) {
     const { island } = group
     const bob = this.still ? 0 : Math.round(Math.sin(this.crowd.time * 1.1 + island.x) * 1.5)
-    const height = island.height + FLOAT + (this.liked(group) ? LIKED : 0) + bob
-    // At the back of its island, so it stands over its people and doesn't hide them.
-    const [x, z] = [island.x - island.radius * 0.5, island.z - island.radius * 0.5]
+    const tower = this.current?.towers.find((one) => this.current!.groups[one.group] === group)
+    // On top of its tower. Without one it hangs at the back of its place, over its people.
+    const height = (tower ? tower.height + ABOVE : island.height + FLOAT) + bob
+    const [x, z] = tower ? [tower.x, tower.z] : [island.x - island.radius * 0.5, island.z - island.radius * 0.5]
     return { x: across(x, z), y: down(x, z, height), height, at: { x, z } }
   }
 

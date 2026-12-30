@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Verse, VersePost } from '../../shared/protoverse.ts'
-import { castOf, forYou, groupsBy, matches, questionsOn, roomOf, stepOn, teammateFor } from './cast.ts'
+import { castOf, forYou, grownBy, groupsBy, matches, questionsOn, roomOf, stepOn, teammateFor } from './cast.ts'
 
 const NAMES = { building: 'Building', open: 'Open', looking: 'Looking', gave: 'Gave', team: (name: string) => `${name}’s` }
 const person = (id: number, interests: string[], going: Verse['people'][number]['going'] = []) => ({ id, name: `P${id}`, look: null, interests, going, skills: [] })
@@ -30,6 +30,16 @@ test('one project on two cards is one island with both of them, and keeps the be
   const groups = groupsBy(cast, 'projects', 'No Project')
   assert.equal(groups.find(({ key }) => key === 'open')?.label, 'No Project')
   assert.equal(groups.flatMap(({ people }) => people).length, 6)
+})
+
+test('a tower grows with posts about its project and when plenty like it, and nobody without a project has one', () => {
+  const cast = castOf(verse())
+  // The plant is liked by plenty; the boat has a post about it.
+  assert.deepEqual([grownBy(cast, [0]), grownBy(cast, [1]), grownBy(cast, [])], [3, 2, 0])
+  const groups = groupsBy(cast, 'projects', 'No Project')
+  assert.equal(groups.find(({ label }) => label === 'Boat')?.grown, 2)
+  assert.equal(groups.find(({ key }) => key === 'open')?.grown, 0)
+  assert.ok(groupsBy(cast, 'interests', 'Other').some(({ grown }) => grown! > 0))
 })
 
 test('everyone into a subject comes to its island, whoever else they stood with, and stands once', () => {

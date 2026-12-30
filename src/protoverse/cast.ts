@@ -103,6 +103,19 @@ export function castOf(verse: Verse, order?: readonly number[]): Cast {
   return { people, made: all, posts, hackathons: verse.hackathons, teams: verse.teams, at, mine: verse.me?.can ? (at.get(verse.me.id) ?? -1) : -1 }
 }
 
+/**
+ * How tall the tower behind some projects stands: a storey for being there, one for each time somebody
+ * posted about them, and two when plenty of people like one. Many projects together grow more slowly,
+ * so a crowded place is tall but doesn't dwarf the rest.
+ */
+export function grownBy(cast: Cast, projects: readonly number[]): number {
+  if (!projects.length) return 0
+  const ids = new Set(projects.flatMap((place) => cast.made[place].ids))
+  const said = cast.posts.filter((post) => post.project !== null && ids.has(post.project)).length
+  const storeys = projects.length + said + projects.filter((place) => cast.made[place].bright).length * 2
+  return projects.length === 1 ? storeys : Math.ceil(Math.log2(1 + storeys))
+}
+
 /** Everyone, one way or another. `other` is for people who fit nowhere. */
 export function groupsBy(cast: Cast, by: By, other: string): RoomGroup[] {
   const { people, made, hackathons } = cast
@@ -114,7 +127,7 @@ export function groupsBy(cast: Cast, by: By, other: string): RoomGroup[] {
     hackathons: (person: Member) => person.going.map(({ hackathon }) => String(hackathon)),
   }[by]
   const labelOf = (key: string) => (by === 'projects' ? made.find((one) => one.key === key)?.title : by === 'hackathons' ? hackathons.find(({ id }) => String(id) === key)?.name : key) ?? other
-  return share(people.length, (person) => keysOf(people[person]), OPEN).map((group) => ({ ...group, label: group.key === OPEN ? other : labelOf(group.key), role: group.key === OPEN ? 'open' : role, last: group.key === OPEN }))
+  return share(people.length, (person) => keysOf(people[person]), OPEN).map((group) => ({ ...group, label: group.key === OPEN ? other : labelOf(group.key), role: group.key === OPEN ? 'open' : role, last: group.key === OPEN, grown: group.key === OPEN ? 0 : grownBy(cast, by === 'projects' ? [made.findIndex((one) => one.key === group.key)] : [...new Set(group.people.flatMap((person) => people[person].making))]) }))
 }
 
 /** Whether everything they typed is somewhere in what this person is about. */

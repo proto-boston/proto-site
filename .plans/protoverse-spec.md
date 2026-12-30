@@ -25,7 +25,10 @@ projects, and the crowd can be asked a question and move to answer it.
 | --- | --- |
 | Person | A pixel character standing for one student. |
 | Tile | A project's picture on a floating slab, with its people around it. |
-| Island | A raised piece of ground where one group stands, such as everyone building for health. |
+| Field | The floor everything stands on: one large, dark stretch of cubes with no edge you can see. |
+| Place | A lit part of the field where one group gathers, such as everyone building for health. |
+| Tower | The cubes behind a place. It grows with what its people make and do. |
+| Light | A small drifting light. Each one is somebody watching without an account. |
 | Post | Something a student wrote or drew. A person carries their latest one. |
 | Resident | A person whose student is not online. The world moves them. |
 | Live person | A person whose student is online now and moves them. |
@@ -36,7 +39,7 @@ projects, and the crowd can be asked a question and move to answer it.
 | --- | --- |
 | Who is really there | Both. Live people move live and have a marker. Everyone else is a resident. |
 | Camera | Fixed diagonal view with no perspective, over a 3D world drawn at a low resolution. |
-| Place | Abstract, in Proto's colors. |
+| Setting | One large field of cubes in the spirit of the PlayStation 2's startup and menus, in Proto's colors. No islands and no water. People have room to move around. |
 | Characters | Made automatically for everyone. A small editor changes them. |
 | Forum | One system with two views. A post in the list is what a person says in the world. |
 | What people post | Project updates, questions and help wanted, pixel drawings, and open talk. |
@@ -52,15 +55,33 @@ projects, and the crowd can be asked a question and move to answer it.
 
 ## 3. The world
 
-### Ground
+### The field
 
-The ground is a square field of about ten thousand blocks, one step apart in height. It is the dot
-pattern from Proto's artwork, made solid. When the crowd regroups, blocks rise into islands and the
-old islands sink. Past the last block there is only the dark.
+The idea comes from the PlayStation 2. Its startup screen flies over dark towers of cubes, and they
+were not decoration: [each stood for a game you had played](https://www.gamesradar.com/ps2s-startup-screen-easter-egg-is-surprising-players-all-over-again),
+and grew the more you launched it. The Protoverse does the same with what Proto's students make. The
+pixels, inks, shadows and people stay as they are. Only the place changes.
 
-The page works out where each block starts and where it is going, once for each change, and hands
-that to the graphics card as one small picture. The card moves ten thousand blocks from it on every
-frame. The same formula runs in the page, so feet always meet the ground.
+- **The floor** is 240 by 240 cubes, dark blue glass with a fine bevel. It rises and falls slowly, by
+  two or three pixels, like breathing. Here and there one cube has come up a little.
+- **A place** is a patch of floor that lies flat and lights from inside, with a thin bright rim in its
+  ink. People stand about two and a half cubes apart, with open floor between places. They have room
+  to stroll, visit each other and come back.
+- **A tower** stands behind a place, never in front of anyone. It is two cubes a side and see-through,
+  with light rising inside it. A project's tower has one storey for being there, one for each time
+  somebody posts about it, and two when plenty of people like it, up to seven. No number is shown.
+  The project's picture hangs over the top. The tower of an interest or a hackathon counts all of its
+  people's projects, and grows more slowly.
+- **The skyline.** Past where anyone can walk, tall unlit towers stand in fog. They mean nothing and
+  are there for depth. They never carry a light, so they aren't mistaken for a project.
+- **Lights** drift between the towers and leave a short trail. There is one for each person watching
+  without an account, up to forty, and a few always. They turn slowly toward your person as you walk.
+- **When the crowd regroups,** old towers sink into the floor, the cubes roll outward from the middle,
+  and new ones rise as people arrive.
+
+A tower is solid. People walk round it. The page works out where each cube starts and where it is
+going, once for each change, and hands that to the graphics card as one small picture. The same
+formula runs in the page, so feet always meet the floor.
 
 ### Camera
 
@@ -86,45 +107,46 @@ frame. The same formula runs in the page, so feet always meet the ground.
 
 The world is drawn in three passes. The first finds what the light reaches, for shadows. The second
 draws what everything is, without any light. The third lights every pixel once: a main light in steps,
-a cool edge along the top left of each person, color from the tiles onto the people under them, and
-people mirrored in the sea at the edge of an island.
+a cool edge along the top left of each person, color from towers and tiles onto the people
+near them, and people faintly mirrored in the glass floor. Distance fades to a cool fog.
 
 ### Tiles
 
-A tile floats over the people who made the project. It shows the project's picture, or a printed
-cover when there is none. A liked project's tile is brighter and floats higher.
+A tile hangs over its project's tower. It shows the project's picture, or a printed
+cover when there is none. A liked project's tile is brighter, and its
+tower is taller.
 
 ## 4. The crowd rearranges itself (the standout)
 
 1. The visitor picks a way to group, or types a word.
    - **Projects:** everyone stands with their team, under their tile. This is how it opens.
-   - **Interests:** one island for each interest.
-   - **Hackathons:** one island for each hackathon people are going to.
-   - **Search:** people who match gather on one bright island. Everyone else stays back and dims.
-2. The ground folds into the new islands.
+   - **Interests:** one place for each interest.
+   - **Hackathons:** one place for each hackathon people are going to.
+   - **Search:** people who match gather in one bright place. Everyone else stays back and dims.
+2. The field changes: old towers sink, and new places light up.
 3. Everyone walks to their new place, each at their own pace, around each other.
-4. A label stands over each island with its name.
+4. A label stands over each place with its name.
 
-Someone in several groups stands in the one with the fewest people, so no island is empty while
+Someone in several groups stands in the one with the fewest people, so no place is empty while
 another is crowded. *Default.*
 
 Nobody jumps across the map, except for a visitor who asked for less motion. For them the crowd fades
 out and back in at its new places.
 
-### What an island is for
+### What a place is for
 
-Grouping answers "who shares this with me?". Stepping onto an island answers "what do we do now?".
-Choose an island, by its label, its ground or its signpost, and three things happen:
+Grouping answers "who shares this with me?". Stepping into one answers "what do we do now?".
+Choose one, by its label, its floor or its signpost, and three things happen:
 
-1. **Everyone it's about comes.** The first grouping puts a person on one island. Stepping onto AI
+1. **Everyone it's about comes.** The first grouping puts a person in one place. Stepping into AI
    brings everybody into AI, wherever they were standing. The rest stand back and dim.
-2. **They sort themselves by what they need**, onto smaller islands inside it.
+2. **They sort themselves by what they need**, into smaller places.
 3. **Its board opens** beside the world, with one suggested next step for you, then its people and
    posts.
 
-| Island | How it sorts itself | What you can do there |
+| Place | How it sorts itself | What you can do there |
 | --- | --- | --- |
-| An interest | One small island for each open question, with whoever has answered standing by the person who asked. Then those building something, and those looking for something to join. | Answer a question, ask one that goes to everyone here, or see their projects. |
+| An interest | One small place for each open question, with whoever has answered standing by the person who asked. Then those building something, and those looking for something to join. | Answer a question, ask one that goes to everyone here, or see their projects. |
 | A hackathon | One for each team, with a lit square on the ground for each open spot. Then those looking for a team. | Stand on a lit square, or choose a person, to ask to team up. It is the same request as in the Directory. |
 | A project | Its team, and the people who have given it feedback. | Open it, like it, or give feedback. |
 | A search | Everyone who matches. | Ask them all one question. |
@@ -135,7 +157,7 @@ The suggested next step is worked out from what is there, in this order.
   ask one of your own.
 - **A hackathon:** say you're going; ask the person or team that adds the most to yours; see your team.
 
-*Back* returns everyone to the islands they came from.
+*Back* returns everyone to the places they came from.
 
 ### Signs of what's happening
 
@@ -145,7 +167,7 @@ The world shows the state of things, so looking at it is useful and not only pre
 - A lit square is an open spot on a team.
 - What someone does with their hands comes from their interests: soldering for hardware, sketching for
   design, a controller for games, a laptop for most others.
-- Two people on an island turn to each other and talk.
+- Two people near each other turn to each other and talk.
 
 ## 5. What makes it fun
 
@@ -155,10 +177,12 @@ The world shows the state of things, so looking at it is useful and not only pre
   shakes once and everyone walks off to their projects. Any key or click skips it.
 - **Jumping.** Space makes your person jump. The landing sends a ripple through the ground, which
   bounces everyone it passes.
-- **Signposts.** At the edge of the page, a small sign points to each island you can't see. Clicking
+- **Signposts.** At the edge of the page, a small sign points to each place you can't see. Clicking
   it takes you there.
-- **They have lives.** People who have arrived wave, cheer, sit with a laptop and hold up their work.
-- **They notice you.** Someone you point at stops, turns to you and waves.
+- **They have lives.** People work on what they're into, and it goes well or badly: a cheer and some
+  claps, or a hand over the face. They stroll, walk over to someone to talk, and part with a high five.
+- **They notice you.** Someone you point at stops, turns to you and waves. Someone with an open
+  question beckons as you come near. Run into someone and they jump.
 - **They answer you.** Wave and the people near you wave back. Dance and some of them join in.
 - **What you do shows.** Post a question and the people who know the topic turn and put a hand up.
   Answer one and your person walks over to whoever asked. When it is solved, both of them cheer.
@@ -204,7 +228,7 @@ The forum opens beside the world, never instead of it. Choosing a post moves the
 4. **See it happen.** Your person walks over, and the people it was for react.
 5. **Hear back.** An answer or a thank you comes to Mail, with a link straight to the post.
 
-Every post, project and island has its own address, so any of them can be sent to someone.
+Every post, project and place has its own address, so any of them can be sent to someone.
 
 A visitor who is not signed in can read all of it. Trying to take part offers sign-in and comes back
 to the same place.
@@ -242,7 +266,7 @@ yet, so nobody has signed up under a different promise.
 | Part | Choice | Why |
 | --- | --- | --- |
 | Drawing | WebGL2 directly, with no 3D library or game engine | Every shader is our own, so a library would only add weight. |
-| Ground | One instanced mesh, heights in the vertex shader | Ten thousand blocks in one draw call. |
+| Field | One instanced mesh, heights in the vertex shader, only the cubes in view | Fifty-seven thousand cubes, towers included, in one draw call. |
 | People | Shapes on a skeleton, met by the line of sight in the shader | Solid from any angle, and a thousand people in one draw call. |
 | Light | Shadows, then what everything is, then the light | Each pixel is lit once, however many people overlap. |
 | Crowd | Steering in the page over a grid of neighbors, at a fixed 30 steps a second | The same crowd on every screen, and it can be tested without one. |
@@ -274,7 +298,7 @@ hackathon, and voice.
 
 ## 13. Step 1 is done when
 
-- Choosing Interests moves everyone to a new island on foot, and the ground follows.
+- Choosing Interests moves everyone to a new place on foot, and the field follows.
 - Typing a word gathers the people who match.
 - Two people never stand in the same place once they have arrived.
 - The picture does not shimmer while walking.

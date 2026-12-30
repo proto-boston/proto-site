@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Crowd, headingOf, turnTo } from './crowd.ts'
 import { plan, share, spell } from './groups.ts'
-import { across, down, Ground, placeAt } from './space.ts'
+import { across, down, Ground, placeAt, SIDE } from './space.ts'
 
 const TOPICS = ['AI', 'Health', 'Climate', 'Games', 'Hardware', 'Finance']
 const topicsOf = (person: number) => (person % 11 === 0 ? [] : [TOPICS[person % 6], TOPICS[(person * 5 + 1) % 6]])
@@ -27,16 +27,45 @@ test('everyone is in one group they belong to, and nobody is left out', () => {
   assert.ok(Math.max(...sizes) - Math.min(...sizes) < 25, `sizes ${sizes}`)
 })
 
-test('islands stand clear of each other, and everyone on them has room', () => {
+test('places stand clear of each other, and everyone on them has room to move', () => {
   const { groups, x, z, reach } = plan(share(1000, topicsOf, 'Everything else'), nowhere(1000))
   for (const [i, a] of groups.entries()) for (const b of groups.slice(i + 1)) assert.ok(Math.hypot(a.island.x - b.island.x, a.island.z - b.island.z) > a.island.radius + b.island.radius)
   let nearest = Infinity
   for (let i = 0; i < 1000; i++) for (let j = 0; j < i; j++) nearest = Math.min(nearest, Math.hypot(x[i] - x[j], z[i] - z[j]))
-  assert.ok(nearest > 0.75, `nearest ${nearest}`)
-  assert.ok(reach < 50, `reach ${reach}`)
+  assert.ok(nearest > 1, `nearest ${nearest}`)
+  assert.ok(reach < SIDE / 2 - 8, `reach ${reach}`)
 })
 
-test('a thousand people cross over to new islands on foot and end up in nobody else’s place', () => {
+test('two hundred people in sixty teams have open floor all round them, and it all fits on the ground', () => {
+  const teams = Array.from({ length: 60 }, (_, team) => ({ key: `${team}`, label: '', grown: team % 9, people: [0, 1, 2].map((one) => team * 3 + one) }))
+  const { x, z, towers, groups, reach } = plan(teams, nowhere(180), { close: true })
+  let nearest = Infinity
+  for (let i = 0; i < 180; i++) for (let j = 0; j < i; j++) nearest = Math.min(nearest, Math.hypot(x[i] - x[j], z[i] - z[j]))
+  assert.ok(nearest > 1.6, `nearest ${nearest}`)
+  assert.ok(reach < SIDE / 2 - 8, `reach ${reach}`)
+  // A tower for everyone who has done anything, clear of people, and taller the more they did.
+  assert.equal(towers.length, teams.filter(({ grown }) => grown > 0).length)
+  for (const tower of towers) for (let i = 0; i < 180; i++) assert.ok(Math.hypot(tower.x - x[i], tower.z - z[i]) > 1.8, 'someone stands in a tower')
+  const heightOf = (grown: number) => towers.find((tower) => groups[tower.group].grown === grown)!.height
+  assert.ok(heightOf(1) < heightOf(4) && heightOf(4) < heightOf(7) && heightOf(8) === heightOf(7))
+})
+
+test('nobody walks through a tower, and everyone gets past it', () => {
+  const crowd = new Crowd(3)
+  crowd.mine = 2
+  crowd.place([0, 0, 0], [0, 0.4, 20])
+  crowd.towers = [{ x: 5, z: 0 }]
+  crowd.send([10, 10, 0], [0, 0.4, 20])
+  let nearest = Infinity
+  for (let step = 0; step < 30 * 12; step++) {
+    crowd.step()
+    for (const i of [0, 1]) nearest = Math.min(nearest, Math.hypot(crowd.x[i] - 5, crowd.z[i]))
+  }
+  assert.ok(nearest > 1.6, `nearest ${nearest}`)
+  assert.equal(crowd.walking(), 0)
+})
+
+test('a thousand people cross over to new places on foot and end up in nobody else’s place', () => {
   const crowd = new Crowd(1000)
   const first = plan([{ key: 'a', label: '', people: Array.from({ length: 1000 }, (_, i) => i) }], crowd)
   crowd.place(first.x, first.z)
@@ -82,13 +111,13 @@ test('your own person goes where you push, stops at the edge, and pushes the oth
   assert.equal(crowd.doing[0], 'idle')
 })
 
-test('the ground rises under an island, goes flat after it, and never jumps when it changes again', () => {
+test('the ground rises under a place, goes flat after it, and never jumps when it changes again', () => {
   const ground = new Ground()
   const island = { x: 0, z: 0, radius: 8, height: 8, ink: 1 }
   ground.raise([island], 0)
-  assert.ok(ground.heightAt(0.5, 0.5, 0) < 4)
+  assert.ok(ground.heightAt(0.5, 0.5, 0) < 7.5)
   assert.equal(ground.heightAt(0.5, 0.5, 5), 8)
-  assert.ok(Math.abs(ground.heightAt(30, 30, 5)) < 3.3)
+  assert.ok(Math.abs(ground.heightAt(30, 30, 5)) < 7.3)
   const [half, x, z] = [5.4, 3.5, 2.5]
   ground.raise([], 5)
   const before = ground.heightAt(x, z, half)
@@ -129,13 +158,13 @@ test('people turn the short way round, a little at a time', () => {
   assert.ok(Math.abs(turnTo(crowd.heading[0], 0)) > 2)
 })
 
-/** Forty people on two islands, left to themselves for a while. */
+/** Forty people in two places, left to themselves for a while. */
 const leftAlone = (seconds: number, watch: (crowd: Crowd) => void) => {
   const crowd = new Crowd(40, 3)
   const at = plan(share(40, (person) => [person % 2 ? 'AI' : 'Games'], 'Everything else'), nowhere(40))
   crowd.habits = Array.from({ length: 40 }, () => ['type', 'tinker'])
   crowd.place(at.x, at.z)
-  crowd.on = at.of
+  crowd.roams = true
   for (let step = 0; step < seconds * 30; step++) {
     crowd.step()
     watch(crowd)
@@ -143,20 +172,19 @@ const leftAlone = (seconds: number, watch: (crowd: Crowd) => void) => {
   return { crowd, at }
 }
 
-test('people walk over to someone on their own island, never across the water, and go home after', () => {
+test('people stroll and walk over to each other, stay near their own place, and come back to it', () => {
   const visits = new Set<number>()
   let furthest = 0
-  const { groups, of } = plan(share(40, (person) => [person % 2 ? 'AI' : 'Games'], 'Everything else'), nowhere(40))
+  const homes = plan(share(40, (person) => [person % 2 ? 'AI' : 'Games'], 'Everything else'), nowhere(40))
   const { crowd, at } = leftAlone(240, (crowd) => {
     for (let i = 0; i < 40; i++) {
       if (crowd.doing[i] === 'walk') visits.add(i)
-      const { island } = groups[of[i]]
-      furthest = Math.max(furthest, Math.hypot(crowd.x[i] - island.x, crowd.z[i] - island.z) - island.radius)
+      furthest = Math.max(furthest, Math.hypot(crowd.x[i] - homes.x[i], crowd.z[i] - homes.z[i]))
     }
   })
   assert.ok(visits.size > 10, `${visits.size} went anywhere`)
-  assert.ok(furthest < 0.6, `someone was ${furthest} off their island`)
-  // Most are at their own place at any moment, so the islands keep their shape.
+  assert.ok(furthest < 11, `someone was ${furthest} from their place`)
+  // Most are at their own place at any moment, so you can still see who is with whom.
   const out = Array.from({ length: 40 }, (_, i) => Math.hypot(crowd.x[i] - at.x[i], crowd.z[i] - at.z[i])).filter((far) => far > 0.5)
   assert.ok(out.length < 14, `${out.length} away at once`)
 })

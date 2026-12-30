@@ -1,25 +1,29 @@
-// Who stands with whom. A way to group turns the crowd into islands, big enough for the people on
-// them and clear of each other, with a place on one for everybody.
+// Who stands with whom. A way to group turns the crowd into places on the floor, big enough to move
+// about on and well clear of each other, with a tower behind each one whose people made something.
 
-import { type Island, placeAt } from './space.ts'
+import { type Island, placeAt, type Tower } from './space.ts'
 
 /** The room one person takes, in blocks: enough to see all of each of them, less in a very large crowd, and least for people set back. */
-const ROOM = 1.75
-const PACKED = 1.2
+const ROOM = 2.7
+const PACKED = 1.7
 const SET_BACK = 1.15
 const MANY = 450
-/** Water between the islands you came to see and the ones set back behind them. */
-const FAR = 7
-/** Water between two islands, and the ground past the last person on one. Teams are many and small, so theirs are closer. */
-const WIDE = { gap: 2.4, edge: 1.5, deep: 1.5 }
-const CLOSE = { gap: 1.7, edge: 1.1, deep: 1.7 }
-/** How far apart two islands are as they look: people and tiles stand up, so one behind another needs `deep` times as much between them. */
+/** Open floor between the places you came to see and the ones set back behind them. */
+const FAR = 9
+/** Open floor between two places, and the floor past the last person on one. Teams are many and small, so theirs are closer. */
+const WIDE = { gap: 5, edge: 2, deep: 1.5 }
+const CLOSE = { gap: 3.4, edge: 1.6, deep: 1.9 }
+/** How tall a tower starts, how much each thing that happened adds, and how much of that counts, in texels. */
+const FOOT = 14
+const STOREY = 6
+const STOREYS = 7
+/** How far apart two places are as they look: people and tiles stand up, so one behind another needs `deep` times as much between them. */
 const apart = (dx: number, dz: number, deep: number) => Math.hypot(dx - dz, (dx + dz) / deep) / Math.SQRT2
 const TURN = Math.PI * (3 - Math.sqrt(5))
 
 export interface Group {
   key: string
-  /** What stands over its island. Empty for none. */
+  /** What's written over its place. Empty for none. */
   label: string
   /** Indexes of the people in it. */
   people: number[]
@@ -27,6 +31,8 @@ export interface Group {
   dim?: boolean
   /** Out at the edge, however many they are: the people who fit nowhere else. */
   last?: boolean
+  /** How much its people have made and done: the storeys of the tower behind it. None, and there's no tower. */
+  grown?: number
   /** Empty places to keep for people who could still join, each a lit square. */
   spots?: number
 }
@@ -40,13 +46,14 @@ export interface Plan<G extends Group = Group> {
   of: Int16Array
   /** The empty places, and which of `groups` each is on. */
   spots: { x: number; z: number; group: number }[]
-  /** How far from the middle the outermost island reaches. */
+  towers: (Tower & { group: number })[]
+  /** How far from the middle the outermost place reaches. */
   reach: number
 }
 
 /**
  * Put everyone in one group. Someone who belongs to several goes to the one with the fewest people so
- * far, those with the least choice first, so that no island is empty beside a crowded one.
+ * far, those with the least choice first, so that no place is empty beside a crowded one.
  */
 export function share(count: number, keysOf: (person: number) => readonly string[], other: string): Group[] {
   const groups = new Map<string, Group>()
@@ -67,7 +74,7 @@ export function share(count: number, keysOf: (person: number) => readonly string
   return [...groups.values()].filter((group) => group.people.length > 0)
 }
 
-/** Spots on a round island, from the middle out, like seeds in a sunflower: evenly spread at any number. */
+/** Spots on a round place, from the middle out, like seeds in a sunflower: evenly spread at any number. */
 export const spot = (index: number, spacing = PACKED) => {
   const out = spacing * 0.63 * Math.sqrt(index + 0.5)
   return { x: Math.cos(index * TURN) * out, z: Math.sin(index * TURN) * out }
@@ -75,10 +82,10 @@ export const spot = (index: number, spacing = PACKED) => {
 
 /**
  * Lay the groups out, the largest in the middle and each next one as close in as it fits, then give
- * everyone the free spot on their island that's nearest to them, so that paths cross as little as
+ * everyone the free spot on their place that's nearest to them, so that paths cross as little as
  * they can. `at` is where people stand now.
  */
-export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<number>; z: ArrayLike<number> }, { close = false, inks = 4, height = 8 } = {}): Plan<G> {
+export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<number>; z: ArrayLike<number> }, { close = false, inks = 4, height = 4 } = {}): Plan<G> {
   const { gap, edge, deep } = close ? CLOSE : WIDE
   const placed: (G & { island: Island })[] = []
   const packed = groups.reduce((sum, { people }) => sum + people.length, 0) > MANY
@@ -88,7 +95,7 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
   for (const [order, group] of bySize.entries()) {
     const radius = roomFor(group) * 0.63 * Math.sqrt(group.people.length + (group.spots ?? 0) * 1.3) + edge
     let [x, z] = [0, 0]
-    // Out along a spiral until it's clear of every island there is. Those set back go behind, further up the screen.
+    // Out along a spiral until it's clear of every place there is. Those set back go behind, further up the screen.
     const clear = () => (!group.dim || (Math.hypot(x, z) > front + radius + FAR && x + z < Math.abs(x - z) * 0.6)) && !placed.some(({ island }) => apart(island.x - x, island.z - z, deep) < island.radius + radius + gap)
     for (let step = 0; !clear(); step++) {
       const turn = step * 0.21
@@ -96,7 +103,7 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
       x = Math.cos(turn) * out
       z = Math.sin(turn) * out
     }
-    placed.push({ ...group, island: { x, z, radius, height: group.dim ? 3 : height, ink: group.dim ? 5 : 1 + (order % inks) } })
+    placed.push({ ...group, island: { x, z, radius, height, ink: group.dim ? 5 : 1 + (order % inks) } })
     if (!group.dim) front = Math.max(front, Math.hypot(x, z) + radius)
   }
   // The middle of the ones that matter is the middle of the ground.
@@ -108,12 +115,18 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
   const of = new Int16Array(at.x.length).fill(-1)
   let reach = 0
   const spots: Plan['spots'] = []
+  const towers: Plan['towers'] = []
   for (const [index, group] of placed.entries()) {
     const { island, people, spots: free = 0 } = group
     const room = roomFor(group)
     island.x -= cx
     island.z -= cz
     reach = Math.max(reach, Math.hypot(island.x, island.z) + island.radius)
+    if (group.grown && !group.dim) {
+      // Just past its far rim, so it stands over its people and in front of none of them.
+      const back = (island.radius + 1.2) * Math.SQRT1_2
+      towers.push({ x: Math.round(island.x - back), z: Math.round(island.z - back), height: FOOT + STOREY * Math.min(STOREYS, group.grown), ink: island.ink, group: index })
+    }
     for (let seat = 0; seat < free; seat++) {
       const place = spot(people.length + seat, room)
       spots.push({ x: island.x + place.x, z: island.z + place.z, group: index })
@@ -136,7 +149,7 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
       of[person] = index
     }
   }
-  return { groups: placed, x, z, of, spots, reach }
+  return { groups: placed, x, z, of, spots, towers, reach }
 }
 
 /** Capitals five squares wide and seven tall. */
@@ -171,6 +184,6 @@ export function spell(word: string, people: readonly number[], at: { x: ArrayLik
     const turn = (seat++ / seats) * Math.PI * 2 + ring
     put(person, { x: Math.cos(turn) * ring, z: Math.sin(turn) * ring })
   }
-  const island: Island = { x: 0, z: 0, radius, height: 8, ink: 2 }
-  return { groups: [{ key: word, label: '', people: [...people], island }], x, z, of: new Int16Array(at.x.length), spots: [], reach: ring + 1, spelling }
+  const island: Island = { x: 0, z: 0, radius, height: 4, ink: 2 }
+  return { groups: [{ key: word, label: '', people: [...people], island }], x, z, of: new Int16Array(at.x.length), spots: [], towers: [], reach: ring + 1, spelling }
 }

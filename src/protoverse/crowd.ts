@@ -28,12 +28,15 @@ const LASTS: Partial<Record<Doing, number>> = { cheer: 1.8, wave: 2.2, laugh: 2.
 const HEARS = 4.5
 const TALKS = 1.9
 /** How far someone walks to talk, how near they come, and how near a hand can meet another. */
-const VISITS = 6
+const VISITS = 9
 const BESIDE = 0.95
 const REACHES = 1.35
 /** How near your own person is when someone with a question calls them over, and when they run into someone. */
 const CALLS = 5
 const BUMPS = 0.95
+/** How far from their place someone strolls, and how near a tower's middle anyone comes. */
+const STROLLS = 6
+const WALL = 1.75
 /** Work that can go well or badly. */
 const WORK = new Set<Doing>(['type', 'sketch', 'tinker', 'play'])
 const onFoot = (doing: Doing) => doing === 'walk' || doing === 'run'
@@ -77,8 +80,10 @@ export class Crowd {
   habits: readonly (readonly Doing[])[] = []
   /** The ones holding up a sign, since they've asked for something. */
   asking = new Set<number>()
-  /** Which island each is on, once there are islands. Nobody walks over to another one to talk. */
-  on: ArrayLike<number> | null = null
+  /** Whether they stroll about and visit each other, which they don't while they spell a word. */
+  roams = false
+  /** What nobody walks through. */
+  towers: readonly { x: number; z: number }[] = []
 
   private readonly pace: Float32Array
   /** When they next do something, once they're at their place. */
@@ -141,7 +146,7 @@ export class Crowd {
       this.tx[i] = this.homeX[i] = x[i]
       this.tz[i] = this.homeZ[i] = z[i]
       const far = Math.hypot(x[i] - this.x[i], z[i] - this.z[i])
-      this.speed[i] = (2 + far / 4.4) * this.pace[i]
+      this.speed[i] = (2 + far / 6) * this.pace[i]
       // They don't all set off on the same beat.
       this.leaves[i] = this.time + this.random() * 0.7
       if (far > 0.3) this.rest(i, 'idle')
@@ -168,6 +173,20 @@ export class Crowd {
       const at = this.bucketOf(x[i], z[i])
       nexts[i] = heads[at]
       heads[at] = i
+    }
+  }
+
+  /** Out of any tower they've walked into, and a little to one side, so they go round it. */
+  private clear(i: number): void {
+    for (const tower of this.towers) {
+      const [dx, dz] = [this.x[i] - tower.x, this.z[i] - tower.z]
+      if (Math.abs(dx) >= WALL || Math.abs(dz) >= WALL) continue
+      const far = Math.hypot(dx, dz)
+      if (far >= WALL) continue
+      const [ox, oz] = far > 0.001 ? [dx / far, dz / far] : [1, 0]
+      this.x[i] = tower.x + ox * WALL - oz * 0.03
+      this.z[i] = tower.z + oz * WALL + ox * 0.03
+      return
     }
   }
 
@@ -231,6 +250,7 @@ export class Crowd {
       dz += az
       x[i] = px[i] + dx * STEP
       z[i] = pz[i] + dz * STEP
+      this.clear(i)
       const moved = Math.hypot(dx, dz)
       this.walked[i] += moved * STEP
       if (going && moved > 0.5) {
@@ -273,8 +293,9 @@ export class Crowd {
     if (this.away[i]) return this.goHome(i)
     if (WORK.has(this.doing[i]) && this.random() < 0.4) return this.finish(i)
     const mood = this.random()
-    if (mood < 0.12 && this.visit(i)) return
-    if (mood < 0.4) {
+    if (mood < 0.1 && this.visit(i)) return
+    if (mood < 0.24 && this.stroll(i)) return
+    if (mood < 0.45) {
       const near = this.nearest(i, TALKS)
       if (near >= 0) return this.talk(i, near)
     }
@@ -310,10 +331,19 @@ export class Crowd {
     }
   }
 
-  /** Walk over to someone else on this island. They wave on the way. */
+  /** Go for a short walk near their own place, and stand there a while before they come back. */
+  private stroll(i: number): boolean {
+    if (!this.roams || this.asking.has(i)) return false
+    const [turn, far] = [this.random() * Math.PI * 2, 2 + this.random() * (STROLLS - 2)]
+    this.head(i, this.homeX[i] + Math.cos(turn) * far, this.homeZ[i] + Math.sin(turn) * far)
+    this.away[i] = 1
+    return true
+  }
+
+  /** Walk over to someone. They wave on the way. */
   private visit(i: number): boolean {
-    if (!this.on || this.asking.has(i)) return false
-    const near = this.round(i, VISITS, 8).filter((other) => this.on![other] === this.on![i] && !this.away[other])
+    if (!this.roams || this.asking.has(i)) return false
+    const near = this.round(i, VISITS, 8).filter((other) => !this.away[other])
     const other = near[Math.floor(this.random() * near.length)]
     if (other === undefined) return false
     const [dx, dz] = [this.x[i] - this.x[other], this.z[i] - this.z[other]]
@@ -465,6 +495,7 @@ export class Crowd {
     const speed = 5.2
     x[i] += (dx / size) * speed * STEP
     z[i] += (dz / size) * speed * STEP
+    this.clear(i)
     // The edge of the world is a round one.
     const out = Math.hypot(x[i], z[i])
     if (out > this.reach) [x[i], z[i]] = [(x[i] / out) * this.reach, (z[i] / out) * this.reach]

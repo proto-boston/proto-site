@@ -3,7 +3,7 @@
 // pixel of the small picture that's enlarged onto the screen. Heights are in texels too.
 
 /** Blocks along each side of the ground. */
-export const SIDE = 144
+export const SIDE = 240
 const HALF = SIDE / 2
 
 /** Where a place in the world lands in the small picture, right and down from the middle of the ground. */
@@ -17,16 +17,26 @@ export function placeAt(right: number, below: number, height = 0): { x: number; 
   return { x: (sum + difference) / 2, z: (sum - difference) / 2 }
 }
 
-/** A stretch of ground raised for a group. */
+/** A stretch of floor lit for a group. */
 export interface Island {
   x: number
   z: number
   radius: number
-  /** How far it stands out of the sea, in texels. */
+  /** How far it stands above the open floor, in texels. */
   height: number
   /** Which of the inks lights its edge (INKS in world.ts). */
   ink: number
 }
+
+/** What stands behind a place: two blocks a side, and as tall as what its people have made has grown. */
+export interface Tower {
+  x: number
+  z: number
+  height: number
+  ink: number
+}
+/** Added to a tower's ink in `cells`, so it's told from the floor. */
+export const TOWER = 8
 
 /** How long a block takes to rise or sink, and how long the change takes to spread across the ground, in seconds. */
 const RISE = 0.9
@@ -37,13 +47,22 @@ export const RIPPLES = 4
 const RUN = 17
 const FADE = 1.15
 
-/** The ink an open spot on a team is lit in (ISLAND_INKS in world.ts). */
+/** The ink an open spot on a team is lit in. */
 const SPOT = 6
 
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
 
-/** An uneven coast: the same bend for the same place, so an island's edge isn't a drawn circle. */
-const coast = (x: number, z: number) => Math.sin(x * 0.9 + z * 0.35) * 0.45 + Math.sin(z * 1.1 - x * 0.5) * 0.45
+/** An uneven edge: the same bend for the same block, so a place isn't a drawn circle. */
+const ragged = (x: number, z: number) => Math.sin(x * 0.9 + z * 0.35) * 0.45 + Math.sin(z * 1.1 - x * 0.5) * 0.45
+/** A number from 0 to 1 for a block, always the same one. */
+const chance = (i: number, j: number) => {
+  let bits = Math.imul(i + 1, 0x27d4eb2d) ^ Math.imul(j + 1, 0x165667b1)
+  bits = Math.imul(bits ^ (bits >>> 15), 0x2c1b3c6d)
+  return ((bits ^ (bits >>> 13)) >>> 0) / 0x100000000
+}
+/** Here and there on the open floor a cube has come up a little, low enough to step onto. */
+const LOOSE = 0.05
+const looseAt = (i: number, j: number) => (chance(i, j) < LOOSE ? 2 + Math.floor(chance(j, i) * 3) : 0)
 
 /**
  * The ground: a square of blocks, each rising or sinking from where it was to where the islands want
@@ -88,13 +107,13 @@ export class Ground {
     return smooth((time - this.since - away * SPREAD) / RISE)
   }
 
-  /** The sea's own movement. It's flat where there's an island. */
+  /** The floor's own slow movement. It's flat where people have gathered. */
   private wave(x: number, z: number, time: number): number {
     return this.still ? 0 : Math.sin(x * 0.32 + time * 0.9) * 1.6 + Math.sin(z * 0.27 - time * 0.7 + x * 0.11) * 1.6
   }
 
-  /** Raise these islands and let the rest sink. Every block starts from wherever it is now. Each of `spots` is one block lit up. */
-  raise(islands: readonly Island[], time: number, from = { x: 0, z: 0 }, spots: readonly { x: number; z: number }[] = []): void {
+  /** Raise these and let the rest sink. Every block starts from wherever it is now. Each of `spots` is one block lit up. */
+  raise(islands: readonly Island[], time: number, from = { x: 0, z: 0 }, spots: readonly { x: number; z: number }[] = [], towers: readonly Tower[] = []): void {
     const { cells } = this
     for (let j = 0; j < SIDE; j++) {
       for (let i = 0; i < SIDE; i++) {
@@ -103,18 +122,31 @@ export class Ground {
         const done = this.progress(x, z, time)
         cells[at] += (cells[at + 1] - cells[at]) * done
         if (done > 0.5) cells[at + 2] = cells[at + 3]
-        cells[at + 1] = 0
+        cells[at + 1] = looseAt(i, j)
         cells[at + 3] = 0
-        for (const island of islands) {
-          const inside = island.radius + coast(x, z) - Math.hypot(x - island.x, z - island.z)
+      }
+    }
+    // Only the blocks round each place, since the floor is large and most of it is open.
+    for (const island of islands) {
+      const [li, hi, lj, hj] = [island.x - island.radius - 2, island.x + island.radius + 2, island.z - island.radius - 2, island.z + island.radius + 2].map((edge) => Math.min(SIDE - 1, Math.max(0, Math.floor(edge + HALF))))
+      for (let j = lj; j <= hj; j++) {
+        for (let i = li; i <= hi; i++) {
+          const at = (j * SIDE + i) * 4
+          const [x, z] = [i - HALF + 0.5, j - HALF + 0.5]
+          const inside = island.radius + ragged(x, z) - Math.hypot(x - island.x, z - island.z)
           if (inside <= 0) continue
-          // Two steps up from the sea to the top, so it reads as land and not as a plate.
-          const height = inside < 1 ? Math.round(island.height * 0.5) : island.height
-          if (height <= cells[at + 1]) continue
-          cells[at + 1] = height
-          // The rim carries the island's ink: a whole number for the rim, and a half more for the top.
+          cells[at + 1] = island.height
+          // The rim carries the place's ink: a whole number for the rim, and a half more inside it.
           cells[at + 3] = island.ink + (inside < 1.1 ? 0 : 0.5)
         }
+      }
+    }
+    for (const tower of towers) {
+      for (const [i, j] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
+        const at = ((Math.round(tower.z) + j + HALF) * SIDE + Math.round(tower.x) + i + HALF) * 4
+        if (at < 0 || at >= cells.length) continue
+        cells[at + 1] = tower.height
+        cells[at + 3] = TOWER + tower.ink
       }
     }
     for (const { x, z } of spots) {
