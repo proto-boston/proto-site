@@ -1,0 +1,1374 @@
+/* What opens beside the Protoverse's world (Board.tsx): the forum, a post, the composer, a project, a
+   person, a place. One sheet of navy down the right of the page. Inside it things stand apart by
+   space and a hairline, never by a box in a box. */
+
+.board {
+  --link: var(--iris);
+  --in: 24px;
+  position: absolute;
+  z-index: 3;
+  inset: 88px 24px 24px auto;
+  display: flex;
+  flex-direction: column;
+  width: min(392px, 100% - 48px);
+  overflow: clip;
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--radius);
+  background: var(--navy);
+  box-shadow: var(--slab-shadow);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* A drawing needs room, so the panel makes some. */
+.board:has(.easel) {
+  width: max-content;
+  max-width: calc(100% - 48px);
+}
+
+/* The world's own controls keep clear of it. */
+.board:not([data-alone]) ~ footer {
+  padding-right: 440px;
+}
+
+/* The drawing board reaches over them, and its own keys 1 to 8 pick inks. */
+.board:has(.easel) ~ footer {
+  visibility: hidden;
+}
+
+/* No world to stand beside: it's the page. */
+.board[data-alone] {
+  right: 50%;
+  width: min(680px, 100% - 48px);
+  translate: 50% 0;
+}
+
+.board[data-alone]:has(.easel) {
+  width: max-content;
+}
+
+.board[data-alone] ~ p {
+  display: none;
+}
+
+.alone {
+  margin: 0;
+  padding: 16px var(--in);
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .board {
+    animation: slide 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .body > *,
+  .foot {
+    animation: settle 200ms ease-out both;
+  }
+
+  .board :is(button, a) {
+    transition: scale 150ms ease-out;
+  }
+
+  .replies > li[data-landed],
+  .done[data-new] {
+    animation: landed 2.4s ease-out both;
+  }
+
+  .like[aria-pressed='true'] svg {
+    animation: beat 420ms var(--ease-out);
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes landed {
+  from,
+  30% {
+    background-color: rgb(var(--sun-rgb) / 0.14);
+  }
+}
+
+@keyframes beat {
+  30% {
+    scale: 1.45;
+  }
+}
+
+/* ---- Its frame ---- */
+
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 8px 0 16px;
+}
+
+/* Only the way out: the title beside it needs no line of its own above. */
+.bar[data-alone] {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 0;
+}
+
+.bar[data-alone] ~ .body {
+  padding-top: 18px;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px 0 6px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.back svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.close svg {
+  width: 20px;
+  height: 20px;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  min-height: 0;
+  padding: 4px var(--in) 28px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--rule-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.body > * {
+  flex: none;
+}
+
+.alone + .body {
+  padding-top: 20px;
+}
+
+.foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px var(--in) 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.board :is(h2, h3, h4, p, ul, ol) {
+  margin: 0;
+}
+
+.board :is(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+.board h2 {
+  font-family: var(--font-print);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.board h2:focus {
+  outline: none;
+}
+
+.board h3 {
+  font-family: var(--font-print);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.body > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.body > section > * {
+  min-width: 0;
+}
+
+.body > section > :is(ul, ol, form, .empty, .tabs) {
+  width: 100%;
+}
+
+/* Straight after the forum's title there's no need for a line. */
+.board h2 + section {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.soft,
+.missing p,
+.empty p {
+  color: var(--ink-soft);
+}
+
+.missing,
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.empty {
+  padding: 8px 0;
+}
+
+.problem {
+  width: 100%;
+  color: var(--coral);
+  font-size: 14px;
+}
+
+.quiet {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.quiet:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.link {
+  align-self: flex-start;
+  color: var(--link);
+  font-weight: 500;
+  text-underline-offset: 4px;
+}
+
+.buttons,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* What it's about at the left and what to do about it at the right, or across the whole of the next line once that's open. */
+.actions > .quiet:last-child {
+  margin-left: auto;
+}
+
+.done {
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+}
+
+/* Something opened in place, to fill in: set in from the line that opened it. */
+.inset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  padding-left: 16px;
+  border-left: 2px solid var(--rule-strong);
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.confirm p {
+  width: 100%;
+  font-size: 14px;
+}
+
+/* ---- People ---- */
+
+.face {
+  flex: none;
+  display: block;
+  border-radius: var(--radius-sm);
+  background: #31506a;
+  image-rendering: pixelated;
+}
+
+/* The name in a row covers the whole of it. */
+.cover {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.cover::after {
+  content: '';
+  position: absolute;
+  inset: 0 -12px;
+  border-radius: var(--radius-sm);
+}
+
+.cover:focus-visible {
+  outline: none;
+}
+
+.cover:focus-visible::after {
+  outline: 2px solid var(--frost);
+  outline-offset: -2px;
+}
+
+.steps > li,
+.people > li,
+.going > li,
+.projectRow,
+.names > li {
+  position: relative;
+}
+
+.steps > li,
+.people > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+}
+
+:is(.steps, .people, .posts, .going, .teams, .replies) > li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.people > li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.people p {
+  color: var(--ink-soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.names {
+  display: grid;
+  gap: 8px;
+}
+
+.names > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ask {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.was {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+/* ---- Posts in a list ---- */
+
+.post {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px 0;
+}
+
+.post[data-by] {
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.posts > .post:first-child {
+  padding-top: 8px;
+}
+
+.meta,
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.meta strong {
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.meta a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.said {
+  display: block;
+  font-weight: 400;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* In a list a long one stops, and the whole of it is a press away. */
+.post .said {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.under {
+  margin-top: 4px !important;
+  gap: 2px 14px;
+}
+
+.of {
+  overflow-wrap: anywhere;
+}
+
+.solved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+}
+
+.solved svg,
+.verdict svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--sky);
+}
+
+.waiting {
+  color: var(--amber);
+}
+
+.thumb,
+.drawing {
+  background: var(--paper);
+}
+
+.thumb {
+  width: 144px;
+  height: 96px;
+  margin-top: 8px;
+  border-radius: 4px;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin-inline: -10px;
+}
+
+.tabs button {
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tabs button[aria-pressed='true'] {
+  background: rgb(var(--frost-rgb) / 0.14);
+  color: var(--ink);
+}
+
+/* ---- One post ---- */
+
+.whole {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.by {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+}
+
+.by canvas {
+  grid-row: span 2;
+}
+
+.by h2 {
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.by h2 span {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.by a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.by time {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.text {
+  font-family: var(--font-print);
+  font-size: 24px;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.text[data-long] {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.drawing {
+  width: 336px;
+  height: 224px;
+  border-radius: 4px;
+}
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.topics a {
+  color: var(--link);
+  text-underline-offset: 4px;
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.replies > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  margin-inline: -12px;
+  padding: 14px 12px;
+  border-radius: var(--radius-sm);
+}
+
+/* Taking down or reporting an answer is rare, so it waits in the corner until someone's at that answer. */
+.replies > li {
+  position: relative;
+}
+
+/* Room at the end of the first line for what's tucked there. */
+.replies .meta:first-child {
+  padding-right: 60px;
+}
+
+.tucked > .quiet {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  min-height: 28px;
+}
+
+.tucked > :not(.quiet) {
+  margin-top: 12px;
+}
+
+@media (hover: hover) {
+  .replies > li:not(:hover, :focus-within) .tucked > .quiet {
+    opacity: 0;
+  }
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 14px;
+  align-items: end;
+  width: 100%;
+}
+
+.answer .problem {
+  grid-column: 1 / -1;
+}
+
+.helpers {
+  display: grid;
+  gap: 4px;
+}
+
+.helpers button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* ---- Filling things in ---- */
+
+.words {
+  position: relative;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.words label,
+.picks legend {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.words textarea {
+  field-sizing: content;
+  width: 100%;
+  max-height: 200px;
+  padding: 8px 0 9px;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--frost-rgb) / 0.42);
+  border-radius: 0;
+  background: none;
+  caret-color: var(--sun);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+  scrollbar-width: thin;
+}
+
+.words textarea::placeholder {
+  color: var(--ink-soft);
+}
+
+.words textarea:focus-visible {
+  outline: none;
+  border-color: var(--sun);
+  box-shadow: 0 1px 0 var(--sun);
+}
+
+.words textarea[aria-invalid] {
+  border-color: var(--coral);
+}
+
+.count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.count[data-near] {
+  color: var(--amber);
+}
+
+.picks {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picks legend {
+  margin-bottom: 10px;
+}
+
+.picks label {
+  position: relative;
+  cursor: pointer;
+}
+
+.chips,
+.lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips label,
+.kinds label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.kinds label {
+  justify-content: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+:is(.chips, .kinds) label:has(:checked) {
+  border-color: var(--sun);
+  color: var(--sun);
+}
+
+:is(.chips, .kinds) label:has(:disabled) {
+  border-color: var(--rule);
+  color: var(--ink-dim);
+  cursor: default;
+}
+
+.picks label:has(:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.lines {
+  display: grid;
+  gap: 0;
+}
+
+.lines label,
+.ownProjects label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+}
+
+/* As tall as its picture and a little room, however long the title. */
+.ownProjects label {
+  padding-block: 6px;
+}
+
+/* A round to fill, since these are lines and not boxes. */
+:is(.lines, .ownProjects) label::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 50%;
+}
+
+:is(.lines, .ownProjects) label:has(:checked)::before {
+  border: 5px solid var(--sun);
+}
+
+.ownProjects label {
+  min-height: 56px;
+}
+
+/* Who a question goes to, over the button that sends it. */
+.reach {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.reached {
+  flex: 1;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.composer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ---- The drawing board ---- */
+
+.composer[data-kind='drawing'] h2 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.composer[data-kind='drawing'] .kinds {
+  display: flex;
+}
+
+.composer[data-kind='drawing'] .kinds label {
+  min-height: 40px;
+  padding: 0 14px;
+}
+
+.composer[data-kind='drawing'] .body {
+  gap: 12px;
+}
+
+.composer[data-kind='drawing'] .foot {
+  flex-wrap: nowrap;
+}
+
+.easel {
+  display: grid;
+  grid-template-columns: auto 176px;
+  gap: 12px 24px;
+}
+
+.idea {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  min-width: 0;
+  min-height: 36px;
+}
+
+.idea p {
+  font-family: var(--font-print);
+  font-size: 20px;
+  letter-spacing: -0.015em;
+}
+
+.paper {
+  position: relative;
+  overflow: clip;
+  border-radius: 4px;
+}
+
+.paper canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.paper canvas[data-tool='fill'] {
+  cursor: cell;
+}
+
+/* Squares, as faint as they can be and still be counted. */
+.paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(to right, rgb(var(--navy-rgb) / 0.07) 0 1px, transparent 1px var(--square)),
+    repeating-linear-gradient(to bottom, rgb(var(--navy-rgb) / 0.07) 0 1px, transparent 1px var(--square));
+  pointer-events: none;
+}
+
+.paper:has(canvas:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: 3px;
+}
+
+.paper[data-issue] {
+  outline: 2px solid var(--coral);
+}
+
+.fold {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 50%;
+  border-left: 1px dashed rgb(var(--navy-rgb) / 0.5);
+  pointer-events: none;
+}
+
+.tip {
+  position: absolute;
+  z-index: 1;
+  box-shadow: 0 0 0 1px var(--harbor), 0 0 0 2px var(--frost);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.kit {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+.inks {
+  display: grid;
+  grid-template-columns: repeat(4, 38px);
+  gap: 8px;
+}
+
+.inks button {
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.inks button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--navy), 0 0 0 4px var(--frost);
+}
+
+.toolsOf {
+  display: grid;
+  gap: 2px;
+  margin-inline: -10px;
+}
+
+.toolsOf button,
+.sizes button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.toolsOf svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+:is(.toolsOf, .sizes) button[aria-pressed='true'] {
+  background: rgb(var(--frost-rgb) / 0.14);
+  color: var(--ink);
+}
+
+.sizes {
+  display: flex;
+  gap: 2px;
+  margin-inline: -10px;
+}
+
+.sizes button {
+  justify-content: center;
+  width: 44px;
+}
+
+.sizes button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sizes span {
+  background: currentColor;
+}
+
+.whole > .quiet {
+  justify-self: start;
+}
+
+.turns {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---- One project ---- */
+
+/* Who else has it open right now. Empty it takes no room, but it's still there to be heard from. */
+.together {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.together:empty {
+  position: absolute;
+}
+
+.together span {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.shot {
+  background: rgb(var(--frost-rgb) / 0.06);
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-media);
+}
+
+.big {
+  align-self: flex-start;
+  width: 216px;
+  height: 180px;
+  border-radius: 4px;
+}
+
+.small {
+  flex: none;
+  width: 48px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+canvas.small {
+  width: 36px;
+  height: 30px;
+  margin: 5px 6px;
+}
+
+.projectRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+
+.projects > li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.like {
+  gap: 8px;
+}
+
+.like svg {
+  width: 11px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  overflow: visible;
+}
+
+.like[aria-pressed='true'] svg {
+  fill: var(--sun);
+  stroke: var(--sun);
+}
+
+/* ---- One person ---- */
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.person > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.team {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+}
+
+.going > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.going span {
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-align: end;
+}
+
+/* ---- An island ---- */
+
+.place {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.place canvas {
+  width: 72px;
+  height: 60px;
+  border-radius: 4px;
+}
+
+.place > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.place p {
+  color: var(--ink-soft);
+}
+
+/* The one thing to do here, on the ground itself, so it's plainly first. */
+.do {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius-media);
+  background: var(--harbor);
+}
+
+.do > div {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  min-width: 0;
+}
+
+.do .link {
+  align-self: center;
+  font-size: 14px;
+}
+
+.do p {
+  width: 100%;
+  color: var(--ink-soft);
+}
+
+.do .quote {
+  margin-top: -8px;
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.teams > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  align-items: center;
+  padding: 14px 0;
+}
+
+.teams h4 {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.room {
+  display: flex;
+  grid-column: 1;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+/* The lit squares on the ground in the world, one for each place still open. */
+.room i {
+  width: 9px;
+  height: 9px;
+  background: var(--sun);
+}
+
+.room i:last-of-type {
+  margin-right: 4px;
+}
+
+.teams .names {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.teams .names > li {
+  gap: 6px;
+}
+
+.teams .face {
+  border-radius: 4px;
+}
+
+.teams .names a {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.teams .ask {
+  grid-area: 1 / 2 / span 2;
+}
+
+/* ---- Under a hand, and by keyboard ---- */
+
+.board :is(button, .ask):not(:disabled):active {
+  scale: var(--press, 1);
+}
+
+@media (hover: hover) {
+  .cover:hover::after {
+    background: rgb(var(--frost-rgb) / 0.05);
+  }
+
+  :is(.back, .close, .tabs button, .toolsOf button, .sizes button:not(:disabled), .helpers button):hover {
+    background: rgb(var(--frost-rgb) / 0.08);
+    color: var(--ink);
+  }
+
+  .quiet:not(:disabled):hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  :is(.meta a, .by a, .teams .names a, .names a:not(.cover)):hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .ask:hover {
+    background: var(--glass-strong);
+  }
+
+  :is(.chips, .kinds) label:not(:has(:disabled), :has(:checked)):hover {
+    border-color: var(--frost);
+  }
+
+  .words textarea:not(:focus):hover {
+    border-color: var(--frost);
+  }
+}
+
+:is(.back, .close, .quiet, .link, .ask, .tabs button, .topics a, .meta a, .by a, .names a:not(.cover), .helpers button, .toolsOf button, .sizes button, .inks button):focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
