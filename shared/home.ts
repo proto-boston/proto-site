@@ -261,8 +261,10 @@ export interface HomeHackathon {
 
 export interface IncomingRequest {
   id: number
-  hackathon: Pick<Hackathon, 'id' | 'name'>
-  from: { id: number; name: string; photo: string | null; year: string; major: string; pace: Pace }
+  hackathon: Pick<Hackathon, 'id' | 'name' | 'starts' | 'ends'>
+  from: Pick<Person, 'id' | 'name' | 'photo' | 'year' | 'major' | 'pace' | 'brings'>
+  /** The day they asked, yyyy-mm-dd. */
+  day: string
   note: string
   /** You're going to it already. If not, saying yes puts you down for it. */
   going: boolean

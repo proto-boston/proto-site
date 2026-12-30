@@ -177,15 +177,16 @@ export const INBOX = {
   asks: (name: string) => `${name} wants to team up`,
   about: (hackathon: string, more: number) => (more > 0 ? `for ${hackathon}, and ${more} more` : `for ${hackathon}`),
   none: 'No invites right now. When someone asks you to team up, it lands here.',
-  wants: (hackathon: string) => `Wants to team up for ${hackathon}`,
+  wants: 'Wants to team up for',
+  noNote: 'They didn’t leave a message.',
   accepted: (name: string) => `You and ${name} are a team.`,
   declined: (name: string) => `You passed on ${name}’s invite.`,
-  accept: 'Team up',
-  accepting: 'Teaming up…',
-  decline: 'Not this time',
-  see: 'See their card',
+  accept: 'Accept',
+  accepting: 'Accepting…',
+  decline: 'Decline',
+  see: 'See Their Card',
   /** They asked you to one you haven't said you're going to. */
-  joins: 'You’re not going yet. Teaming up says you are.',
+  joins: 'You’re not going yet. Accepting says you are.',
 } as const
 
 /** What the board announces: over Home until it's read, and in the inbox. */

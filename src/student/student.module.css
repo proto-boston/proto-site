@@ -1864,49 +1864,6 @@ textarea.box:focus-visible {
 }
 
 /* An invite: who, what they said, and your answer. */
-.invite {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 14px clamp(16px, 2vw, 32px);
-}
-
-.invite p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.mailPart {
-  display: grid;
-  gap: 18px;
-}
-
-.mailPart > h2 {
-  margin: 0;
-  font-family: var(--font-print);
-  font-size: var(--name-size);
-  font-weight: 400;
-  letter-spacing: -0.015em;
-}
-
-.invite h3 {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: var(--lede-size);
-  font-weight: 500;
-  line-height: 1.3;
-}
-
-@media (max-width: 1000px) {
-  .invite {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .invite .buttons {
-    grid-column: 2;
-  }
-}
-
 @media (max-width: 1000px) {
   .shell {
     grid-template-columns: 212px minmax(0, 1fr);

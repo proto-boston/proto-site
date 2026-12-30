@@ -6,8 +6,8 @@ import ui from '../components/ui.module.css'
 import { INBOX_PATH, NEWS } from '../content/studentHome'
 import { api } from '../lib/api'
 import { formatDay } from '../lib/dates'
+import panels from './inbox.module.css'
 import look from './news.module.css'
-import { Facts } from './parts'
 import styles from './student.module.css'
 
 // What the board tells students: the newest as a banner on Home until it's read, and all of them in
@@ -57,32 +57,34 @@ export function NewsList({ items }: { items: readonly Announcement[] }) {
     if (/^#news-\d+$/.test(hash)) list.current?.querySelector(hash)?.scrollIntoView({ block: 'center' })
   }, [hash])
   return (
-    <ul ref={list} className={ui.rows} role="list">
+    <ul ref={list} className={panels.panels} role="list">
       {items.map((item) => (
-        <li key={item.id} id={`news-${item.id}`} className={look.item}>
-          <div>
-            <h3>
-              {item.title}
-              {fresh.includes(item.id) && <span className={look.new}>{NEWS.fresh}</span>}
-            </h3>
-            <p className={ui.small}>
-              <Facts items={[formatDay(item.day), item.hackathon && NEWS.about(item.hackathon)]} />
-            </p>
+        <li key={item.id} id={`news-${item.id}`} className={panels.panel}>
+          <div className={panels.about}>
+            {item.picture && <img src={item.picture} alt="" />}
+            <p>{formatDay(item.day)}</p>
+            {item.hackathon && <p>{NEWS.about(item.hackathon)}</p>}
+            {fresh.includes(item.id) && <p className={panels.new}>{NEWS.fresh}</p>}
+          </div>
+          <div className={panels.says}>
+            <h3>{item.title}</h3>
             <p className={styles.written}>{item.body}</p>
-            {item.link &&
-              (item.link.startsWith('/') ? (
-                <Link className={ui.textLink} to={item.link}>
+          </div>
+          {item.link && (
+            <div className={panels.act}>
+              {item.link.startsWith('/') ? (
+                <Link className={ui.secondary} to={item.link}>
                   {NEWS.open}
                   <span className={ui.srOnly}>: {item.title}</span>
                 </Link>
               ) : (
-                <a className={ui.textLink} href={item.link} target="_blank" rel="noopener noreferrer">
+                <a className={ui.secondary} href={item.link} target="_blank" rel="noopener noreferrer">
                   {NEWS.open} <span aria-hidden="true">↗</span>
                   <span className={ui.srOnly}>: {item.title} (opens in a new tab)</span>
                 </a>
-              ))}
-          </div>
-          {item.picture && <img src={item.picture} alt="" />}
+              )}
+            </div>
+          )}
         </li>
       ))}
     </ul>

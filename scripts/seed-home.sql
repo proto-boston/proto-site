@@ -95,6 +95,10 @@ INSERT INTO team_requests (hackathon_id, from_id, to_id, note, status, answered_
 SELECT h.id, a.id, b.id, x.note, x.status, CASE x.status WHEN 'accepted' THEN datetime('now') END
 FROM x JOIN hackathons h ON h.name = 'MakeMIT' JOIN students a ON a.email = x.sender JOIN students b ON b.email = x.receiver;
 
+-- Felix asks about Bitcamp, and leaves no message.
+INSERT INTO team_requests (hackathon_id, from_id, to_id)
+SELECT h.id, a.id, b.id FROM hackathons h JOIN students a ON a.email = 'felix@bu.edu' JOIN students b ON b.email = 'maya@bu.edu' WHERE h.name = 'Bitcamp';
+
 INSERT INTO teams (hackathon_id, request_id, size_goal)
 SELECT r.hackathon_id, r.id, 4 FROM team_requests r JOIN students a ON a.id = r.from_id JOIN students b ON b.id = r.to_id
 WHERE r.status = 'accepted' AND a.email = 'lucia@bu.edu' AND b.email = 'maya@bu.edu';

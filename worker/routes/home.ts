@@ -29,7 +29,7 @@ import { reportInput } from '../../shared/reports'
 import { slugOf } from '../../shared/slug'
 import { mailOf, markRead } from '../lib/announcements'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
-import { bostonToday } from '../lib/dates'
+import { bostonDay, bostonToday } from '../lib/dates'
 import { ApiError, bodyFields, idParam, issuesOf, parseInput, readBody } from '../lib/http'
 import { goTo, notGoing, savePlans } from '../lib/plans'
 import { report } from '../lib/reports'
@@ -138,13 +138,13 @@ app.get('/api/home', async (c) => {
       .bind(me.id)
       .all<{ hackathon_id: number; name: string; size_goal: number; id: number; member: string; brings: string; photo: string | null; confirmed: number }>(),
     DB.prepare(
-      `SELECT r.id, r.note, r.hackathon_id, h.name AS hackathon, s.id AS from_id, s.name, ${PHOTO_SQL}, s.year, s.major, s.pace,
+      `SELECT r.id, r.note, r.created_at, r.hackathon_id, h.name AS hackathon, h.starts, h.ends, s.id AS from_id, s.name, ${PHOTO_SQL}, s.year, s.major, s.pace, s.brings,
          EXISTS (SELECT 1 FROM hackathon_entries e WHERE e.hackathon_id = r.hackathon_id AND e.student_id = r.to_id) AS going
        FROM team_requests r JOIN hackathons h ON h.id = r.hackathon_id JOIN students s ON s.id = r.from_id
-       WHERE r.to_id = ? AND r.status = 'pending' AND h.published = 1 AND h.ends >= ? ORDER BY r.created_at, r.id`,
+       WHERE r.to_id = ? AND r.status = 'pending' AND h.published = 1 AND h.ends >= ? ORDER BY r.created_at DESC, r.id DESC`,
     )
       .bind(me.id, bostonToday())
-      .all<{ id: number; note: string; hackathon_id: number; hackathon: string; from_id: number; name: string; photo: string | null; year: string; major: string; pace: Pace; going: number }>(),
+      .all<{ id: number; note: string; created_at: string; hackathon_id: number; hackathon: string; starts: string; ends: string; from_id: number; name: string; photo: string | null; year: string; major: string; pace: Pace; brings: string; going: number }>(),
   ])
 
   const data: HomeData = {
@@ -154,9 +154,10 @@ app.get('/api/home', async (c) => {
     requests: requests.results.map(
       (row): IncomingRequest => ({
         id: row.id,
-        hackathon: { id: row.hackathon_id, name: row.hackathon },
-        from: { id: row.from_id, name: row.name, photo: row.photo, year: row.year, major: row.major, pace: row.pace },
+        hackathon: { id: row.hackathon_id, name: row.hackathon, starts: row.starts, ends: row.ends },
+        from: { id: row.from_id, name: row.name, photo: row.photo, year: row.year, major: row.major, pace: row.pace, brings: listOf(row.brings) },
         note: row.note,
+        day: bostonDay(row.created_at),
         going: row.going === 1,
       }),
     ),
