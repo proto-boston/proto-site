@@ -6,7 +6,7 @@ import { reducedMotion } from '../lib/useInView'
 import { seeded } from '../student/skyline'
 import { anchorOf, REACTS, type Unsaid } from '../../shared/live'
 import type { Look } from '../../shared/protoverse'
-import type { Cast } from './cast'
+import { type Cast, type Made, talkOf } from './cast'
 import { Crowd, type Doing, headingOf, STEP, turnTo } from './crowd'
 import { CLIPS, type Clip, FACE_OF, FACES, SIT_LOOP, STRIDE } from './figure'
 import { layFloor, OUT } from './floor'
@@ -119,6 +119,9 @@ export class Engine {
   private readonly labels = new Map<number, HTMLElement>()
   /** What's on the billboard. */
   private face: HTMLElement | null = null
+  private plane: HTMLElement | null = null
+  /** When each project last had sparks over it, by its key. */
+  private readonly glad = new Map<string, number>()
   /** The other people here, once the world has opened, and which places on this field they can be beside. */
   private live: Live | null = null
   private here: number[] = []
@@ -181,8 +184,39 @@ export class Engine {
 
   /** What's been said, liked or asked has changed. The people are the same ones in the same order. */
   update(cast: Cast): void {
+    const before = new Map(this.cast.made.map((made) => [made.key, made.likes + talkOf(this.cast, made)]))
+    // Something has just been upvoted or talked about: everyone there sees it.
+    for (const made of cast.made) if (made.likes + talkOf(cast, made) > (before.get(made.key) ?? Infinity)) this.burst(made)
     this.cast = cast
+    this.warm()
     this.crowd.asking = new Set(cast.people.flatMap(({ asking }, i) => (asking ? [i] : [])))
+  }
+
+  /** Sparks over a project's people, wherever they stand, and they cheer. Your own upvote does it at once, and not again when it's read back. */
+  burst({ key, people }: Made): void {
+    const { crowd, world, current } = this
+    if (crowd.time < (this.glad.get(key) ?? -Infinity) + 10) return
+    this.glad.set(key, crowd.time)
+    const patch = current?.groups.find((group) => group.key === key)?.patch
+    const [x, z] = patch ? [patch.x, patch.z] : [crowd.x[people[0]], crowd.z[people[0]]]
+    world.burst(x, z, patch?.ink ?? 2)
+    for (const person of people) crowd.cue(person, 'cheer', 0.5)
+  }
+
+  /** Light the gatherings up by how much is going on round each, and draw more people over to them. */
+  private warm(): void {
+    const { crowd, world, cast, current } = this
+    if (!current) return
+    const heats = new Map(cast.made.map(({ key, heat }) => [key, heat]))
+    crowd.heat.fill(0)
+    world.hot = []
+    crowd.sights = current.groups.flatMap(({ key, patch, people, loose }) => {
+      if (loose) return []
+      const heat = heats.get(key) ?? 0
+      for (const person of people) crowd.heat[person] = heat
+      if (heat) world.hot.push({ x: patch.x, z: patch.z, radius: patch.radius, ink: patch.ink, heat })
+      return Array.from({ length: 1 + heat * 2 }, () => patch)
+    })
   }
 
   /** You've changed how you look. */
@@ -220,6 +254,7 @@ export class Engine {
     crowd.roams = false
     crowd.facing = plan.facing
     crowd.solid = []
+    world.hot = []
     world.raise(null)
     crowd.place(plan.x, plan.z)
     crowd.reach = plan.reach
@@ -230,7 +265,7 @@ export class Engine {
     this.following = false
     this.aim = { x: 0, y: -18 }
     // The ground comes up from under them, from the middle out.
-    ground.floor = layFloor(world.reach = this.reachNow(), [], false)
+    ground.floor = layFloor(world.reach = this.reachNow(), [])
     ground.raise([], 0.3)
     this.zoomToFit()
   }
@@ -359,8 +394,8 @@ export class Engine {
     // The buildings, and the billboard from end to end.
     const { x: bx, z: bz, long } = next.billboard ?? { x: 0, z: 0, long: 0 }
     crowd.solid = [...floor.solid, ...Array.from({ length: Math.floor(long / 2) }, (_, i) => ({ x: bx - 0.5, z: bz - long / 2 + 1 + i * 2, wall: AROUND }))]
-    crowd.sights = next.groups.flatMap(({ patch, loose }) => (loose ? [] : [patch]))
     crowd.facing = next.facing
+    this.warm()
     if (first) {
       crowd.place(next.x, next.z)
       this.show(next, spread)
@@ -472,6 +507,11 @@ export class Engine {
   /** What's on the billboard. */
   screen = (element: HTMLElement | null) => {
     this.face = element
+  }
+
+  /** The plane that flies beside the billboard. */
+  fly = (element: HTMLElement | null) => {
+    this.plane = element
   }
 
   label = (group: number, element: HTMLElement | null) => {
@@ -794,7 +834,7 @@ export class Engine {
 
   /** Keep the newest projects on the billboard: sheared up to the right as the world is seen, behind the hole that's left for them. */
   private slant(): void {
-    const { world, current, frame, face } = this
+    const { world, current, frame, face, plane } = this
     const board = current?.billboard
     if (!face) return
     const at = board && world.shown(board.x, board.z + board.long / 2, board.height + board.tall)
@@ -802,7 +842,9 @@ export class Engine {
     const { unit } = world
     const seen = at && at.x < frame.clientWidth / 2 && at.x + wide * unit > -frame.clientWidth / 2 && at.y - (wide / 2) * unit < frame.clientHeight / 2 && at.y + high * unit > -frame.clientHeight / 2
     face.style.visibility = seen ? 'visible' : 'hidden'
+    plane?.toggleAttribute('data-up', Boolean(seen))
     if (!seen) return
+    if (plane) plane.style.transform = `matrix(${unit}, ${-unit / 2}, 0, ${unit}, ${at.x}, ${at.y})`
     face.style.width = `${wide}px`
     face.style.height = `${high}px`
     face.style.transform = `matrix(${unit}, ${-unit / 2}, 0, ${unit}, ${at.x}, ${at.y})`
@@ -830,7 +872,7 @@ export class Engine {
 
   /**
    * Whose pop-up comes next, or -1: somebody in view and standing still who has made something,
-   * clear of the others that are up. What more people have upvoted comes round more often, and
+   * clear of the others that are up. What's gaining, and what more people have upvoted, comes round more often, and
    * nothing is up twice at once.
    */
   private nextUp(open: readonly number[], place: (person: number) => { x: number; y: number }): number {
@@ -855,7 +897,7 @@ export class Engine {
       if (taken.some((other) => Math.abs(other.x - x) < CARD.w + BETWEEN && Math.abs(other.y - y) < CARD.h + BETWEEN / 2)) continue
       if (this.written.some((other) => Math.abs(other.x - x) < CARD.w * 0.8 && other.y < y + 20 && other.y > y - CARD.h - 40)) continue
       if (board && Math.abs(board.x - x) < 200 * world.unit + CARD.w / 2 && Math.abs(board.y - (y - CARD.h / 2)) < 150 * world.unit + CARD.h / 2) continue
-      const score = this.random() * (1.4 + Math.log2(1 + cast.made[project].likes) * 0.5)
+      const score = this.random() * (1.4 + Math.log2(1 + cast.made[project].likes) * 0.3 + cast.made[project].heat * 0.6)
       if (score > most) [best, most] = [person, score]
     }
     return best

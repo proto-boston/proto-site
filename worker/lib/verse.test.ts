@@ -244,6 +244,9 @@ test('upvotes go on and off, are counted, and three make a project bright', asyn
   for (const id of [2, 2, 4]) await like(db.d1, member(id), 11, true)
   const plant = async (id: number) => (await db.see(id)).projects[0]
   assert.deepEqual([(await plant(2)).likes, (await plant(2)).bright, (await plant(2)).liked, (await plant(5)).liked], [2, false, true, false])
+  // One from long ago still counts, but it isn't rising.
+  await db.d1.prepare("UPDATE protoverse_likes SET created_at = datetime('now', '-9 days') WHERE student_id = 2").run()
+  assert.deepEqual([(await plant(2)).likes, (await plant(2)).rising], [2, 1])
   await like(db.d1, member(5), 11, true)
   assert.equal((await plant(5)).bright, true)
   await like(db.d1, member(5), 11, false)

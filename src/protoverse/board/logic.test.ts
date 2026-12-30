@@ -15,7 +15,7 @@ const reply = (id: number, who: number) => ({ id, person: who, text: '', at: '' 
 const verse = (): Verse => ({
   me: { id: 1, can: true, stopped: false, public: true, asked: [] },
   people: [person(1, ['AI', 'Frontend'], at(null, true)), person(2, ['AI'], at(7, true)), person(3, ['Hardware', 'Health'], at(7, true)), person(4, ['AI', 'Hardware'], at(null, true)), person(5, []), person(6, ['AI'], at(8, false))],
-  projects: [{ id: 10, title: 'Plant', link: 'https://example.com/plant', picture: '', person: 2, likes: 0, bright: false, liked: false }],
+  projects: [{ id: 10, title: 'Plant', link: 'https://example.com/plant', picture: '', person: 2, likes: 0, rising: 0, bright: false, liked: false }],
   posts: [post(6, 5, { project: 10 }), post(5, 2, { kind: 'update', project: 10 }), post(4, 2, { kind: 'help', topics: ['AI'] }), post(3, 4, { kind: 'help', topics: ['AI'], solved: true })],
   hackathons: [{ id: 1, name: 'MakeMIT', starts: '', ends: '' }],
   teams: [{ id: 8, hackathon: 1, name: 'Full House', people: [6], room: 0 }, { id: 7, hackathon: 1, name: 'Lobsters', people: [2, 3], room: 1 }],

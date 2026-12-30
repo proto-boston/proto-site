@@ -16,7 +16,7 @@ export function ProjectCard({ made, hang }: { made: Made; hang: (element: HTMLEl
   const talk = talkOf(cast, made)
   return (
     <div ref={hang} className={styles.anchor}>
-      <div className={`${styles.bubble} ${styles.card}`} data-card>
+      <div className={`${styles.bubble} ${styles.card}`} data-card data-hot={made.heat || undefined}>
         <Link to={href({ on: 'project', key: made.key })} draggable={false}>
           <ProjectPicture made={made} className={styles.shot} />
           <span className={styles.titled}>{made.title}</span>

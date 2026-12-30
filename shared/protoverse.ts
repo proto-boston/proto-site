@@ -67,6 +67,8 @@ export interface VerseProject {
   person: number
   /** How many people have upvoted it. */
   likes: number
+  /** How many of them in the last seven days. */
+  rising: number
   /** Enough of them for people to gather round it. */
   bright: boolean
   /** Whether you do. */

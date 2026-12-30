@@ -20,7 +20,7 @@ export function useUpvote(made: Made) {
     problem: problem('like'),
     press: async () => {
       setWish(!on)
-      if (!on) world()?.hail(made.people, 'cheer')
+      if (!on) world()?.burst(made)
       // The same project on each teammate's card.
       await run('like', () => Promise.all(made.ids.map((id) => api(`/home/projects/${id}/like`, { body: { liked: !on } }))))
       setWish(null)

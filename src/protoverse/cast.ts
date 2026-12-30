@@ -25,13 +25,18 @@ export interface Made {
   /** The same thing on each teammate's card. A like goes on them all. */
   ids: number[]
   people: number[]
-  /** How many people have upvoted it. */
+  /** How many people have upvoted it, and how many of them this week. */
   likes: number
+  rising: number
+  /** How much is going on round it this week, from 0 to 3, which is how much of a show the place puts on for it. */
+  heat: Heat
   bright: boolean
   liked: boolean
   /** What its people are into, the one most of them share first. */
   topics: string[]
 }
+
+export type Heat = 0 | 1 | 2 | 3
 
 export interface Cast {
   people: Member[]
@@ -65,6 +70,13 @@ const GATHERED = 8
 /** How many somebody searched for stand together. More than this and they'd only be a crowd. */
 const FOUND = 12
 
+/** This week's upvotes and twice its comments, which take more doing, for each step of heat. */
+const HEATS = [5, 10, 20]
+/** The most projects that are hot at once, and the most that are as hot as it gets. More, and it would mean nothing. */
+const HOT = 6
+const HOTTEST = 2
+const WEEK = 7 * 24 * 60 * 60 * 1000
+
 const byCount = (items: readonly string[]) => {
   const counts = new Map<string, number>()
   for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1)
@@ -72,7 +84,7 @@ const byCount = (items: readonly string[]) => {
 }
 
 /** `order` keeps everyone where they were in the list when new posts are read. Someone new goes at the end, and the crowd takes them in when it's next made. */
-export function castOf(verse: Verse, order?: readonly number[]): Cast {
+export function castOf(verse: Verse, order?: readonly number[], now = Date.now()): Cast {
   const known = new Map(verse.people.map((person) => [person.id, person]))
   const listed = order ? order.flatMap((id) => known.get(id) ?? []) : verse.people
   const at = new Map(listed.map((person, index) => [person.id, index]))
@@ -82,18 +94,24 @@ export function castOf(verse: Verse, order?: readonly number[]): Cast {
     const person = at.get(project.person)
     if (person === undefined) continue
     const key = projectKey(project)
-    const one = made.get(key) ?? { key, title: project.title, link: project.link, picture: '', ids: [], people: [], likes: 0, bright: false, liked: false, topics: [] }
+    const one = made.get(key) ?? { key, title: project.title, link: project.link, picture: '', ids: [], people: [], likes: 0, rising: 0, heat: 0, bright: false, liked: false, topics: [] }
     made.set(key, one)
     one.picture ||= project.picture
     one.ids.push(project.id)
     if (!one.people.includes(person)) one.people.push(person)
     // On two teammates' cards, an upvote is on both.
     one.likes = Math.max(one.likes, project.likes)
+    one.rising = Math.max(one.rising, project.rising)
     one.bright ||= project.bright
     one.liked ||= project.liked
   }
   const all = [...made.values()]
   for (const one of all) one.topics = byCount(one.people.flatMap((person) => listed[person].interests))
+  // What's gaining, and not what gained long ago: everyone's work gets its turn.
+  const recent = ({ at: when }: { at: string }) => now - Date.parse(when) < WEEK
+  const said = (one: Made) => posts.reduce((sum, post) => sum + (post.project !== null && one.ids.includes(post.project) ? Number(recent(post)) + post.replies.filter(recent).length : 0), 0)
+  const scores = all.map((one) => ({ one, score: one.rising + said(one) * 2 })).toSorted((a, b) => b.score - a.score)
+  for (const [rank, { one, score }] of scores.slice(0, HOT).entries()) one.heat = Math.min(HEATS.filter((least) => score >= least).length, rank < HOTTEST ? 3 : 2) as Heat
   const people = listed.map((person, index): Member => {
     const theirs = posts.filter((post) => post.person === person.id)
     return { ...person, said: theirs[0] ?? null, asking: theirs.find((post) => post.kind === 'help' && !post.solved) ?? null, making: all.flatMap((one, place) => (one.people.includes(index) ? [place] : [])) }
@@ -106,8 +124,16 @@ export function talkOf(cast: Cast, made: Made): number {
   return cast.posts.reduce((sum, post) => sum + (post.project !== null && made.ids.includes(post.project) ? 1 + post.replies.length : 0), 0)
 }
 
-/** Whether a project brings people together: more than one of them makes it, or plenty like it. Anyone else carries theirs about with them. */
-export const gathers = (made: Made) => made.people.length > 1 || made.bright
+/** The next hackathon that anyone here is going to, or the next there is. */
+export function readyFor({ hackathons, people }: Cast, now: number): Cast['hackathons'][number] | undefined {
+  const day = new Date(now)
+  const today = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+  const ahead = hackathons.filter(({ starts }) => starts >= today).toSorted((a, b) => a.starts.localeCompare(b.starts))
+  return ahead.find(({ id }) => people.some(({ going }) => going.some(({ hackathon }) => hackathon === id))) ?? ahead[0]
+}
+
+/** Whether a project brings people together: more than one of them makes it, or plenty like it or are talking about it. Anyone else carries theirs about with them. */
+export const gathers = (made: Made) => made.people.length > 1 || made.bright || made.heat > 0
 
 /**
  * Everyone, one way or another. People stand together only for a reason: they make the same project,
@@ -137,7 +163,7 @@ export function groupsBy(cast: Cast, by: By): RoomGroup[] {
   return share(people.length, (person) => keysOf(people[person]), OPEN).map((group): RoomGroup => {
     if (group.key === OPEN) return { ...group, label: '', role: 'open', loose: true }
     const standing = group.people.filter((person) => stands(person, group.key)).slice(0, GATHERED)
-    return { ...group, people: standing, round: group.people.filter((person) => !standing.includes(person)), label: labelOf(group.key), role }
+    return { ...group, people: standing, round: group.people.filter((person) => !standing.includes(person)), label: labelOf(group.key), role, heat: by === 'projects' ? made.find((one) => one.key === group.key)?.heat : 0 }
   })
 }
 

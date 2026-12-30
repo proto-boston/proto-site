@@ -14,6 +14,7 @@ import { VerseContext, type VerseApp } from './context'
 import type { Doing } from './crowd'
 import { Engine } from './engine'
 import styles from './protoverse.module.css'
+import { Plane } from './Plane'
 import { ProjectCard } from './ProjectCard'
 import { Reactions } from './Reactions'
 import { type Heard, Together } from './Together'
@@ -233,6 +234,7 @@ export function Protoverse() {
         <meta name="description" content={PROTOVERSE.description} />
         <div ref={frame} className={styles.frame} role="group" aria-label={PROTOVERSE.world}>
           <Billboard cast={cast} hang={(element) => engine.current?.screen(element)} />
+          <Plane cast={cast} hang={(element) => engine.current?.fly(element)} />
           {groups.map(
             (group, at) =>
               group.label && (labelled || (at === pointed && !card)) && (

@@ -13,9 +13,9 @@ const verse = (): Verse => ({
   me: { id: 1, can: true, stopped: false, public: true, asked: [] },
   people: [person(1, ['AI', 'Frontend'], at(null, true)), person(2, ['AI'], at(7, true)), person(3, ['Hardware', 'Health'], at(7, true)), person(4, ['AI', 'Hardware'], at(null, true)), person(5, ['Climate']), person(6, ['AI'], at(8, false))],
   projects: [
-    { id: 10, title: 'Plant', link: 'https://www.example.com/plant/', picture: '', person: 2, likes: 0, bright: false, liked: false },
-    { id: 11, title: 'Plant', link: 'https://example.com/plant', picture: '/p.png', person: 3, likes: 4, bright: true, liked: true },
-    { id: 12, title: 'Boat', link: '', picture: '', person: 5, likes: 0, bright: false, liked: false },
+    { id: 10, title: 'Plant', link: 'https://www.example.com/plant/', picture: '', person: 2, likes: 0, rising: 0, bright: false, liked: false },
+    { id: 11, title: 'Plant', link: 'https://example.com/plant', picture: '/p.png', person: 3, likes: 4, rising: 1, bright: true, liked: true },
+    { id: 12, title: 'Boat', link: '', picture: '', person: 5, likes: 0, rising: 0, bright: false, liked: false },
   ],
   posts: [post(4, 4, { kind: 'help', topics: ['AI'], replies: [{ id: 1, person: 5, text: 'Try it', at: '' }] }), post(3, 2, { kind: 'help', topics: ['AI'] }), post(2, 5, { kind: 'update', project: 12 }), post(1, 6, { kind: 'help', topics: ['AI'], solved: true })],
   hackathons: [{ id: 1, name: 'MakeMIT', starts: '', ends: '' }],
@@ -37,6 +37,21 @@ test('people stand together over a project they share or one plenty like, and ev
   assert.deepEqual(groups.filter(({ loose }) => !loose).map(({ label, people }) => [label, people]), [['Plant', [1, 2]]])
   // Whoever made the boat alone is out on the floor with those who have made nothing.
   assert.equal(groups.find(({ loose }) => loose)?.people.length, 4)
+})
+
+test('what gains upvotes and comments this week is hot, what gained them long ago is not, and only a few are at once', () => {
+  const many = verse()
+  many.projects = Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, title: `P${i}`, link: `https://example.com/${i}`, picture: '', person: 1 + (i % 6), likes: 40, rising: i < 9 ? 30 - i : 0, bright: true, liked: false }))
+  many.posts = []
+  const now = Date.parse('2026-12-10T00:00:00Z')
+  assert.deepEqual(castOf(many, undefined, now).made.map(({ heat }) => heat), [3, 3, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0])
+  // Three comments are worth six upvotes, for a week.
+  const talked = verse()
+  const replies = [1, 2].map((id) => ({ id, person: 1, text: 'Nice', at: '2026-12-09T10:00:00Z' }))
+  talked.posts = [post(9, 5, { kind: 'update', project: 12, replies })]
+  const boat = (when: string) => castOf(talked, undefined, Date.parse(when)).made.find(({ title }) => title === 'Boat')!
+  assert.equal(boat('2026-12-10T00:00:00Z').heat, 1)
+  assert.equal(boat('2026-12-30T00:00:00Z').heat, 0)
 })
 
 test('a subject gathers whoever has a question open on it, and the rest of its people stay near', () => {

@@ -49,6 +49,8 @@ const [SHORT, LONG] = [5, 24]
 const AMBLE = 1.75
 /** What someone does in front of a project they've come to see. */
 const SEES: readonly Doing[] = ['think', 'think', 'point', 'clap', 'idle', 'phone']
+/** What people do when what they made is going well. */
+const GLAD: readonly Doing[] = ['cheer', 'cheer', 'clap', 'dance', 'laugh']
 /** Work that can go well or badly. */
 const WORK = new Set<Doing>(['type', 'sketch', 'tinker', 'play'])
 const onFoot = (doing: Doing) => doing === 'walk' || doing === 'run'
@@ -97,6 +99,8 @@ export class Crowd {
   readonly guided = new Set<number>()
   /** What a wanderer might stop to look at, and the paths they mostly keep to. */
   sights: readonly { x: number; z: number; radius: number }[] = []
+  /** How much is going on round what each person has gathered for, from 0 to 3. */
+  heat: Uint8Array
   /** Which way each person looks at their place, into the circle they stand in. NaN for someone in none. */
   facing: Float32Array
   /** Where each wanders, four numbers a person as in `Plan.roam`: all 0 for someone with a place of their own. */
@@ -137,6 +141,7 @@ export class Crowd {
     this.away = new Uint8Array(count)
     this.roam = new Float32Array(count * ROAM)
     this.facing = floats().fill(NaN)
+    this.heat = new Uint8Array(count)
     this.sight = floats().fill(NaN)
     this.nexts = new Int32Array(count)
     this.partner = new Int32Array(count).fill(-1)
@@ -401,6 +406,14 @@ export class Crowd {
     const others = this.round(i, CIRCLE, 8).filter((other) => this.circled(other) && !this.away[other] && Math.abs(turnTo(headingOf(this.x[other] - this.x[i], this.z[other] - this.z[i]) * 0.85, this.facing[i])) < 1.7)
     const other = others[Math.floor(this.random() * others.length)]
     if (other !== undefined && this.random() < 0.8) return this.talk(i, other)
+    // The more is going on, the more they show it, facing us.
+    if (this.random() < this.heat[i] * 0.16) {
+      const glad = GLAD[Math.floor(this.random() * GLAD.length)]
+      this.rest(i, glad)
+      this.aim[i] = this.glance() * 0.35
+      this.wait[i] = this.time + LASTS[glad]!
+      return
+    }
     const next = this.random() < 0.75 ? 'listen' : this.random() < 0.5 ? 'laugh' : 'idle'
     this.rest(i, next)
     this.aim[i] = this.facing[i]

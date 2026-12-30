@@ -3,9 +3,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Crowd, headingOf, turnTo } from './crowd.ts'
-import { BASE, inWord, layFloor, OUT, WORD } from './floor.ts'
+import { BASE, inFront, layFloor, OUT } from './floor.ts'
 import { hereOf, plan, ROAM, share, spell } from './groups.ts'
-import { LETTERS } from './letters.ts'
 import { SCENE, SCENE_INKS, scene } from './scene.ts'
 import { DOMAINS } from '../../shared/match.ts'
 import { across, down, Ground, placeAt, SIDE } from './space.ts'
@@ -58,9 +57,9 @@ test('sixty teams and a hundred on their own share one plaza: teams in circles, 
     }
   }
   for (const i of alone.people) assert.ok(Number.isNaN(facing[i]))
-  // Nobody has gathered on the word or where you begin, and those alone reach every quarter of it.
+  // Nobody has gathered before the billboard or where you begin, and those alone reach every quarter of it.
   const here = hereOf(reach)
-  for (const { patch: { x: bx, z: bz } } of circles) assert.ok(!inWord(bx, bz, reach) && Math.hypot(bx - here.x, bz - here.z) > 6)
+  for (const { patch: { x: bx, z: bz } } of circles) assert.ok(!inFront(bx, bz, reach) && Math.hypot(bx - here.x, bz - here.z) > 6)
   const quarters = new Set(alone.people.map((i) => `${x[i] > 0}${z[i] > 0}`))
   assert.equal(quarters.size, 4)
   for (const i of alone.people) assert.ok(Math.hypot(x[i], z[i]) < reach + OUT && roam[i * ROAM + 3] > 0)
@@ -84,13 +83,12 @@ test('the city begins at no one distance, leaves its streets open, and keeps cle
   }
 })
 
-test('the floor is level where people have gathered, and the word is whole', () => {
+test('the floor is level where people have gathered, and before the billboard', () => {
   const { groups, reach } = plan(share(220, topicsOf, 'Everything else'), nowhere(220), { spread: true })
   const { height, ink } = layFloor(reach, groups.map(({ patch }) => patch))
   const at = (px: number, pz: number) => (Math.floor(pz) + SIDE / 2) * SIDE + Math.floor(px) + SIDE / 2
   for (const { patch } of groups) for (const [dx, dz] of [[0, 0], [1, 1], [-1, 1], [1, -1]]) assert.equal(height[at(patch.x + dx, patch.z + dz)], BASE)
-  assert.equal(ink.filter((value) => Math.abs(value - WORD) < 0.01).length, 'PROTO'.replace(/./g, (letter) => LETTERS[letter]).replaceAll('0', '').length)
-  assert.equal(layFloor(reach, [], false).ink.some((value) => Math.abs(value - WORD) < 0.01), false)
+  for (let j = -14; j < 14; j++) for (let i = 15; i < 20; i++) assert.deepEqual([height[at(i - reach, j)], ink[at(i - reach, j)]], [BASE, 0])
 })
 
 test('a team in a circle talks among itself, stays there, and looks in', () => {

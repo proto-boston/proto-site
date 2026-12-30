@@ -6,6 +6,7 @@
 // (`lit`), the pools that throws, the glow round what shines, and the lights adrift in the air.
 
 import { BODIES, BODY_PARTS, FRAMES, HAIR_PARTS, HAIRDOS, JOINTS, MARKS, type Part, poses } from './figure.ts'
+import { BASE } from './floor.ts'
 import { seeded } from '../student/skyline.ts'
 import { AIR, BILLBOARD, BLOBS, COPY, FIGURE_MARKS, FIGURE_SHAPES, FIGURES, GLOW, GLOW_DOWN, GLOW_SPREAD, GROUND, LIGHT, POOL, POOLS, SHADES } from './shaders.ts'
 import { across, type Board, down, type Ground, placeAt, SIDE } from './space.ts'
@@ -51,6 +52,15 @@ const EASING = 1.6
 /** Numbers for one pool of light (where, how far, its colour and how much it keeps off) and for one thing in the air. */
 const POOL_SIZE = 7
 const AIR_SIZE = 10
+/** A firework: how long it climbs, how long it lasts in all, how often the hottest places have one, in seconds, and how many sparks it throws. */
+const CLIMBS = 0.55
+const SHOW_LASTS = 2.1
+const SHOW_EVERY = 5.5
+const SPARKS = 34
+/** How much higher one goes for an upvote, in the page's pixels, to clear the card it was given on. */
+const OVER_CARD = 120
+/** What the hottest places are lit in: the sun's yellow alone goes green over a blue floor. */
+const GOLD = [1, 0.74, 0.36] as const
 const SUN_INK = [0.984, 0.976, 0.537] as const
 const INKS = PLACE_INKS.map(rgb)
 /** The two inks a drifting light comes in. */
@@ -154,6 +164,10 @@ export class World {
   private glowSize = [1, 1]
   private on: ReturnType<typeof lit> = { rims: [], spots: [] }
   /** Each light's own numbers, where it is and how fast it's going, and the places it's just been. */
+  /** Where plenty is going on, and how much: 1 to 3. */
+  hot: { x: number; z: number; radius: number; ink: number; heat: number }[] = []
+  /** Sparks over somewhere, once, since when. */
+  private bursts: { x: number; z: number; ink: number; at: number }[] = []
   private readonly drift: { seed: readonly number[]; x: number; z: number; vx: number; vz: number; trail: Float32Array; left: number }[]
   private last = 0
   /** Where the fog begins: `reach`, but it gets there slowly, so the skyline never jumps. */
@@ -465,9 +479,14 @@ export class World {
   }
 
   /** This frame's pools from what moves: the drifting lights, and you. */
-  private poolsNow(): number {
+  private poolsNow(time: number): number {
     const { people } = this
     let at = 0
+    for (const [index, { x, z, radius, ink: which, heat }] of this.hot.entries()) {
+      const ink = heat > 2 ? GOLD : INKS[which]
+      const bright = (0.14 + heat * 0.12) * (this.ground.still ? 1 : 0.85 + 0.15 * Math.sin(time * 1.6 + index * 2.1))
+      at = this.row('poolNumbers', at, x, z, radius + 1 + heat * 1.3, ink[0] * bright, ink[1] * bright * (heat > 2 ? 0.8 : 1), ink[2] * bright * (heat > 2 ? 0.5 : 1), 0)
+    }
     for (let index = 0; index < Math.min(this.lights, LIGHTS); index++) at = this.row('poolNumbers', at, this.drift[index].x, this.drift[index].z, 3.4, 0.1, 0.3, 0.36, 0)
     const mine = this.marked[1] * PERSON_SIZE
     if (mine >= 0 && mine < people.length) at = this.row('poolNumbers', at, people[mine], people[mine + 1], 2.8, 0.14, 0.14, 0.12, 0)
@@ -491,7 +510,58 @@ export class World {
     }
     const risen = ground.still ? 1 : Math.min(1, Math.max(0, (time - ground.since - 1.6) / 1))
     for (const spot of on.spots) at = this.row('airNumbers', at, spot.x, spot.z, spot.height, 16, 44, 1, SUN_INK[0], SUN_INK[1], SUN_INK[2], risen)
+    for (const [index, { x, z, radius, ink: which, heat }] of this.hot.entries()) {
+      const ink = heat > 2 ? GOLD : INKS[which]
+      // A soft light stands over them all, and is taller the more is going on.
+      at = this.row('airNumbers', at, x, z, BASE, 40 + radius * 14, 34 + heat * 38, 2, ink[0], ink[1], ink[2], (0.3 + heat * 0.2) * risen)
+      // Then sparks that go round them, rising and falling.
+      if (heat > 1) {
+        const count = heat * 4
+        for (let spark = 0; spark < count; spark++) {
+          const turn = (spark / count) * Math.PI * 2 + (ground.still ? 0 : time * 0.55)
+          const size = spark % 2 ? 7 : 13
+          at = this.row('airNumbers', at, x + Math.cos(turn) * (radius + 0.4), z + Math.sin(turn) * (radius + 0.4), 20 + Math.sin(turn * 3 + time * 0.8) * 9, size, size, 0, ink[0], ink[1], ink[2], risen)
+        }
+      }
+      // And for the hottest, fireworks every few seconds.
+      if (heat > 2 && !ground.still && risen === 1) at = this.sparks(at, x, z, which, (time + index * 1.9) % SHOW_EVERY, Math.floor((time + index * 1.9) / SHOW_EVERY) + index)
+    }
+    this.bursts = this.bursts.filter((one) => time - one.at < SHOW_LASTS)
+    for (const { x, z, ink, at: began } of this.bursts) at = this.sparks(at, x, z, ink, time - began, Math.floor(began * 7), OVER_CARD / this.unit)
     return at / AIR_SIZE
+  }
+
+  /** Sparks over somewhere, once: something good has just happened there. */
+  burst(x: number, z: number, ink: number): void {
+    if (!this.ground.still) this.bursts.push({ x, z, ink, at: this.last })
+  }
+
+  /** One firework, `age` seconds after it's lit: it climbs, bursts into a ball, and the sparks drop as they go out. `seed` moves it about a little, and `lift` is how much higher than most it goes. */
+  private sparks(at: number, x: number, z: number, which: number, age: number, seed: number, lift = 0): number {
+    if (age >= SHOW_LASTS) return at
+    const [offX, offZ] = [Math.sin(seed * 2.4) * 1.6, Math.cos(seed * 3.1) * 1.6]
+    const top = 104 + (seed % 3) * 14 + lift
+    if (age < CLIMBS) {
+      const up = 1 - (1 - age / CLIMBS) ** 2
+      for (let dot = 0; dot < 4; dot++) {
+        const size = 7 - dot * 2 + 1
+        at = this.row('airNumbers', at, x + offX * up, z + offZ * up, 24 + (top - 24) * up - dot * 7, size, size, 0, CREAM_LIGHT[0], CREAM_LIGHT[1], CREAM_LIGHT[2], 0.9 - dot * 0.2)
+      }
+      return at
+    }
+    const since = (age - CLIMBS) / (SHOW_LASTS - CLIMBS)
+    const out = 1 - (1 - since) ** 3
+    const inks = [INKS[which], seed % 2 ? SUN_INK : SKY_LIGHT]
+    for (let spark = 0; spark < SPARKS; spark++) {
+      // Spread evenly over a ball, so it's round from wherever it's seen.
+      const high = 1 - ((spark + 0.5) / SPARKS) * 2
+      const [turn, wide] = [spark * 2.4 + seed, Math.sqrt(1 - high * high)]
+      const far = out * (spark % 3 ? 6.4 : 3.8)
+      const size = since < 0.4 ? 13 : since < 0.7 ? 9 : 5
+      const ink = inks[spark % 2]
+      at = this.row('airNumbers', at, x + offX + Math.cos(turn) * wide * far, z + offZ + Math.sin(turn) * wide * far, top + high * far * 9 - since * since * 34, size, size, 0, ink[0], ink[1], ink[2], 1 - since * since)
+    }
+    return at
   }
 
   /** Send the first `count` of `numbers` to the graphics card, into the room the buffer has, or more if it needs it. */
@@ -634,7 +704,7 @@ export class World {
     gl.bindVertexArray(programs.copy.array)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.enable(gl.BLEND)
-    const moving = this.poolsNow()
+    const moving = this.poolsNow(time)
     this.fresh(this.poolData, this.poolNumbers, moving)
     gl.useProgram(programs.pools.program)
     gl.bindVertexArray(programs.pools.array)

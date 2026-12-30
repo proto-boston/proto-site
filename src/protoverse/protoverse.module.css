@@ -77,6 +77,11 @@
   text-decoration: none;
 }
 
+/* What's gaining this week is framed in the colour of its lights. */
+.card[data-hot] {
+  background: var(--sun);
+}
+
 /* What's written on the picture is written on the dark. */
 .card a::after {
   content: '';

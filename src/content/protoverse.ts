@@ -41,6 +41,12 @@ export const BILLBOARD = {
   by: (names: readonly string[]) => (names.length > 2 ? `${names[0]}, ${names[1]} and ${names.length - 2} more` : names.join(' and ')),
 } as const
 
+/** On the banner the plane tows. */
+export const PLANE = {
+  units: { days: 'd', hours: 'h', minutes: 'm', seconds: 's' },
+  label: (name: string, left: string) => `${name}: ${left}. See who’s going`,
+} as const
+
 /** Being there at the same time as other people. */
 export const TOGETHER = {
   heard: 'Just said nearby',

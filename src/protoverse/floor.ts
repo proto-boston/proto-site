@@ -1,9 +1,7 @@
 // What the field is like to walk on. There's no edge to it: paving, terraces a step or three high and
 // sunken courts run from the middle out between the buildings of a dark city, and people can follow
-// them there. PROTO is set before the billboard. It's written along the ground, as the billboard
-// stands, so its letters are whole blocks.
+// them there.
 
-import { LETTERS } from './letters.ts'
 import { BOARD_OUT, SIDE, SKYLINE } from './space.ts'
 
 const HALF = SIDE / 2
@@ -14,17 +12,13 @@ export const STEP_UP = 3
 /** What a block of open floor is, as its ink in `Ground.cells`. All under a half, so none of it counts as lit. */
 export const PAVING = 0
 export const COURT = 0.1
-export const WORD = 0.4
 
-/** The word, a block to a square of a letter: it reads along -z, which is up to the right, and its lines run down along x. */
-const NAME = 'PROTO'
-const LONG = NAME.length * 6 - 1
-const FROM = (LONG - 1) / 2
-/** How far in from `reach` its first line is, and the first block past its last. */
-const WORD_IN = 14
-export const WORD_END = WORD_IN + 7
+/** The open square before the billboard: how far in from `reach` it begins and ends, and half of how long it is. */
+const FRONT = 13
+export const FRONT_END = 21
+const FRONT_LONG = 15.5
 /** Whether somewhere is on it, or within `more` of it, on a field that goes out to `reach`. */
-export const inWord = (x: number, z: number, reach: number, more = 0) => x > WORD_IN - 1 - reach - more && x < WORD_END + 1 - reach + more && Math.abs(z) < LONG / 2 + 1 + more
+export const inFront = (x: number, z: number, reach: number, more = 0) => x > FRONT - reach - more && x < FRONT_END + 1 - reach + more && Math.abs(z) < FRONT_LONG + more
 
 /** Terraces and courts are laid in squares this many blocks wide, so their edges are straight. */
 const SLAB = 4
@@ -73,15 +67,8 @@ function roll(x: number, z: number): number {
   return low + (high - low) * v
 }
 
-/** Whether a block is part of a letter. */
-function lettered(i: number, j: number, reach: number): boolean {
-  const [column, row] = [FROM - j, i + Math.round(reach) - WORD_IN]
-  if (column < 0 || column >= LONG || row < 0 || row > 6 || column % 6 === 5) return false
-  return LETTERS[NAME[Math.floor(column / 6)]][row * 5 + (column % 6)] === '1'
-}
-
-/** The floor out to `reach` with room at each of `stops`, and the word in it unless the crowd is spelling it. */
-export function layFloor(reach: number, stops: readonly Stop[], word = true): Floor {
+/** The floor out to `reach` with room at each of `stops`. */
+export function layFloor(reach: number, stops: readonly Stop[]): Floor {
   const height = new Float32Array(SIDE * SIDE).fill(BASE)
   const ink = new Float32Array(SIDE * SIDE)
   const index = (i: number, j: number) => (j + HALF) * SIDE + i + HALF
@@ -89,13 +76,10 @@ export function layFloor(reach: number, stops: readonly Stop[], word = true): Fl
   for (let j = -HALF; j < HALF; j++) {
     for (let i = -HALF; i < HALF; i++) {
       const at = index(i, j)
-      if (inWord(i + 0.5, j + 0.5, reach, 2)) {
-        if (word && lettered(i, j, reach)) ink[at] = WORD
-        continue
-      }
+      if (inFront(i + 0.5, j + 0.5, reach, 2)) continue
       const land = roll((Math.floor(i / SLAB) + 0.5) * SLAB, (Math.floor(j / SLAB) + 0.5) * SLAB)
       // No court under the billboard, whose light would make a pond of it.
-      if (land < 0.27 && !inWord(i, j, reach, 16)) {
+      if (land < 0.27 && !inFront(i, j, reach, 16)) {
         height[at] = 0
         ink[at] = COURT
       } else if (land > 0.62) height[at] = BASE + STEP_UP * (land > 0.8 ? 3 : land > 0.71 ? 2 : 1)

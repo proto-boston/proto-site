@@ -202,16 +202,7 @@ void main() {
     bool far_ = inBlock.x < 0.09 || inBlock.y < 0.09;
     bool near_ = inBlock.x > 0.91 || inBlock.y > 0.91;
     vec3 color;
-    if (what_ == 8) {
-      // The word in the middle, lit from inside, with a slow light passing along it.
-      float pass_ = sin(-where.y * 0.24 - clock * 0.7);
-      color = mix(mix(DEEP, BLUE, 0.75), CREAM, pass_ > 0.86 - 0.3 * grain ? 0.75 : 0.42);
-      if (near_) color *= 0.8;
-      if (!fogged) {
-        leave(color, 0.25, facing, 0);
-        return;
-      }
-    } else if (what_ == 2) {
+    if (what_ == 2) {
       // A sunken court: deeper and bluer.
       color = mix(HARBOR, DEEP, 0.55 + 0.15 * tone);
       if (far_) color = mix(color, BLUE, 0.12);

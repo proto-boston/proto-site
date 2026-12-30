@@ -112,11 +112,12 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
       .prepare(
         `SELECT p.id, p.title, p.link, p.key, p.cover, p.student_id,
            (SELECT COUNT(*) FROM protoverse_likes l WHERE l.project_id = p.id) AS likes,
+          (SELECT COUNT(*) FROM protoverse_likes l WHERE l.project_id = p.id AND l.created_at > datetime('now', '-7 days')) AS rising,
            EXISTS (SELECT 1 FROM protoverse_likes l WHERE l.project_id = p.id AND l.student_id = ?1) AS liked
          FROM student_projects p JOIN students s ON s.id = p.student_id WHERE ${visible} AND NOT p.hidden ORDER BY p.id`,
       )
       .bind(me)
-      .all<{ id: number; title: string; link: string; key: string | null; cover: string; student_id: number; likes: number; liked: number }>(),
+      .all<{ id: number; title: string; link: string; key: string | null; cover: string; student_id: number; likes: number; rising: number; liked: number }>(),
     db
       .prepare(`SELECT p.* FROM protoverse_posts p JOIN students s ON s.id = p.student_id WHERE ${visible} AND ${up('p', '?1')} ORDER BY p.id DESC LIMIT 100`)
       .bind(me)
@@ -172,6 +173,7 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
       picture: project.key ? pictures + project.key : project.cover,
       person: project.student_id,
       likes: project.likes,
+      rising: project.rising,
       bright: project.likes >= BRIGHT_AT,
       liked: project.liked === 1,
     })),
@@ -337,7 +339,7 @@ export async function like(db: D1Database, me: Member, projectId: number, liked:
   if (!project) throw new ApiError(404, 'That project isn’t there any more.')
   if (project.student_id === me.id) throw new ApiError(400, 'That one’s yours.')
   await db
-    .prepare(liked ? 'INSERT INTO protoverse_likes (project_id, student_id) VALUES (?, ?) ON CONFLICT DO NOTHING' : 'DELETE FROM protoverse_likes WHERE project_id = ? AND student_id = ?')
+    .prepare(liked ? "INSERT INTO protoverse_likes (project_id, student_id, created_at) VALUES (?, ?, datetime('now')) ON CONFLICT DO NOTHING" : 'DELETE FROM protoverse_likes WHERE project_id = ? AND student_id = ?')
     .bind(projectId, me.id)
     .run()
 }

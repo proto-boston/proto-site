@@ -2,7 +2,7 @@
 // make something together, or because plenty of people like what one of them made: they stand in a
 // circle and talk. The newest projects are on a billboard past them all, up and to the left.
 
-import { BASE, inWord, WORD_END } from './floor.ts'
+import { BASE, FRONT_END, inFront } from './floor.ts'
 import { LETTERS } from './letters.ts'
 import { type Board, BOARD_OUT, headingOf, type Patch, placeAt } from './space.ts'
 
@@ -18,8 +18,8 @@ const ROW = 1.6
 const CLOSE = 7
 /** The billboard, for a field this large. */
 const boardOf = (reach: number): Board => ({ x: -(reach + BOARD_OUT), z: 0, long: 58, tall: 196, height: BASE + 20 })
-/** Where your own person begins: before the word, with the billboard over it. */
-export const hereOf = (reach: number) => ({ x: WORD_END - reach + 6, z: 0 })
+/** Where your own person begins: before the billboard, with the billboard over it. */
+export const hereOf = (reach: number) => ({ x: FRONT_END - reach + 6, z: 0 })
 /** How far apart two gatherings are as they look: people stand up, so one behind another needs more between them. */
 const apart = (dx: number, dz: number) => Math.hypot(dx - dz, (dx + dz) / 1.5) / Math.SQRT2
 const TURN = Math.PI * (3 - Math.sqrt(5))
@@ -38,6 +38,8 @@ export interface Group {
   loose?: boolean
   /** Dimmed: the people a search didn't find. */
   dim?: boolean
+  /** How much is going on there, from 0 to 3: the more, the nearer to the billboard. */
+  heat?: number
   /** Empty places to keep for people who could still join, each a lit square. */
   spots?: number
 }
@@ -120,14 +122,14 @@ function scatter(count: number, middle: { x: number; z: number }, from: number, 
 
 /**
  * Lay the field out. Each gathering gets room for its circle, the largest nearest the
- * middle. With `spread` they're set out over the whole field, and without it close
+ * middle and the busiest nearest to where you come in. With `spread` they're set out over the whole field, and without it close
  * together. Everybody else is scattered over the floor between, to wander from there. `at` is where
  * people stand now: each takes the free spot nearest to them, so that paths cross as little as they can.
  */
 export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<number>; z: ArrayLike<number> }, { spread = false, inks = 4 } = {}): Plan<G> {
   const count = at.x.length
   const reach = Math.min(FURTHEST, Math.max(SMALLEST, Math.sqrt((count * FLOOR_EACH) / Math.PI)))
-  const gathered = groups.filter((group) => !group.loose).toSorted((a, b) => b.people.length - a.people.length || a.key.localeCompare(b.key))
+  const gathered = groups.filter((group) => !group.loose).toSorted((a, b) => (b.heat ?? 0) - (a.heat ?? 0) || b.people.length - a.people.length || a.key.localeCompare(b.key))
   const loose = groups.filter((group) => group.loose)
   const radii = gathered.map((group) => reachOf(group.people.length + (group.spots ?? 0)))
   const here = hereOf(reach)
@@ -135,13 +137,15 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
   // As far apart as the field allows.
   for (let gap = spread ? Math.min(26, ((reach - 10) * 1.9) / Math.sqrt(gathered.length || 1)) : CLOSE; ; gap *= 0.88) {
     places = []
-    for (const radius of radii) {
-      let [x, z] = [0, 0]
-      const clear = () => !(spread && (inWord(x, z, reach, radius + 2) || Math.hypot(x - here.x, z - here.z) < radius + 7)) && !places.some((place, other) => apart(place.x - x, place.z - z) < radii[other] + radius + gap)
+    for (const [index, radius] of radii.entries()) {
+      // Where you come in is where the most is going on.
+      const from = spread && gathered[index].heat ? { x: Math.round(here.x + 24), z: 0 } : { x: 0, z: 0 }
+      let { x, z } = from
+      const clear = () => !(spread && (inFront(x, z, reach, radius + 2) || Math.hypot(x - here.x, z - here.z) < radius + 7)) && !places.some((place, other) => apart(place.x - x, place.z - z) < radii[other] + radius + gap)
       for (let step = 0; !clear(); step++) {
         const [turn, out] = [step * 0.21, 0.12 * step ** 0.86]
-        x = Math.round(Math.cos(turn) * out)
-        z = Math.round(Math.sin(turn) * out)
+        x = from.x + Math.round(Math.cos(turn) * out)
+        z = from.z + Math.round(Math.sin(turn) * out)
       }
       places.push({ x, z })
     }
