@@ -284,7 +284,6 @@ export interface HackathonChoice {
   name: string
   starts: string
   ends: string
-  going: boolean
 }
 
 /** GET /api/home/hackathons/:slug */

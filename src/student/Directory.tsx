@@ -179,7 +179,7 @@ function useView() {
   }
 }
 
-/** Every hackathon still to come, to look at another one's people. It says which are yours. */
+/** Every hackathon still to come, to look at another one's people. */
 function Switcher({ data: { hackathon, hackathons } }: { data: HackathonHomeData }) {
   const navigate = useNavigate()
   return (
@@ -190,7 +190,7 @@ function Switcher({ data: { hackathon, hackathons } }: { data: HackathonHomeData
         aria-labelledby="which-label"
         className={styles.box}
         listClassName={styles.menu}
-        options={hackathons.map(({ id, name, going }) => ({ value: String(id), label: going ? DIRECTORY.switchGoing(name) : name }))}
+        options={hackathons.map(({ id, name }) => ({ value: String(id), label: name }))}
         value={String(hackathon.id)}
         onChange={(id) => {
           const one = hackathons.find((item) => String(item.id) === id)

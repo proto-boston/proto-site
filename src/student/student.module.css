@@ -1376,7 +1376,7 @@ textarea.box:focus-visible {
   font-weight: 500;
 }
 
-/* Wide enough for the longest name with whether you're going. */
+/* Wide enough for the longest name. */
 .which > :has([role='combobox']) {
   width: 252px;
   max-width: 100%;

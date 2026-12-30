@@ -301,8 +301,6 @@ export const DIRECTORY = {
   title: 'Directory',
   lede: 'See who’s going, and find your team.',
   switch: 'Hackathon',
-  /** One you're going to, in the dropdown. */
-  switchGoing: (name: string) => `${name}, going`,
   going: 'I’m Going',
   goingYes: 'You’re going ✓',
   onTeam: 'You’re on a team here. Leave it before you say you’re not going.',

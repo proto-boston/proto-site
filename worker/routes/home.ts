@@ -344,7 +344,7 @@ app.get('/api/home/hackathons/:slug', async (c) => {
   const data: HackathonHomeData = {
     me,
     hackathon,
-    hackathons: hackathons.map(({ id, name, starts, ends }) => ({ id, name, starts, ends, going: entryAt(id) !== undefined })),
+    hackathons: hackathons.map(({ id, name, starts, ends }) => ({ id, name, starts, ends })),
     entry: entry ? toEntry(entry) : null,
     team,
     people,
