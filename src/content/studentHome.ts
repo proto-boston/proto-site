@@ -43,7 +43,7 @@ export const SIGNED_OUT = {
   lede: 'See which hackathons are coming up, and find people who want the same weekend you do.',
   cta: 'Sign in with Google',
   who: 'Use your BU Google account.',
-  privacy: 'Other students who sign in will see the profile you publish.',
+  privacy: 'Other students who sign in will see the profile you publish. Your first name and projects also show in the public Protoverse, unless you turn that off.',
   privacyLink: 'How we handle it',
   points: [
     { title: 'What’s Coming Up', text: 'Every hackathon on our list, the Thursday night we plan it, and who’s sponsoring.' },

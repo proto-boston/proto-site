@@ -257,6 +257,12 @@ Posts show to everyone right away, so taking one down has to be quick.
 A signed-out visitor sees a student's first name, their person, projects, posts and interests. They
 never see a last name, headshot, year, major, contact links, pace, team, or which hackathons someone is
 going to, so they have no Hackathons view. While a student is live, visitors see them move and speak.
+They are told where a live student stands only when it is beside a public project or an interest.
+Anywhere else, such as in a team or at a hackathon, that student stays at their own place on the
+visitor's screen. The server leaves the detail out, so it cannot be read from the connection either.
+
+Signing out, being stopped by the board or going out of public view ends a live connection at once.
+One network can hold at most 60 of the 250 places to watch from, and students have 300 of their own.
 
 *Show me in the public Protoverse* is on by default. Setup says so, with the switch beside it, and the
 privacy notice says so too. Off means only signed-in students see them. The student home is not live
@@ -276,8 +282,8 @@ yet, so nobody has signed up under a different promise.
 | Posts | Tables in the D1 database the site already uses | One place for data. |
 
 **Targets.** 60 frames a second with 1,000 people on an ordinary laptop, and never below 30. When it
-is slower, the world draws fewer residents before it does anything else. It stops when the tab is
-hidden.
+is slower than 40 for a few seconds, the world first leaves out shadows and the mirrored floor, and
+then the glow. It tries them again later. It stops when the tab is hidden.
 
 **Without WebGL,** or if the world fails to start, the page shows the forum list.
 

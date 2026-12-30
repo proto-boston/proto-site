@@ -216,6 +216,8 @@ export const PLACE = {
   askWhy: (count: number, topic: string) => (count === 0 ? `Be the first to ask about ${topic}.` : count === 1 ? `There’s 1 person into ${topic} to ask.` : `There are ${count} people into ${topic} to ask.`),
   go: (name: string) => `Say You’re Going to ${name}`,
   goWhy: 'Then you can ask people here to team up.',
+  pickWhy: 'Pick a hackathon, and you’ll stand with everyone else who’s going.',
+  pick: 'See the Hackathons',
   team: (name: string) => `Ask ${first(name)} to Team Up`,
   brings: (list: string) => `Brings ${list}`,
   shares: (list: string) => `Also into ${list}`,

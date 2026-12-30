@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { DOMAINS } from '../../../shared/match'
 import ui from '../../components/ui.module.css'
 import { PLACE } from '../../content/protoverseBoard'
+import { DIRECTORY_PATH } from '../../content/studentHome'
 import { hackathonPath, listed } from '../../student/data'
 import styles from '../board.module.css'
 import { type By, OPEN, questionsOn, type Step } from '../cast'
@@ -122,6 +123,15 @@ function Next({ by, id, step, others }: { by: By; id: string; step: Step | null;
       <Do why={why}>
         <Link className={ui.primary} to={hackathonPath(hackathon)}>
           {does}
+        </Link>
+      </Do>
+    )
+  }
+  if (by === 'hackathons' && cast.mine >= 0 && cast.people[cast.mine].going.length === 0) {
+    return (
+      <Do why={PLACE.pickWhy}>
+        <Link className={ui.primary} to={DIRECTORY_PATH}>
+          {PLACE.pick}
         </Link>
       </Do>
     )

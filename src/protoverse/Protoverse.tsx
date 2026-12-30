@@ -118,6 +118,8 @@ export function Protoverse() {
       onLost: () => {
         engine.current?.close()
         engine.current = null
+        // Without its graphics a canvas is a white sheet over the page.
+        canvas.remove()
         setReady(false)
         setJoined(false)
         setFailed(true)
@@ -207,6 +209,7 @@ export function Protoverse() {
   const app = useMemo((): VerseApp => ({ cast, me: verse.me, view, href, go, act, busy, error, together, alone: failed, world: () => engine.current }), [cast, verse.me, view, href, go, act, busy, error, together, failed])
   const waiting = forYou(cast).some(({ kind }) => kind === 'answers')
   const labelled = stood !== null || by !== 'projects'
+  const read = view.on === 'post' ? cast.posts.find(({ id }) => id === view.id) : undefined
   const bubbles = [...chatter.filter((at) => at !== look && !spoken.has(at)), ...(look >= 0 && look !== cast.mine && !spoken.has(look) ? [look] : [])]
   // Whoever is here has their name over them, unless a bubble says it already.
   const named = here.filter((at) => !spoken.has(at) && !bubbles.includes(at))
@@ -235,7 +238,7 @@ export function Protoverse() {
                 ),
             )}
           {bubbles.map((at) => (
-            <WorldBubble key={at === look ? `look-${at}` : at} cast={cast} person={at} full={at === look} hang={(element) => engine.current?.bubble(at === look ? `look-${at}` : `${at}`, at, element)} />
+            <WorldBubble key={at === look ? `look-${at}` : at} cast={cast} person={at} full={at === look} post={read && cast.people[at].id === read.person ? read : undefined} hang={(element) => engine.current?.bubble(at === look ? `look-${at}` : `${at}`, at, element)} />
           ))}
           {[...spoken].map(([at, { text }]) => (
             <WorldBubble key={`said-${at}`} cast={cast} person={at} full={false} spoken={text} hang={(element) => engine.current?.bubble(`said-${at}`, at, element)} />
