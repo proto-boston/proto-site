@@ -9,7 +9,7 @@ import { HOME_PATH } from '../content/studentHome'
 import { signInHref, useAct } from '../student/data'
 import { Board } from './Board'
 import { Billboard, NEWEST } from './Billboard'
-import { type By, castOf, forYou, groupsBy, matches, newest, type Place, type RoomGroup, roomOf, saidOf } from './cast'
+import { type By, castOf, forYou, groupsBy, matches, newest, type Place, type RoomGroup, roomOf } from './cast'
 import { VerseContext, type VerseApp } from './context'
 import type { Doing } from './crowd'
 import { Engine } from './engine'
@@ -217,7 +217,7 @@ export function Protoverse() {
   const app = useMemo((): VerseApp => ({ cast, me: verse.me, view, href, go, act, busy, error, together, alone: failed, world: () => engine.current }), [cast, verse.me, view, href, go, act, busy, error, together, failed])
   const waiting = forYou(cast).some(({ kind }) => kind === 'answers')
   const labelled = stood !== null || by !== 'projects'
-  // Pointing at a project's bench, or walking up to it, brings its card up.
+  // Pointing at the people who make a project, or walking up to it, brings its card up.
   const card = !labelled && groups[pointed]?.role === 'project' ? cast.made.find(({ key }) => key === groups[pointed].key) : undefined
   const read = view.on === 'post' ? cast.posts.find(({ id }) => id === view.id) : undefined
   // Not a second card for the project somebody's pointing at, or somebody of.
@@ -250,12 +250,10 @@ export function Protoverse() {
                   </button>
                 ),
             )}
-          {card && <ProjectCard key={`at-${card.key}`} made={card} said={saidOf(cast, card)} hang={(element) => engine.current?.label(pointed, element)} />}
+          {card && <ProjectCard key={`at-${card.key}`} made={card} hang={(element) => engine.current?.label(pointed, element)} />}
           {bubbles.map((at) => {
             const made = at === look ? undefined : cast.made[cast.people[at].making[0]]
-            const { name, said } = cast.people[at]
-            // Whatever they last said comes with it, when it's about that.
-            if (made) return <ProjectCard key={at} made={made} said={said && said.project !== null && made.ids.includes(said.project) ? { name, post: said } : undefined} hang={(element) => engine.current?.bubble(`${at}`, at, element)} />
+            if (made) return <ProjectCard key={at} made={made} hang={(element) => engine.current?.bubble(`${at}`, at, element)} />
             return <WorldBubble key={at === look ? `look-${at}` : at} cast={cast} person={at} full={at === look} post={read && cast.people[at].id === read.person ? read : undefined} hang={(element) => engine.current?.bubble(at === look ? `look-${at}` : `${at}`, at, element)} />
           })}
           {[...spoken].map(([at, { text }]) => (

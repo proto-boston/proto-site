@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Verse, VersePost } from '../../shared/protoverse.ts'
-import { castOf, forYou, talkOf, groupsBy, matches, questionsOn, roomOf, stepOn, teammateFor, newest, saidOf } from './cast.ts'
+import { castOf, forYou, talkOf, groupsBy, matches, questionsOn, roomOf, stepOn, teammateFor, newest } from './cast.ts'
 
 const NAMES = { building: 'Building', open: 'Open', looking: 'Looking', gave: 'Gave', team: (name: string) => `${name}’s` }
 const person = (id: number, interests: string[], going: Verse['people'][number]['going'] = []) => ({ id, name: `P${id}`, look: null, interests, going, skills: [] })
@@ -46,12 +46,10 @@ test('a subject gathers whoever has a question open on it, and the rest of its p
   assert.ok((ai.round ?? []).every((person) => !ai.people.includes(person)))
 })
 
-test('what’s said about a project is counted with its answers, and the last of it is found', () => {
+test('what’s said about a project is counted with its answers', () => {
   const cast = castOf(verse())
   const boat = cast.made.find(({ title }) => title === 'Boat')!
   assert.deepEqual([talkOf(cast, cast.made[0]), talkOf(cast, boat)], [0, 1])
-  assert.equal(saidOf(cast, boat)?.post.id, 2)
-  assert.equal(saidOf(cast, cast.made[0]), undefined)
 })
 
 test('the newest projects come last on somebody’s card first', () => {

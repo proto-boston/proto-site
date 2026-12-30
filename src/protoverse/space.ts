@@ -38,16 +38,14 @@ export interface Board {
   tall: number
   height: number
 }
-/** How far past the rim it stands. */
+/** How far past `reach` it stands. */
 export const BOARD_OUT = 9
+/** A building's ink in `Ground.cells`: dark glass with nothing lit on it. */
+export const SKYLINE = 20
 
-/** What a team stands round: a table lit from inside, two blocks long, by the block it ends in. */
-export interface Bench {
-  x: number
-  z: number
-  height: number
-  ink: number
-}
+/** Which way a direction on the ground faces: 0 is toward us, and a quarter turn is the right of the screen. */
+export const headingOf = (dx: number, dz: number) => Math.atan2(dx - dz, dx + dz)
+
 /** How long a block takes to rise or sink, and how long the change takes to spread across the ground, in seconds. */
 const RISE = 0.9
 const SPREAD = 1.5
@@ -125,7 +123,7 @@ export class Ground {
   }
 
   /** Raise these and let the rest sink. Every block starts from wherever it is now. Each of `spots` is one block lit up. */
-  raise(patches: readonly Patch[], time: number, from = { x: 0, z: 0 }, spots: readonly { x: number; z: number }[] = [], benches: readonly Bench[] = []): void {
+  raise(patches: readonly Patch[], time: number, from = { x: 0, z: 0 }, spots: readonly { x: number; z: number }[] = []): void {
     const { cells, floor } = this
     for (let j = 0; j < SIDE; j++) {
       for (let i = 0; i < SIDE; i++) {
@@ -151,13 +149,6 @@ export class Ground {
           // The rim carries the place's ink: a whole number for the rim, and a half more inside it.
           cells[at + 3] = patch.ink + (inside < 1.1 ? 0 : 0.5)
         }
-      }
-    }
-    for (const { x, z, height, ink } of benches) {
-      for (const i of [-1, 0]) {
-        const at = ((z + HALF) * SIDE + x + i + HALF) * 4
-        cells[at + 1] = height
-        cells[at + 3] = ink
       }
     }
     for (const { x, z } of spots) {

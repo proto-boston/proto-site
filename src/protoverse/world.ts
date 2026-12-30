@@ -17,7 +17,7 @@ const BOX_SIZE = 7
 
 const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
 
-/** The inks a bench is lit in: none for the open floor, then sky, sun, iris, rose, and a quiet one for those set back. */
+/** The inks a place is lit in: none for the open floor, then sky, sun, iris, rose, and a quiet one for those set back. */
 export const PLACE_INKS = ['#133cdc', '#2cdaf5', '#fbf989', '#8fa5ff', '#ff6b5e', '#25475a', '#fbf989', '#ffffff'] as const
 
 type Three = readonly [number, number, number]
@@ -83,7 +83,7 @@ export interface Lit {
   ink: number
 }
 
-/** What the floor the ground is going to has on it that's lit: every block of a bench or a rim, and every open spot. */
+/** What the floor the ground is going to has on it that's lit: every block of a rim, and every open spot. */
 export function lit(cells: Float32Array): { rims: Lit[]; spots: Lit[] } {
   const [rims, spots]: Lit[][] = [[], []]
   for (let at = 0; at < SIDE * SIDE; at++) {
@@ -266,7 +266,7 @@ export class World {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0)
       return { frame, picture }
     }
-    // What stands still (the billboard's light, benches, spots) is drawn once into `fixed`, and each frame starts from a copy of it.
+    // What stands still (the billboard's light, rims, spots) is drawn once into `fixed`, and each frame starts from a copy of it.
     this.fixed = target(10, SIDE * POOL).frame
     this.pools = target(11, SIDE * POOL).frame
     this.glows = [target(12, null), target(13, null)]
@@ -449,7 +449,7 @@ export class World {
     return at + numbers.length
   }
 
-  /** The pools of light from what stands still: the billboard, every bench and open spot. `risen` is how far they've come on. */
+  /** The pools of light from what stands still: the billboard, every rim and open spot. `risen` is how far they've come on. */
   private fixedPools(risen: number): number {
     const { on } = this
     let at = 0
@@ -458,8 +458,8 @@ export class World {
       const [rim, ink] = [on.rims[index], INKS[on.rims[index].ink]]
       at = this.row('poolNumbers', at, rim.x, rim.z, 3.2, ink[0] * 0.07 * risen, ink[1] * 0.07 * risen, ink[2] * 0.07 * risen, 0)
     }
-    // The billboard's light falls forward along the whole of it, over the rim and the word.
-    if (this.board) for (let part = -2; part <= 2; part++) at = this.row('poolNumbers', at, this.board.x + 14, this.board.z + part * 11, 19, 0.065 * risen, 0.1 * risen, 0.15 * risen, 0)
+    // The billboard's light falls forward along the whole of it, over the floor and the word.
+    if (this.board) for (let part = -2; part <= 2; part++) at = this.row('poolNumbers', at, this.board.x + 14, this.board.z + part * 12, 26, 0.03 * risen, 0.045 * risen, 0.06 * risen, 0)
     for (const spot of on.spots) at = this.row('poolNumbers', at, spot.x, spot.z, 2.3, SUN_INK[0] * 0.27 * risen, SUN_INK[1] * 0.27 * risen, SUN_INK[2] * 0.27 * risen, 0)
     return at
   }
@@ -614,7 +614,7 @@ export class World {
     gl.bindVertexArray(programs.billboard.array)
     gl.drawElementsInstanced(gl.TRIANGLES, 18, gl.UNSIGNED_SHORT, 0, this.boxes)
 
-    // The world from above: what the billboard and the benches throw on it, and where the crowd keeps the light off.
+    // The world from above: what the billboard and the open spots throw on it, and where the crowd keeps the light off.
     gl.disable(gl.DEPTH_TEST)
     gl.viewport(0, 0, SIDE * POOL, SIDE * POOL)
     gl.blendFunc(gl.ONE, gl.ONE)

@@ -9,7 +9,7 @@ import type { Look } from '../../shared/protoverse'
 import type { Cast } from './cast'
 import { Crowd, type Doing, headingOf, STEP, turnTo } from './crowd'
 import { CLIPS, type Clip, FACE_OF, FACES, SIT_LOOP, STRIDE } from './figure'
-import { layFloor } from './floor'
+import { layFloor, OUT } from './floor'
 import { type Group, hereOf, type Plan, plan, spell } from './groups'
 import { dress, habitsOf } from './looks'
 import { Live } from './live'
@@ -24,18 +24,20 @@ const BAR = 72
 /** Lights that are always there, and the most there ever are: one more for each person watching. */
 const LIGHTS = 5
 const LIGHTS_MOST = 40
-/** Pop-ups: how much of the page each has to itself in square CSS pixels, the fewest and the most at once, and for how many seconds each is up. */
-const CARD_EACH = 250_000
-const [CARDS_LEAST, CARDS_MOST] = [2, 7]
-const CARD_SECONDS = 7
+/** Pop-ups: three at once, or two on a page less wide than this in CSS pixels, how far apart they keep, and for how many seconds each is up. */
+const CARDS = 3
+const NARROW = 1200
+const BETWEEN = 150
+const CARD_SECONDS = 20
 /** How large the biggest is, in CSS pixels, and how long one takes to go, in seconds. */
-const CARD = { w: 190, h: 218 }
+const CARD = { w: 220, h: 150 }
 const GOES = 0.18
 const ZOOMS = [1, 2, 3, 4, 5, 6] as const
 /** The furthest out the page goes by itself. Past this is for whoever asks for it. */
 const WIDEST = 2
-/** How near a bench's middle anyone comes, and how far past a gathering's edge you're still beside it, in blocks. */
+/** How near the billboard's posts anyone comes, how near a circle's middle counts as pointing at it, and how far past a gathering's edge you're still beside it, in blocks. */
 const AROUND = 1.35
+const MIDDLE = 1
 const NEARBY = 6
 
 const KEYS: Record<string, readonly [number, number]> = {
@@ -216,6 +218,7 @@ export class Engine {
     this.endsAt = 5.2
     ;[plan.x[Math.max(0, crowd.mine)], plan.z[Math.max(0, crowd.mine)]] = [8.5, 8.5]
     crowd.roams = false
+    crowd.facing = plan.facing
     crowd.solid = []
     world.raise(null)
     crowd.place(plan.x, plan.z)
@@ -347,15 +350,17 @@ export class Engine {
     this.live?.relaid()
     const floor = layFloor(next.reach, next.groups.flatMap(({ patch, loose }) => (loose ? [] : [patch])))
     ground.floor = floor
-    ground.raise([], first ? -50 : crowd.time, undefined, next.spots, next.benches)
+    ground.raise([], first ? -50 : crowd.time, undefined, next.spots)
     world.raise(next.billboard)
     world.reach = next.reach
-    crowd.reach = next.reach + 2
+    crowd.reach = next.reach + OUT
     crowd.roams = true
     crowd.roam = next.roam
-    crowd.solid = next.benches.map(({ x, z }) => ({ x, z: z + 0.5, wall: AROUND }))
+    // The buildings, and the billboard from end to end.
+    const { x: bx, z: bz, long } = next.billboard ?? { x: 0, z: 0, long: 0 }
+    crowd.solid = [...floor.solid, ...Array.from({ length: Math.floor(long / 2) }, (_, i) => ({ x: bx - 0.5, z: bz - long / 2 + 1 + i * 2, wall: AROUND }))]
     crowd.sights = next.groups.flatMap(({ patch, loose }) => (loose ? [] : [patch]))
-    crowd.ways = floor.ways
+    crowd.facing = next.facing
     if (first) {
       crowd.place(next.x, next.z)
       this.show(next, spread)
@@ -601,7 +606,7 @@ export class Engine {
     return (listed ?? face.querySelector<HTMLElement>('[data-made]'))?.dataset.made ?? null
   }
 
-  /** Which gathering is at a point on the page (its bench), and whether it's one of its open spots. Null for the open floor, which is for walking on. */
+  /** Which gathering is at a point on the page (the middle of its circle), and whether it's one of its open spots. Null for the open floor, which is for walking on. */
   private patchAt(point: { x: number; y: number }): { group: number; spot: boolean } | null {
     const { current, world, ground, crowd } = this
     if (!current) return null
@@ -609,7 +614,7 @@ export class Engine {
     const { x, z } = world.under(point.x, point.y, ground.heightAt(flat.x, flat.z, crowd.time))
     const spot = current.spots.find((place) => Math.abs(place.x - x) < 0.9 && Math.abs(place.z - z) < 0.9)
     if (spot) return { group: spot.group, spot: true }
-    const group = current.benches.findIndex((bench) => Math.hypot(bench.x - x, bench.z - z) < 1.6)
+    const group = current.groups.findIndex(({ patch, loose }) => !loose && Math.hypot(patch.x - x, patch.z - z) < MIDDLE)
     return group < 0 ? null : { group, spot: false }
   }
 
@@ -824,7 +829,7 @@ export class Engine {
   }
 
   /**
-   * Whose pop-up comes next, or -1: somebody in view and standing still who has made or said something,
+   * Whose pop-up comes next, or -1: somebody in view and standing still who has made something,
    * clear of the others that are up. What more people have upvoted comes round more often, and
    * nothing is up twice at once.
    */
@@ -841,17 +846,16 @@ export class Engine {
     for (let attempt = 0; attempt < 40; attempt++) {
       const person = Math.floor(this.random() * crowd.count)
       const project = projectOf(person)
-      const { said, asking } = cast.people[person]
-      if (person === crowd.mine || person === crowd.watched || crowd.doing[person] === 'walk' || crowd.doing[person] === 'run' || (project < 0 ? !said && !asking : up.has(project))) continue
+      if (person === crowd.mine || person === crowd.watched || crowd.doing[person] === 'walk' || crowd.doing[person] === 'run' || project < 0 || up.has(project)) continue
       if (current?.groups[current.of[person]]?.dim) continue
       const { x, y } = place(person)
       if (Math.abs(x) > w - CARD.w / 2 - 16 || y - CARD.h < BAR + 8 - h || y > h - 90) continue
       // Never over you.
       if (you && Math.abs(you.x - x) < CARD.w / 2 + 12 && you.y < y + 10 && you.y > y - CARD.h - TALL * world.unit) continue
-      if (taken.some((other) => Math.abs(other.x - x) < CARD.w + 14 && Math.abs(other.y - y) < CARD.h + 14)) continue
+      if (taken.some((other) => Math.abs(other.x - x) < CARD.w + BETWEEN && Math.abs(other.y - y) < CARD.h + BETWEEN / 2)) continue
       if (this.written.some((other) => Math.abs(other.x - x) < CARD.w * 0.8 && other.y < y + 20 && other.y > y - CARD.h - 40)) continue
       if (board && Math.abs(board.x - x) < 200 * world.unit + CARD.w / 2 && Math.abs(board.y - (y - CARD.h / 2)) < 150 * world.unit + CARD.h / 2) continue
-      const score = this.random() * (project < 0 ? 1 : 1.4 + Math.log2(1 + cast.made[project].likes) * 0.5)
+      const score = this.random() * (1.4 + Math.log2(1 + cast.made[project].likes) * 0.5)
       if (score > most) [best, most] = [person, score]
     }
     return best
@@ -877,16 +881,16 @@ export class Engine {
       const element = this.bubbles.get(`${item.person}`)?.element
       if (this.overCard && element?.matches(':hover')) item.until = Math.max(item.until, crowd.time + 1.2)
       element?.toggleAttribute('data-going', crowd.time > item.until - GOES)
-      return crowd.time < item.until && item.person !== crowd.watched && visible(item.person, 30)
+      return crowd.time < item.until && visible(item.person, 30)
     })
     let changed = open.length !== this.chatter.length
     this.chatter = open
-    const most = Math.min(CARDS_MOST, Math.max(CARDS_LEAST, Math.round((clientWidth * clientHeight) / CARD_EACH)))
-    if (crowd.time > this.nextChat && open.length < most) {
-      this.nextChat = crowd.time + 0.5 + this.random() * 1.1
+    const most = clientWidth < NARROW ? CARDS - 1 : CARDS
+    if (crowd.time > this.nextChat && open.length + Number(this.pointed >= 0) < most) {
+      this.nextChat = crowd.time + 0.9 + this.random() * 1.4
       const next = this.nextUp(open.map((item) => item.person), place)
       if (next >= 0) {
-        this.chatter = [...open, { person: next, until: crowd.time + CARD_SECONDS + this.random() * 3 }]
+        this.chatter = [...open, { person: next, until: crowd.time + CARD_SECONDS + this.random() * 10 }]
         changed = true
       }
     }

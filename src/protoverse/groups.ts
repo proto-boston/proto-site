@@ -1,24 +1,21 @@
 // Who stands where. Most people are out on the field, walking about. Some have gathered, because they
-// make something together, or because plenty of people like what one of them made: they stand round a
-// bench. The newest projects are on a billboard past the rim, up and to the left.
+// make something together, or because plenty of people like what one of them made: they stand in a
+// circle and talk. The newest projects are on a billboard past them all, up and to the left.
 
 import { BASE, inWord, WORD_END } from './floor.ts'
 import { LETTERS } from './letters.ts'
-import { type Bench, type Board, BOARD_OUT, type Patch, placeAt } from './space.ts'
+import { type Board, BOARD_OUT, headingOf, type Patch, placeAt } from './space.ts'
 
 /** The field: how much floor there is for each person, in blocks, and the least and the most it reaches from its middle. */
 const FLOOR_EACH = 72
 const SMALLEST = 34
 const FURTHEST = 104
-/** The rows a team stands in: how far the first is from the bench, how far each is behind the last, how near two people stand, and half of how far round they go. */
-const FIRST_ROW = 2.3
-const ROW = 1.5
-const APART = 1.45
-const ARC = Math.PI * 0.62
+/** The circle a team talks in: how far its middle two people are across, how near anyone stands to the next, and how far a second circle is behind the first. */
+const PAIR = 1
+const APART = 2
+const ROW = 1.6
 /** Open floor between two gatherings when they're all there is to see. */
 const CLOSE = 7
-/** How high a bench stands over the floor, in texels. */
-const BENCH = 9
 /** The billboard, for a field this large. */
 const boardOf = (reach: number): Board => ({ x: -(reach + BOARD_OUT), z: 0, long: 58, tall: 196, height: BASE + 20 })
 /** Where your own person begins: before the word, with the billboard over it. */
@@ -35,7 +32,7 @@ export interface Group {
   label: string
   /** Indexes of the people in it. */
   people: number[]
-  /** People who belong to it and walk about near it, and don't stand at its bench. */
+  /** People who belong to it and walk about near it, and don't stand in its circle. */
   round?: number[]
   /** Not gathered at all: they've the whole field to walk about on. */
   loose?: boolean
@@ -58,8 +55,8 @@ export interface Plan<G extends Group = Group> {
   spots: { x: number; z: number; group: number }[]
   /** Null while they spell a word. */
   billboard: Board | null
-  /** One for each gathering, in the same order. */
-  benches: Bench[]
+  /** Which way each person looks when they're at their place: into the circle they're in. NaN for someone in none. */
+  facing: Float32Array
   /** How far the field reaches from its middle. */
   reach: number
 }
@@ -87,23 +84,20 @@ export function share(count: number, keysOf: (person: number) => readonly string
   return [...groups.values()].filter((group) => group.people.length > 0)
 }
 
-/** Where the nth of a team stands: in rows bent round the far side of their bench, so they look at it and at us, and the near side is open to walk up to. */
+/** Where the nth of a team stands: in a circle, with an opening on our side to see into it by. */
 export function seats(count: number): { x: number; z: number }[] {
   const all: { x: number; z: number }[] = []
   for (let row = 0; all.length < count; row++) {
-    const out = FIRST_ROW + row * ROW
-    const most = Math.floor((out * ARC * 2) / APART) + 1
-    const here = Math.min(most, count - all.length)
-    // A few stand together and not spread to the ends.
-    const wide = Math.min(ARC, ((here - 1) * APART * 1.25) / out / 2)
+    const out = row ? Math.hypot(all[all.length - 1].x, all[all.length - 1].z) + ROW : Math.max(PAIR, (Math.min(count, 12) * APART) / (Math.PI * 2))
+    const here = Math.min(count - all.length, Math.max(2, Math.floor((out * Math.PI * 2) / APART + 0.01)))
     for (let seat = 0; seat < here; seat++) {
-      const turn = -Math.PI * 0.9 + (here > 1 ? (seat / (here - 1)) * 2 - 1 : 0.25) * wide
+      const turn = Math.PI * (0.25 + ((seat + 0.5) / here) * 2)
       all.push({ x: Math.cos(turn) * out, z: Math.sin(turn) * out })
     }
   }
   return all
 }
-const reachOf = (count: number) => Math.max(FIRST_ROW, ...seats(count).map(({ x, z }) => Math.hypot(x, z))) + 1.3
+const reachOf = (count: number) => Math.max(...seats(Math.max(1, count)).map(({ x, z }) => Math.hypot(x, z))) + 1.3
 
 /** Spots spread evenly over a ring, from `from` to `to` out from its middle, each a little off the pattern. */
 function scatter(count: number, middle: { x: number; z: number }, from: number, to: number, clear: (x: number, z: number) => boolean): { x: number; z: number }[] {
@@ -125,7 +119,7 @@ function scatter(count: number, middle: { x: number; z: number }, from: number, 
 }
 
 /**
- * Lay the field out. Each gathering gets a bench and room round it, the largest nearest the
+ * Lay the field out. Each gathering gets room for its circle, the largest nearest the
  * middle. With `spread` they're set out over the whole field, and without it close
  * together. Everybody else is scattered over the floor between, to wander from there. `at` is where
  * people stand now: each takes the free spot nearest to them, so that paths cross as little as they can.
@@ -159,10 +153,9 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
   const of = new Int16Array(count).fill(-1)
   const roam = new Float32Array(count * ROAM)
   const spots: Plan['spots'] = []
-  const benches: Plan['benches'] = []
+  const facing = new Float32Array(count).fill(NaN)
   const clear = (px: number, pz: number) => !places.some((place, index) => Math.hypot(place.x - px, place.z - pz) < radii[index] + 1.5)
   const placed = gathered.map((group, index): G & { patch: Patch } => ({ ...group, patch: { ...places[index], radius: radii[index], height: BASE, ink: 1 + (index % inks) } }))
-  for (const { patch } of placed) benches.push({ x: patch.x, z: patch.z, height: BASE + BENCH, ink: patch.ink })
   /** Give everyone the free one of these that's nearest to them, the furthest first: they have someone to spare for them. */
   const stand = (people: readonly number[], free: readonly { x: number; z: number }[], group: number) => {
     const waiting = [...people]
@@ -186,11 +179,14 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
     // The places kept free are at the ends, nearest to whoever walks up.
     spots.push(...all.slice(people.length).map((seat) => ({ ...seat, group: index })))
     stand(people, all, index)
+    // A little toward us as well, so faces stay in view.
+    if (all.length > 1) for (const person of people) facing[person] = headingOf(patch.x - x[person], patch.z - z[person]) * 0.85
     const out = patch.radius + 3 + Math.sqrt(round.length) * 2.1
     stand(round, scatter(round.length, patch, patch.radius + 1.5, out, (px, pz) => clear(px, pz) && Math.hypot(px, pz) < reach - 3), index)
     free(round, patch, patch.radius + 1.5, out)
   }
-  const everywhere = reach - 5
+  // Some of them go some way into the city.
+  const everywhere = reach + 6
   for (const [order, group] of loose.entries()) {
     // Those who belong here walk among the gatherings, and the rest further out.
     const near = Math.min(everywhere, Math.max(inner + 6, 8 + Math.sqrt(group.people.length) * 2.4))
@@ -199,7 +195,7 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
     free(group.people, { x: 0, z: 0 }, from, to)
   }
   const whole = loose.map((group): G & { patch: Patch } => ({ ...group, patch: { x: 0, z: 0, radius: reach, height: BASE, ink: 1 } }))
-  return { groups: [...placed, ...whole], x, z, of, roam, spots, billboard: boardOf(reach), benches, reach }
+  return { groups: [...placed, ...whole], x, z, of, roam, spots, billboard: boardOf(reach), facing, reach }
 }
 
 /**
@@ -227,5 +223,5 @@ export function spell(word: string, people: readonly number[], at: { x: ArrayLik
     put(person, { x: Math.cos(turn) * ring, z: Math.sin(turn) * ring })
   }
   const patch: Patch = { x: 0, z: 0, radius, height: BASE, ink: 2 }
-  return { groups: [{ key: word, label: '', people: [...people], patch }], x, z, of: new Int16Array(at.x.length), spots: [], billboard: null, reach: ring + 1, roam: new Float32Array(at.x.length * ROAM), benches: [], spelling }
+  return { groups: [{ key: word, label: '', people: [...people], patch }], x, z, of: new Int16Array(at.x.length), spots: [], billboard: null, reach: ring + 1, roam: new Float32Array(at.x.length * ROAM), facing: new Float32Array(at.x.length).fill(NaN), spelling }
 }

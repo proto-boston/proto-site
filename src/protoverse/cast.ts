@@ -60,7 +60,7 @@ export interface RoomGroup extends Group {
 export const OPEN = 'open'
 /** Questions with a place of their own at once. More than this and nobody would read them. */
 const QUESTIONS = 6
-/** The most people who stand at one bench. The rest of them walk about near it. */
+/** The most people who stand in one circle. The rest of them walk about near it. */
 const GATHERED = 8
 /** How many somebody searched for stand together. More than this and they'd only be a crowd. */
 const FOUND = 12
@@ -104,13 +104,6 @@ export function castOf(verse: Verse, order?: readonly number[]): Cast {
 /** How much has been said about a project: every post and every answer to one. */
 export function talkOf(cast: Cast, made: Made): number {
   return cast.posts.reduce((sum, post) => sum + (post.project !== null && made.ids.includes(post.project) ? 1 + post.replies.length : 0), 0)
-}
-
-/** The last thing anyone said about a project, and who. */
-export function saidOf(cast: Cast, made: Made): { name: string; post: VersePost } | undefined {
-  const post = cast.posts.find((one) => one.project !== null && made.ids.includes(one.project) && one.text)
-  const by = post && cast.at.get(post.person)
-  return post && by !== undefined ? { name: cast.people[by].name, post } : undefined
 }
 
 /** Whether a project brings people together: more than one of them makes it, or plenty like it. Anyone else carries theirs about with them. */

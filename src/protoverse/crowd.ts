@@ -7,6 +7,7 @@
 
 import { seeded } from '../student/skyline.ts'
 import { ROAM } from './groups.ts'
+import { headingOf } from './space.ts'
 
 export const STEP = 1 / 30
 /** How close two people come before they give way, in blocks. */
@@ -29,6 +30,8 @@ const LASTS: Partial<Record<Doing, number>> = { cheer: 1.8, wave: 2.2, laugh: 2.
 /** How far away someone still answers when you wave, and how near two people stand to talk, in blocks. */
 const HEARS = 4.5
 const TALKS = 1.9
+/** How far across a circle people talk. */
+const CIRCLE = 5
 /** How far someone walks to talk, how near they come, and how near a hand can meet another. */
 const VISITS = 9
 const BESIDE = 0.95
@@ -50,8 +53,7 @@ const SEES: readonly Doing[] = ['think', 'think', 'point', 'clap', 'idle', 'phon
 const WORK = new Set<Doing>(['type', 'sketch', 'tinker', 'play'])
 const onFoot = (doing: Doing) => doing === 'walk' || doing === 'run'
 
-/** Which way a direction on the ground faces: 0 is toward us, and a quarter turn is the right of the screen. */
-export const headingOf = (dx: number, dz: number) => Math.atan2(dx - dz, dx + dz)
+export { headingOf }
 /** The short way round from one heading to another. */
 export const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
@@ -94,8 +96,9 @@ export class Crowd {
   /** People who are here themselves. They're put where they walk, and the crowd only makes room for them. */
   readonly guided = new Set<number>()
   /** What a wanderer might stop to look at, and the paths they mostly keep to. */
-  sights: readonly { x: number; z: number }[] = []
-  ways: readonly { x: number; z: number }[] = []
+  sights: readonly { x: number; z: number; radius: number }[] = []
+  /** Which way each person looks at their place, into the circle they stand in. NaN for someone in none. */
+  facing: Float32Array
   /** Where each wanders, four numbers a person as in `Plan.roam`: all 0 for someone with a place of their own. */
   roam: Float32Array
 
@@ -133,6 +136,7 @@ export class Crowd {
     ;[this.homeX, this.homeZ, this.called, this.bumped] = [floats(), floats(), floats().fill(-99), floats().fill(-99)]
     this.away = new Uint8Array(count)
     this.roam = new Float32Array(count * ROAM)
+    this.facing = floats().fill(NaN)
     this.sight = floats().fill(NaN)
     this.nexts = new Int32Array(count)
     this.partner = new Int32Array(count).fill(-1)
@@ -146,7 +150,7 @@ export class Crowd {
     }
   }
 
-  /** What nobody walks through: benches, and the posts of screens. `wall` is how near its middle anyone comes. */
+  /** What nobody walks through: buildings and the billboard. `wall` is how near its middle anyone comes. */
   set solid(all: readonly { x: number; z: number; wall?: number }[]) {
     this.walls.clear()
     for (const { x, z, wall = WALL } of all) {
@@ -161,12 +165,33 @@ export class Crowd {
     }
   }
 
+  private circled = (i: number) => !Number.isNaN(this.facing[i])
+  /** How someone stands with nothing to look at. */
+  private easy = (i: number) => (this.circled(i) && !this.away[i] ? this.facing[i] : this.glance())
+
   private wanders = (i: number) => this.roam[i * ROAM + 3] > 0
+
+  /** The nearest open floor to somewhere, which may be in a wall. */
+  private open(x: number, z: number): { x: number; z: number } {
+    const shut = (px: number, pz: number) => this.walls.get(Math.floor(px / YARD) * 4096 + Math.floor(pz / YARD))?.some((one) => Math.hypot(px - one.x, pz - one.z) < one.wall + 0.1) ?? false
+    for (let step = 0; step < 60; step++) {
+      const [turn, out] = [step * 2.4, 0.55 * Math.sqrt(step)]
+      const to = { x: x + Math.cos(turn) * out, z: z + Math.sin(turn) * out }
+      if (!shut(to.x, to.z)) return to
+    }
+    return { x, z }
+  }
 
   /** Stand them there at once. */
   place(x: ArrayLike<number>, z: ArrayLike<number>): void {
     for (const to of [this.x, this.px, this.tx, this.homeX]) to.set(x)
     for (const to of [this.z, this.pz, this.tz, this.homeZ]) to.set(z)
+    for (let i = 0; i < this.count; i++) {
+      if (!this.wanders(i)) continue
+      const at = this.open(x[i], z[i])
+      this.x[i] = this.px[i] = this.tx[i] = this.homeX[i] = at.x
+      this.z[i] = this.pz[i] = this.tz[i] = this.homeZ[i] = at.z
+    }
     this.speed.fill(0)
     this.sight.fill(NaN)
     this.away.fill(0)
@@ -182,9 +207,10 @@ export class Crowd {
     this.away.fill(0)
     for (let i = 0; i < this.count; i++) {
       if (i === this.mine) continue
-      this.tx[i] = this.homeX[i] = x[i]
-      this.tz[i] = this.homeZ[i] = z[i]
-      const far = Math.hypot(x[i] - this.x[i], z[i] - this.z[i])
+      const to = this.wanders(i) ? this.open(x[i], z[i]) : { x: x[i], z: z[i] }
+      this.tx[i] = this.homeX[i] = to.x
+      this.tz[i] = this.homeZ[i] = to.z
+      const far = Math.hypot(to.x - this.x[i], to.z - this.z[i])
       this.speed[i] = (2 + far / 6) * this.pace[i]
       // They don't all set off on the same beat.
       this.leaves[i] = this.time + this.random() * 0.7
@@ -226,7 +252,6 @@ export class Crowd {
       const [ox, oz] = far > 0.001 ? [dx / far, dz / far] : [1, 0]
       this.x[i] = x + ox * wall - oz * 0.03
       this.z[i] = z + oz * wall + ox * 0.03
-      return
     }
   }
 
@@ -301,8 +326,8 @@ export class Crowd {
       } else if (!going && onFoot(this.doing[i]) && moved < 0.35) {
         this.rest(i, 'idle')
         const sight = this.sight[i]
-        this.aim[i] = Number.isNaN(sight) ? this.glance() : sight
-        this.wait[i] = this.time + 1 + this.random() * (this.wanders(i) ? 3 : 7)
+        this.aim[i] = Number.isNaN(sight) ? this.easy(i) : sight
+        this.wait[i] = this.time + (this.circled(i) ? 0.4 : 1) + this.random() * (this.wanders(i) ? 3 : 7)
         if (!Number.isNaN(sight)) {
           // They've come to see something, so they take it in.
           this.sight[i] = NaN
@@ -351,6 +376,7 @@ export class Crowd {
     }
     if (this.away[i]) return this.goHome(i)
     if (WORK.has(this.doing[i]) && this.random() < 0.4) return this.finish(i)
+    if (this.circled(i) && !this.asking.has(i)) return this.chat(i)
     const mood = this.random()
     if (this.wanders(i) && !this.asking.has(i) && mood > 0.42) return this.wander(i)
     if (mood < 0.1 && this.visit(i)) return
@@ -368,6 +394,17 @@ export class Crowd {
     else if (this.random() < 0.5) this.aim[i] = this.glance()
     this.wait[i] = this.time + (LASTS[next] ?? (from === habits ? 9 : 4) + this.random() * 10)
     if (next === 'present') this.show(i)
+  }
+
+  /** Someone in a circle: they say something to one of the others, or stand and listen to whoever is talking. */
+  private chat(i: number): void {
+    const others = this.round(i, CIRCLE, 8).filter((other) => this.circled(other) && !this.away[other] && Math.abs(turnTo(headingOf(this.x[other] - this.x[i], this.z[other] - this.z[i]) * 0.85, this.facing[i])) < 1.7)
+    const other = others[Math.floor(this.random() * others.length)]
+    if (other !== undefined && this.random() < 0.8) return this.talk(i, other)
+    const next = this.random() < 0.75 ? 'listen' : this.random() < 0.5 ? 'laugh' : 'idle'
+    this.rest(i, next)
+    this.aim[i] = this.facing[i]
+    this.wait[i] = this.time + (LASTS[next] ?? 1.5 + this.random() * 2.5)
   }
 
   /** Whatever they were working on works now, or really doesn't. */
@@ -391,7 +428,7 @@ export class Crowd {
     }
   }
 
-  /** Walk on to somewhere else: to see what a project is, along a path, or just over there. */
+  /** Walk on to somewhere else: to see what a project is, or just over there. */
   private wander(i: number): void {
     const { roam } = this
     const [cx, cz, least, most] = [roam[i * ROAM], roam[i * ROAM + 1], roam[i * ROAM + 2], roam[i * ROAM + 3]]
@@ -401,29 +438,18 @@ export class Crowd {
       const far = Math.hypot(to.x - x, to.z - z)
       return out >= least && out <= most && far > SHORT && far < LONG
     }
-    const pick = (from: readonly { x: number; z: number }[]) => {
-      for (let tries = 0; tries < 6 && from.length; tries++) {
-        const to = from[Math.floor(this.random() * from.length)]
-        if (within(to)) return to
-      }
-      return null
-    }
     const mood = this.random()
     this.away[i] = 0
-    if (mood < 0.34) {
-      const to = pick(this.sights)
+    if (mood < 0.4) {
+      const to = Array.from({ length: Math.min(6, this.sights.length) }, () => this.sights[Math.floor(this.random() * this.sights.length)]).find(within)
       if (to) {
-        // Before its screen, past the bench and a little to one side.
-        const turn = (this.random() < 0.5 ? -1 : 1) * (0.25 + this.random() * 0.9)
-        const out = 3.6 + this.random() * 2.4
+        // Up to the people talking there, on our side of them, to hear what it's about.
+        const turn = Math.PI * 0.25 + (this.random() - 0.5) * 3
+        const out = to.radius + 0.5 + this.random() * 1.4
         this.go(i, to.x + Math.cos(turn) * out, to.z + Math.sin(turn) * out)
         this.sight[i] = headingOf(-Math.cos(turn), -Math.sin(turn))
         return
       }
-    }
-    if (mood < 0.8) {
-      const to = pick(this.ways)
-      if (to) return this.go(i, to.x + this.random() - 0.5, to.z + this.random() - 0.5)
     }
     for (let tries = 0; tries < 8; tries++) {
       const [turn, far] = [this.random() * Math.PI * 2, SHORT + this.random() * (LONG - SHORT) * 0.7]
@@ -436,7 +462,8 @@ export class Crowd {
   }
 
   /** Set off for a new place of their own, at an easy pace. */
-  private go(i: number, x: number, z: number): void {
+  private go(i: number, toX: number, toZ: number): void {
+    const { x, z } = this.open(toX, toZ)
     this.sight[i] = NaN
     ;[this.homeX[i], this.homeZ[i]] = [x, z]
     this.head(i, x, z)

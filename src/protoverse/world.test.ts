@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Crowd, headingOf, turnTo } from './crowd.ts'
-import { BASE, inWord, layFloor, WORD } from './floor.ts'
+import { BASE, inWord, layFloor, OUT, WORD } from './floor.ts'
 import { hereOf, plan, ROAM, share, spell } from './groups.ts'
 import { LETTERS } from './letters.ts'
 import { SCENE, SCENE_INKS, scene } from './scene.ts'
@@ -41,40 +41,81 @@ test('places stand clear of each other, and everyone on them has room to move', 
   assert.ok(reach < SIDE / 2 - 8, `reach ${reach}`)
 })
 
-test('sixty teams and a hundred on their own share one plaza: teams at benches, the rest all over it', () => {
+test('sixty teams and a hundred on their own share one plaza: teams in circles, the rest all over it', () => {
   const teams = Array.from({ length: 60 }, (_, team) => ({ key: `${team}`, label: '', people: [0, 1, 2].map((one) => team * 3 + one) }))
   const alone = { key: 'alone', label: '', loose: true, people: Array.from({ length: 100 }, (_, i) => 180 + i) }
-  const { x, z, benches, billboard, reach, roam } = plan([...teams, alone], nowhere(280), { spread: true })
+  const { x, z, groups, facing, billboard, reach, roam } = plan([...teams, alone], nowhere(280), { spread: true })
   let nearest = Infinity
   for (let i = 0; i < 280; i++) for (let j = 0; j < i; j++) nearest = Math.min(nearest, Math.hypot(x[i] - x[j], z[i] - z[j]))
   assert.ok(nearest > 0.9, `nearest ${nearest}`)
-  assert.equal(benches.length, 60)
-  for (const bench of benches) for (let i = 0; i < 280; i++) assert.ok(Math.hypot(bench.x - x[i], bench.z - z[i]) > 1.4, 'someone stands on a bench')
+  // Each team is round its own middle and looks into it, near enough to talk.
+  const circles = groups.filter((group) => group.key !== 'alone')
+  for (const { patch, people } of circles) {
+    for (const i of people) {
+      const out = Math.hypot(x[i] - patch.x, z[i] - patch.z)
+      assert.ok(out > 0.8 && out < 1.4, `${out} from the middle`)
+      assert.ok(Math.abs(turnTo(headingOf(patch.x - x[i], patch.z - z[i]), facing[i])) < 0.5)
+    }
+  }
+  for (const i of alone.people) assert.ok(Number.isNaN(facing[i]))
   // Nobody has gathered on the word or where you begin, and those alone reach every quarter of it.
   const here = hereOf(reach)
-  for (const { x: bx, z: bz } of benches) assert.ok(!inWord(bx, bz, reach) && Math.hypot(bx - here.x, bz - here.z) > 6)
+  for (const { patch: { x: bx, z: bz } } of circles) assert.ok(!inWord(bx, bz, reach) && Math.hypot(bx - here.x, bz - here.z) > 6)
   const quarters = new Set(alone.people.map((i) => `${x[i] > 0}${z[i] > 0}`))
   assert.equal(quarters.size, 4)
-  for (const i of alone.people) assert.ok(Math.hypot(x[i], z[i]) < reach && roam[i * ROAM + 3] > 0)
+  for (const i of alone.people) assert.ok(Math.hypot(x[i], z[i]) < reach + OUT && roam[i * ROAM + 3] > 0)
   assert.equal(roam[ROAM * 4 + 3], 0)
   // The billboard stands past the rim, and all of it is on the ground there is.
   assert.ok(billboard && -billboard.x > reach && -billboard.x < SIDE / 2)
 })
 
-test('every gathering can be walked to along a path that’s level, and the word is whole', () => {
+test('the city begins at no one distance, leaves its streets open, and keeps clear of the billboard and everyone who has gathered', () => {
+  const { groups, billboard, reach } = plan(share(220, topicsOf, 'Everything else'), nowhere(220), { spread: true })
+  const { solid, ink, height } = layFloor(reach, groups.map(({ patch }) => patch))
+  assert.ok(solid.length > 60, `${solid.length} buildings`)
+  const from = solid.map(({ x, z }) => Math.hypot(x, z))
+  assert.ok(Math.max(...from) - Math.min(...from) > 20)
+  for (const { patch } of groups) for (const { x, z, wall } of solid) assert.ok(Math.hypot(x - patch.x, z - patch.z) > patch.radius + wall)
+  for (const { x, z } of solid) assert.ok(!(x > billboard!.x && x < 0 && Math.abs(z) < billboard!.long / 2))
+  // The same blocks that stand up are the ones nobody walks through.
+  for (const { x, z } of solid) {
+    const at = (z + SIDE / 2) * SIDE + x + SIDE / 2
+    assert.ok(Math.abs(ink[at] - 20) < 1e-6 && height[at] > 25)
+  }
+})
+
+test('the floor is level where people have gathered, and the word is whole', () => {
   const { groups, reach } = plan(share(220, topicsOf, 'Everything else'), nowhere(220), { spread: true })
-  const { height, ink, ways } = layFloor(reach, groups.map(({ patch }) => patch))
+  const { height, ink } = layFloor(reach, groups.map(({ patch }) => patch))
   const at = (px: number, pz: number) => (Math.floor(pz) + SIDE / 2) * SIDE + Math.floor(px) + SIDE / 2
-  assert.ok(ways.length > 100)
-  for (const { x, z } of ways) assert.equal(height[at(x, z)], BASE)
-  for (const { patch } of groups) assert.equal(height[at(patch.x, patch.z)], BASE)
-  // From before the word, a step at a time on paths and the squares they open into, to all of them.
-  const start = hereOf(reach)
-  const seen = new Set([at(Math.round(start.x), start.z)])
-  for (const one of seen) for (const next of [one + 1, one - 1, one + SIDE, one - SIDE]) if (ink[next] > 0.15 && ink[next] < 0.35) seen.add(next)
-  for (const { patch } of groups) assert.ok(seen.has(at(patch.x, patch.z)), `no path to ${patch.x}, ${patch.z}`)
+  for (const { patch } of groups) for (const [dx, dz] of [[0, 0], [1, 1], [-1, 1], [1, -1]]) assert.equal(height[at(patch.x + dx, patch.z + dz)], BASE)
   assert.equal(ink.filter((value) => Math.abs(value - WORD) < 0.01).length, 'PROTO'.replace(/./g, (letter) => LETTERS[letter]).replaceAll('0', '').length)
   assert.equal(layFloor(reach, [], false).ink.some((value) => Math.abs(value - WORD) < 0.01), false)
+})
+
+test('a team in a circle talks among itself, stays there, and looks in', () => {
+  const crowd = new Crowd(5)
+  const { x, z, facing, roam } = plan([{ key: 'team', label: '', people: [0, 1, 2, 3] }, { key: 'rest', label: '', loose: true, people: [4] }], crowd)
+  ;[crowd.facing, crowd.roam, crowd.roams] = [facing, roam, true]
+  crowd.place(x, z)
+  let talking = 0
+  for (let step = 0; step < 30 * 60; step++) {
+    crowd.step()
+    for (const i of [0, 1, 2, 3]) {
+      if (crowd.doing[i] === 'talk') talking++
+      assert.ok(Math.hypot(crowd.x[i] - x[i], crowd.z[i] - z[i]) < 0.6, 'someone left the circle')
+      assert.ok(!['type', 'sit', 'walk'].includes(crowd.doing[i]), crowd.doing[i])
+    }
+  }
+  assert.ok(talking > 30 * 40, `${talking / 30} seconds of talk in a minute`)
+})
+
+test('nobody is sent to stand in a building', () => {
+  const crowd = new Crowd(40)
+  crowd.solid = [{ x: 5, z: 5, wall: 1.55 }, { x: 7, z: 5, wall: 1.55 }]
+  crowd.roam = Float32Array.from({ length: 40 * ROAM }, (_, at) => [0, 0, 0, 20][at % ROAM])
+  crowd.place(new Float32Array(40).fill(5.5), new Float32Array(40).fill(5))
+  for (let i = 0; i < 40; i++) for (const bx of [5, 7]) assert.ok(Math.hypot(crowd.x[i] - bx, crowd.z[i] - 5) >= 1.55)
 })
 
 test('a project without a picture has a scene of its subject, always the same and never another’s', () => {
@@ -89,7 +130,7 @@ test('a project without a picture has a scene of its subject, always the same an
   }
 })
 
-test('nobody walks through a bench, and everyone gets past it', () => {
+test('nobody walks through a wall, and everyone gets past it', () => {
   const crowd = new Crowd(3)
   crowd.mine = 2
   crowd.place([0, 0, 0], [0, 0.4, 20])
@@ -267,10 +308,10 @@ test('someone with a question calls you over when you come near, and running int
   assert.notEqual(crowd.doing[2], 'startle')
 })
 
-test('what lights the floor is found once each: a team’s bench and its open spot', () => {
+test('what lights the floor is found once each: a place’s rim and its open spot', () => {
   const ground = new Ground()
-  ground.raise([], 0, undefined, [{ x: 2.5, z: 1.5 }], [{ x: -6, z: -6, height: 13, ink: 3 }])
+  ground.raise([{ x: 0, z: 0, radius: 6, height: 4, ink: 3 }], 0, undefined, [{ x: 2.5, z: 1.5 }])
   const { rims, spots } = lit(ground.cells)
   assert.deepEqual(spots.map(({ x, z }) => [x, z]), [[2.5, 1.5]])
-  assert.ok(rims.length > 0 && rims.length < 4 && rims.every(({ ink, height }) => ink === 3 && height === 13), JSON.stringify(rims))
+  assert.ok(rims.length > 20 && rims.length < 60 && rims.every(({ ink }) => ink === 3), `${rims.length} blocks of rim`)
 })
