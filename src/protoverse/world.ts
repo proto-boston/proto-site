@@ -44,14 +44,20 @@ const SWING_SPEED = 0.09
 /** The most squares across the shadows' picture, and the most of them to a texel of the world. */
 const SHADOW = 1536
 const SHADOW_FINE = 1
-/** The most lights adrift between the towers, how many places each one's trail remembers, and how often it leaves one, in seconds. */
+/** The most lights adrift between the towers, how many places each one's trail remembers, and how far apart in blocks it leaves them. */
 const LIGHTS = 40
-const TRAIL = 5
-const TRAIL_EVERY = 0.11
+const TRAIL = 10
+const TRAIL_EVERY = 0.42
+/** How fast a pass fades out or back in when `ease` changes, a second: quick enough to help, too slow to be seen as a jump. */
+const EASING = 1.6
 /** Numbers for one pool of light (where, how far, its colour and how much it keeps off) and for one thing in the air. */
 const POOL_SIZE = 7
 const AIR_SIZE = 10
 const SUN_INK = [0.984, 0.976, 0.537] as const
+const INKS = PLACE_INKS.map(rgb)
+/** The two inks a drifting light comes in. */
+const CREAM_LIGHT = [0.96, 0.97, 0.91] as const
+const SKY_LIGHT = [0.17, 0.85, 0.96] as const
 
 const KINDS: Record<Part['kind'], number> = { cone: 1, ball: 2, box: 3, dot: 4 }
 
@@ -131,6 +137,14 @@ export class World {
   tileCount = 0
   /** How many lights drift between the towers: one for each person watching, and a few always. */
   lights = 6
+  /**
+   * How much to leave out when the machine can't keep up: 0 nothing, 1 the shadows and the mirror in
+   * the floor, 2 the glow as well. Each fades out and back over most of a second, and its pass is
+   * skipped only once it's gone.
+   */
+  ease: 0 | 1 | 2 = 0
+  /** How much of the shadows, the mirror and the glow is in the picture now. */
+  private readonly kept = [1, 1, 1]
   /** Called once if the graphics card takes the picture away, so the page can say so. Nothing is drawn after. */
   onLost: (() => void) | null = null
   /** Whether it can still draw. */
@@ -161,12 +175,14 @@ export class World {
   private glowSize = [1, 1]
   private on: ReturnType<typeof lit> = { rims: [], spots: [], towers: [] }
   /** Each light's own numbers, where it is and how fast it's going, and the places it's just been. */
-  private readonly drift: { seed: readonly number[]; x: number; z: number; vx: number; vz: number; trail: number[] }[]
+  private readonly drift: { seed: readonly number[]; x: number; z: number; vx: number; vz: number; trail: Float32Array; left: number }[]
   private last = 0
-  private nextTrail = 0
   /** Where the fog begins: `reach`, but it gets there slowly, so the skyline never jumps. */
   private fog = -1
-  private airNumbers = new Float32Array(256 * AIR_SIZE)
+  private airNumbers = new Float32Array(1024 * AIR_SIZE)
+  private poolNumbers = new Float32Array(1024 * POOL_SIZE)
+  /** How many numbers each of those buffers has room for on the graphics card. */
+  private readonly room = new Map<WebGLBuffer, number>()
 
   /** `kit` is each person's hair and outfit, and `looks` their colours, four bytes a mark. */
   constructor(canvas: HTMLCanvasElement, ground: Ground, kit: Float32Array<ArrayBuffer>, looks: Uint8Array<ArrayBuffer>, art: readonly Uint8Array[]) {
@@ -183,7 +199,7 @@ export class World {
     const count = kit.length / 2
     this.people = new Float32Array(count * PERSON_SIZE)
     const random = seeded(4242)
-    this.drift = Array.from({ length: LIGHTS }, () => ({ seed: [random(), random(), random(), random()], x: 0, z: 0, vx: 0, vz: 0, trail: [] }))
+    this.drift = Array.from({ length: LIGHTS }, () => ({ seed: [random(), random(), random(), random()], x: 0, z: 0, vx: 0, vz: 0, trail: new Float32Array(TRAIL * 2), left: 0 }))
 
     const quad = this.buffer(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]))
     // A block's top and the two sides that face us, as three quads.
@@ -427,27 +443,37 @@ export class World {
   private wander(time: number, since: number): void {
     const { ground, people, drift } = this
     const mine = this.marked[1] * PERSON_SIZE
-    const you = mine >= 0 && mine < people.length ? { x: people[mine], z: people[mine + 1] } : null
+    const known = mine >= 0 && mine < people.length
+    const [yourX, yourZ] = known ? [people[mine], people[mine + 1]] : [0, 0]
     const wide = Math.max(12, this.reach * 0.8)
-    const leave = !ground.still && time >= this.nextTrail
-    if (leave) this.nextTrail = time + TRAIL_EVERY
-    for (const [index, light] of drift.entries()) {
-      const [turn, out, , phase] = light.seed.map((value) => value * 6.2832)
-      const home = { x: Math.cos(turn) * Math.sqrt(light.seed[1]) * wide, z: Math.sin(turn) * Math.sqrt(light.seed[1]) * wide }
+    for (let index = 0; index < drift.length; index++) {
+      const light = drift[index]
+      const [turn, out, phase] = [light.seed[0] * 6.2832, light.seed[1] * 6.2832, light.seed[3] * 6.2832]
+      const homeX = Math.cos(turn) * Math.sqrt(light.seed[1]) * wide
+      const homeZ = Math.sin(turn) * Math.sqrt(light.seed[1]) * wide
       if (index >= this.lights || ground.still || (!light.x && !light.z)) {
         // Still, or not out yet: at home, and nothing behind it.
-        ;[light.x, light.z, light.vx, light.vz, light.trail] = [home.x, home.z, 0, 0, []]
+        light.x = homeX
+        light.z = homeZ
+        light.vx = light.vz = light.left = 0
         continue
       }
       // A slow turning push, a pull back toward its own part of the floor, and a lean toward you.
-      const push = { x: Math.cos(time * 0.31 + phase + Math.sin(time * 0.17 + out)), z: Math.sin(time * 0.27 + phase * 1.7) }
-      const near = you ? Math.hypot(you.x - light.x, you.z - light.z) : 0
-      const lean = you && near > 5 ? { x: (you.x - light.x) / near, z: (you.z - light.z) / near } : { x: 0, z: 0 }
-      light.vx += (push.x * 2.2 + (home.x - light.x) * 0.02 + lean.x * 0.9 - light.vx * 0.8) * since
-      light.vz += (push.z * 2.2 + (home.z - light.z) * 0.02 + lean.z * 0.9 - light.vz * 0.8) * since
+      const pushX = Math.cos(time * 0.31 + phase + Math.sin(time * 0.17 + out))
+      const pushZ = Math.sin(time * 0.27 + phase * 1.7)
+      const near = known ? Math.hypot(yourX - light.x, yourZ - light.z) : 0
+      const lean = near > 5 ? 0.9 / near : 0
+      light.vx += (pushX * 3.4 + (homeX - light.x) * 0.02 + (yourX - light.x) * lean - light.vx * 0.8) * since
+      light.vz += (pushZ * 3.4 + (homeZ - light.z) * 0.02 + (yourZ - light.z) * lean - light.vz * 0.8) * since
       light.x += light.vx * since
       light.z += light.vz * since
-      if (leave) light.trail = [light.x, light.z, ...light.trail].slice(0, TRAIL * 2)
+      // A dot is left every so far and not every so often, so the trail is as long when it's slow.
+      if (!light.left || Math.hypot(light.x - light.trail[0], light.z - light.trail[1]) > TRAIL_EVERY) {
+        light.trail.copyWithin(2, 0, TRAIL * 2 - 2)
+        light.trail[0] = light.x
+        light.trail[1] = light.z
+        light.left = Math.min(TRAIL, light.left + 1)
+      }
     }
   }
 
@@ -457,55 +483,80 @@ export class World {
     return 22 + seed[2] * 22 + (this.ground.still ? 0 : Math.sin(time * 0.6 + seed[3] * 6.2832) * 3)
   }
 
+  /** Put one row of numbers after the others in `into`, which grows if it must, and say where the next goes. */
+  private row(into: 'poolNumbers' | 'airNumbers', at: number, ...numbers: number[]): number {
+    if (at + numbers.length > this[into].length) {
+      const more = new Float32Array(this[into].length * 2)
+      more.set(this[into])
+      this[into] = more
+    }
+    this[into].set(numbers, at)
+    return at + numbers.length
+  }
+
   /** The pools of light from what stands still: every tower, lit rim and open spot. `risen` is how far they've come on. */
-  private fixedPools(risen: number): number[] {
+  private fixedPools(risen: number): number {
     const { on } = this
-    const rows: number[] = []
-    const inks = PLACE_INKS.map(rgb)
+    let at = 0
     // Every other block of a rim is enough to light the floor beside it.
-    for (let at = 0; at < on.rims.length; at += 2) {
-      const [rim, ink] = [on.rims[at], inks[on.rims[at].ink]]
-      rows.push(rim.x, rim.z, 3.2, ink[0] * 0.11 * risen, ink[1] * 0.11 * risen, ink[2] * 0.11 * risen, 0)
+    for (let index = 0; index < on.rims.length; index += 2) {
+      const [rim, ink] = [on.rims[index], INKS[on.rims[index].ink]]
+      at = this.row('poolNumbers', at, rim.x, rim.z, 3.2, ink[0] * 0.11 * risen, ink[1] * 0.11 * risen, ink[2] * 0.11 * risen, 0)
     }
     // A tower's light falls forward, onto the people it stands behind, and further the taller it is.
-    for (const tower of on.towers) rows.push(tower.x + 1.6, tower.z + 1.6, 5 + tower.height / 9, ...inks[tower.ink].map((part) => part * 0.42 * risen), 0)
-    for (const spot of on.spots) rows.push(spot.x, spot.z, 2.3, ...SUN_INK.map((part) => part * 0.27 * risen), 0)
-    return rows
+    for (const tower of on.towers) {
+      const ink = INKS[tower.ink]
+      at = this.row('poolNumbers', at, tower.x + 1.6, tower.z + 1.6, 5 + tower.height / 9, ink[0] * 0.42 * risen, ink[1] * 0.42 * risen, ink[2] * 0.42 * risen, 0)
+    }
+    for (const spot of on.spots) at = this.row('poolNumbers', at, spot.x, spot.z, 2.3, SUN_INK[0] * 0.27 * risen, SUN_INK[1] * 0.27 * risen, SUN_INK[2] * 0.27 * risen, 0)
+    return at
   }
 
   /** This frame's pools from what moves: each tile's lamp and the dark under it, the drifting lights, and you. */
-  private poolsNow(): number[] {
+  private poolsNow(): number {
     const { people, tiles } = this
-    const rows: number[] = []
-    for (const lamp of this.lamps) rows.push(lamp.x + 1.2, lamp.z + 1.2, (lamp.reach / 16) * 0.8, lamp.color[0] * 0.22, lamp.color[1] * 0.22, lamp.color[2] * 0.22, 0)
-    for (let index = 0; index < Math.min(this.lights, LIGHTS); index++) rows.push(this.drift[index].x, this.drift[index].z, 2.4, 0.05, 0.16, 0.2, 0)
+    let at = 0
+    for (const lamp of this.lamps) at = this.row('poolNumbers', at, lamp.x + 1.2, lamp.z + 1.2, (lamp.reach / 16) * 0.8, lamp.color[0] * 0.22, lamp.color[1] * 0.22, lamp.color[2] * 0.22, 0)
+    for (let index = 0; index < Math.min(this.lights, LIGHTS); index++) at = this.row('poolNumbers', at, this.drift[index].x, this.drift[index].z, 3.4, 0.1, 0.3, 0.36, 0)
     const mine = this.marked[1] * PERSON_SIZE
-    if (mine >= 0 && mine < people.length) rows.push(people[mine], people[mine + 1], 2.8, 0.14, 0.14, 0.12, 0)
-    for (let at = 0; at < this.tileCount * TILE_SIZE; at += TILE_SIZE) rows.push(tiles[at] + 0.5, tiles[at + 1] + 0.5, 1.5, 0, 0, 0, 0.3 * tiles[at + 4])
-    return rows
+    if (mine >= 0 && mine < people.length) at = this.row('poolNumbers', at, people[mine], people[mine + 1], 2.8, 0.14, 0.14, 0.12, 0)
+    for (let tile = 0; tile < this.tileCount * TILE_SIZE; tile += TILE_SIZE) at = this.row('poolNumbers', at, tiles[tile] + 0.5, tiles[tile + 1] + 0.5, 1.5, 0, 0, 0, 0.3 * tiles[tile + 4])
+    return at
   }
 
   /** And what hangs in the air. */
   private airNow(time: number): number {
     const { ground, tiles, on } = this
-    const rows: number[] = []
+    let at = 0
     for (let index = 0; index < Math.min(this.lights, LIGHTS); index++) {
       const light = this.drift[index]
       const high = this.hung(index, time)
-      const ink = light.seed[2] > 0.7 ? [0.96, 0.97, 0.91] : [0.17, 0.85, 0.96]
-      for (let at = 0; at < light.trail.length; at += 2) rows.push(light.trail[at], light.trail[at + 1], high, at < 4 ? 5 : 3, at < 4 ? 5 : 3, 0, ...ink, 0.55 * (1 - at / (TRAIL * 2)))
-      rows.push(light.x, light.z, high, 7, 7, 0, ...ink, 1)
+      const ink = light.seed[2] > 0.7 ? CREAM_LIGHT : SKY_LIGHT
+      // The trail thins as it goes: big dots close behind, small ones further back.
+      for (let dot = 0; dot < light.left; dot++) {
+        const size = dot < 2 ? 9 : dot < 5 ? 7 : dot < 8 ? 5 : 3
+        at = this.row('airNumbers', at, light.trail[dot * 2], light.trail[dot * 2 + 1], high, size, size, 0, ink[0], ink[1], ink[2], 0.75 * (1 - dot / TRAIL))
+      }
+      at = this.row('airNumbers', at, light.x, light.z, high, 15, 15, 0, ink[0], ink[1], ink[2], 1)
     }
     const risen = ground.still ? 1 : Math.min(1, Math.max(0, (time - ground.since - 1.6) / 1))
-    for (const spot of on.spots) rows.push(spot.x, spot.z, spot.height, 16, 44, 1, ...SUN_INK, risen)
-    for (let at = 0; at < this.tileCount * TILE_SIZE; at += TILE_SIZE) {
-      if (tiles[at + 5] < 0.5) continue
-      const floor = ground.heightAt(tiles[at], tiles[at + 1], time)
-      rows.push(tiles[at], tiles[at + 1], floor, TILE.w + 10, Math.max(4, tiles[at + 2] - floor - 4), 2, ...SUN_INK, 0.5 * tiles[at + 4])
+    for (const spot of on.spots) at = this.row('airNumbers', at, spot.x, spot.z, spot.height, 16, 44, 1, SUN_INK[0], SUN_INK[1], SUN_INK[2], risen)
+    for (let tile = 0; tile < this.tileCount * TILE_SIZE; tile += TILE_SIZE) {
+      if (tiles[tile + 5] < 0.5) continue
+      const floor = ground.heightAt(tiles[tile], tiles[tile + 1], time)
+      at = this.row('airNumbers', at, tiles[tile], tiles[tile + 1], floor, TILE.w + 10, Math.max(4, tiles[tile + 2] - floor - 4), 2, SUN_INK[0], SUN_INK[1], SUN_INK[2], 0.5 * tiles[tile + 4])
     }
-    if (rows.length > this.airNumbers.length) this.airNumbers = new Float32Array(rows.length * 2)
-    this.airNumbers.set(rows)
-    return rows.length / AIR_SIZE
+    return at / AIR_SIZE
+  }
+
+  /** Send the first `count` of `numbers` to the graphics card, into the room the buffer has, or more if it needs it. */
+  private fresh(buffer: WebGLBuffer, numbers: Float32Array, count = numbers.length): void {
+    const { gl } = this
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    if ((this.room.get(buffer) ?? 0) < count) {
+      gl.bufferData(gl.ARRAY_BUFFER, numbers, gl.DYNAMIC_DRAW)
+      this.room.set(buffer, numbers.length)
+    } else if (count) gl.bufferSubData(gl.ARRAY_BUFFER, 0, numbers, 0, count)
   }
 
   draw(time: number): void {
@@ -530,18 +581,18 @@ export class World {
     // What stands still is drawn again only while it's coming on after a change.
     const risen = ground.still ? 1 : Math.min(1, Math.max(0, (time - ground.since - 1.2) / 1.2))
     const again = !this.fixedDone
-    const still = again ? new Float32Array(this.fixedPools(risen)) : null
     if (again) this.fixedDone = risen >= 1
-    const moving = new Float32Array(this.poolsNow())
     const air = this.airNow(time)
-    const fresh = (buffer: WebGLBuffer, numbers: Float32Array) => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-      gl.bufferData(gl.ARRAY_BUFFER, numbers, gl.DYNAMIC_DRAW)
+    // What's left out fades, a step at a time: shadows and the mirror first, then the glow.
+    const { kept } = this
+    for (const [index, from] of [1, 1, 2].entries()) {
+      const want = this.ease >= from ? 0 : 1
+      kept[index] = ground.still ? want : Math.max(0, Math.min(1, kept[index] + Math.sign(want - kept[index]) * since * EASING))
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.peopleData)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.people)
-    fresh(this.tileData, this.tiles)
-    fresh(this.airData, this.airNumbers)
+    this.fresh(this.tileData, this.tiles)
+    this.fresh(this.airData, this.airNumbers, air * AIR_SIZE)
     const count = this.people.length / PERSON_SIZE
     const clock = ground.still ? 0.5 : time
 
@@ -577,7 +628,7 @@ export class World {
     gl.viewport(0, 0, SHADOW, SHADOW)
     gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.viewport(0, 0, squares[0], squares[1])
-    figures('shades', sun, lightMiddle, lightHalf, false)
+    if (kept[0] > 0) figures('shades', sun, lightMiddle, lightHalf, false)
 
     // What everything is.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.leaves.frame)
@@ -594,7 +645,7 @@ export class World {
     // to a block), with room for the tallest of them to stand up into view from below.
     const far = Math.min(SIDE, Math.ceil((this.fog + 74) * 1.4143))
     const [left, right] = [Math.max(-far, Math.floor((x - width / 2) / 8) - 2), Math.min(far, Math.ceil((x + width / 2) / 8) + 2)]
-    const [up, low] = [Math.max(-far, Math.floor((y - height / 2) / 4) - 4), Math.min(far, Math.ceil((y + height / 2) / 4) + 28)]
+    const [up, low] = [Math.max(-far, Math.floor((y - height / 2) / 4) - 4), Math.min(far, Math.ceil((y + height / 2) / 4) + 38)]
     const shown = [left, up + SIDE, Math.max(0, Math.ceil((right - left) / 2) + 1), Math.max(0, low - up + 1)]
     const rising = (at: Uniform) => {
       gl.uniform1f(at('time'), time)
@@ -620,14 +671,15 @@ export class World {
     gl.disable(gl.DEPTH_TEST)
     gl.viewport(0, 0, SIDE * POOL, SIDE * POOL)
     gl.blendFunc(gl.ONE, gl.ONE)
-    if (still) {
+    if (again) {
+      const still = this.fixedPools(risen)
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.fixed)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.enable(gl.BLEND)
-      fresh(this.poolData, still)
+      this.fresh(this.poolData, this.poolNumbers, still)
       gl.useProgram(programs.pools.program)
       gl.bindVertexArray(programs.pools.array)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, still.length / POOL_SIZE)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, still / POOL_SIZE)
       gl.disable(gl.BLEND)
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.pools)
@@ -635,10 +687,11 @@ export class World {
     gl.bindVertexArray(programs.copy.array)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.enable(gl.BLEND)
-    fresh(this.poolData, moving)
+    const moving = this.poolsNow()
+    this.fresh(this.poolData, this.poolNumbers, moving)
     gl.useProgram(programs.pools.program)
     gl.bindVertexArray(programs.pools.array)
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, moving.length / POOL_SIZE)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, moving / POOL_SIZE)
     gl.bindVertexArray(programs.blobs.array)
     // Dark under everybody's feet, and a wide faint mark that says the floor has someone to mirror.
     for (const [wide_, dark] of [[0.66, 0.42], [5, 0.03]]) {
@@ -651,11 +704,13 @@ export class World {
     const [wide, tall] = this.glowSize
     const shift = [(((x - width / 2) % GLOW) + GLOW) % GLOW, (((-y - height / 2) % GLOW) + GLOW) % GLOW]
     gl.viewport(0, 0, wide, tall)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.glows[0].frame)
-    this.set('down', (at) => gl.uniform2i(at('shift'), shift[0], shift[1]))
-    gl.bindVertexArray(programs.down.array)
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-    for (const [turn, [right, up]] of [[1 / wide, 0], [0, 1 / tall], [2 / wide, 0], [0, 2 / tall]].entries()) {
+    if (kept[2] > 0) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.glows[0].frame)
+      this.set('down', (at) => gl.uniform2i(at('shift'), shift[0], shift[1]))
+      gl.bindVertexArray(programs.down.array)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    }
+    for (const [turn, [right, up]] of (kept[2] > 0 ? [[1 / wide, 0], [0, 1 / tall], [2 / wide, 0], [0, 2 / tall]] : []).entries()) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.glows[(turn + 1) % 2].frame)
       this.set('spread', (at) => {
         gl.uniform1i(at('from'), 12 + (turn % 2))
@@ -685,6 +740,7 @@ export class World {
       gl.uniform2f(at('glowShift'), shift[0], shift[1])
       gl.uniform1f(at('time'), time)
       gl.uniform1f(at('still'), ground.still ? 1 : 0)
+      gl.uniform3f(at('kept'), kept[0], kept[1], kept[2])
       gl.uniform2i(at('marked'), this.marked[0] + 1, this.marked[1] + 1)
       gl.uniform4fv(at('rings[0]'), [...ring(this.marked[0], 0.95), ...ring(this.marked[1], 1.14 + (ground.still ? 0 : Math.sin(time * 2.4) * 0.07))])
     })

@@ -96,7 +96,7 @@ void main() {
   // Blocks past the fog or off the picture cost nothing more. One below the picture may still stand up into it.
   vec2 off = (view * groundOf(vec3(place, 0.0))).xy - middle_;
   float far = length(place);
-  if (far > reach + 74.0 || abs(off.x) > half_.x + 12.0 || off.y > half_.y + 14.0 || off.y < -half_.y - 112.0) return;
+  if (far > reach + 74.0 || abs(off.x) > half_.x + 12.0 || off.y > half_.y + 14.0 || off.y < -half_.y - 150.0) return;
   vec4 data = texelFetch(cells, cell, 0);
   float grown = progressAt(place);
   float height = floor(heightOf(data, place) + 0.5);
@@ -104,12 +104,15 @@ void main() {
   ink = grown > 0.5 ? data.w : data.z;
   if (data.w > 7.5 && grown > 0.03) ink = data.w;
   else if (data.z > 7.5 && grown < 0.97) ink = data.z;
-  if (far > reach + 9.0 && ink < 0.5) {
-    // The skyline: past where anyone walks, one pair of blocks in thirty stands tall and unlit.
+  if (far > reach + 5.0 && ink < 0.5) {
+    // The skyline: past where anyone walks, pairs of blocks stand tall and unlit, more of them and
+    // taller the further out, so the field seems to go on into a city nobody has reached.
     vec2 pair = floor(vec2(cell) / 2.0);
     float pick = fract(sin(dot(pair, vec2(12.9898, 78.233))) * 43758.5453);
-    if (pick < 0.07) {
-      height = floor((${FOOT + STOREY * 2}.0 + floor(fract(pick * 977.0) * 17.0) * ${STOREY}.0) * smoothstep(reach + 9.0, reach + 17.0, far));
+    float out_ = smoothstep(reach + 5.0, reach + 56.0, far);
+    if (pick < 0.06 + 0.12 * out_) {
+      float storeys = 3.0 + floor(fract(pick * 977.0) * (6.0 + 12.0 * out_));
+      height = floor((${FOOT}.0 + storeys * ${STOREY}.0) * smoothstep(reach + 5.0, reach + 12.0, far));
       ink = ${SKYLINE}.0;
     }
   }
@@ -150,13 +153,14 @@ const vec3 BLUE = vec3(18.0, 128.0, 205.0) / 255.0;
 const vec3 CREAM = vec3(246.0, 247.0, 233.0) / 255.0;
 const vec3 DEEP = vec3(14.0, 40.0, 104.0) / 255.0;
 const vec3 FOG = vec3(0.07, 0.135, 0.215);
+const vec3 HAZE = vec3(0.115, 0.225, 0.36);
 void main() {
   // Fixed to the ground and not to the screen, or the pattern would crawl as you walk.
   float grain = ditherAt(texel);
   float far = length(place);
   // The world ends in fog, and the fog in the dark, a square at a time.
   if (smoothstep(reach + 40.0, reach + 72.0, far) > grain * 0.98 + 0.01) discard;
-  bool fogged = smoothstep(reach + 4.0, reach + 46.0, far) * 0.92 > grain;
+  bool fogged = smoothstep(reach + 2.0, reach + 40.0, far) * 0.96 > grain;
   float kind = floor(ink);
   vec3 facing = vec3(0.0, 1.0, 0.0);
   if (face > 1.5) facing = vec3(0.7071, 0.0, 0.7071);
@@ -170,10 +174,13 @@ void main() {
   float up = level + lift - below;
   float side = face > 1.5 ? 1.0 : 0.62;
   if (kind > ${SKYLINE - 0.5}) {
-    // Nobody's tower: dark glass that only the fog shows up.
-    vec3 color = mix(HARBOR, NAVY, face < 0.5 ? 1.0 : side * 0.75);
-    if (face > 0.5 && (fract(up / ${STOREY}.0) < ${(1 / STOREY).toFixed(3)} || along < 0.13)) color = mix(color, EDGE, 0.55);
-    if (fogged) color = FOG;
+    // Nobody's tower: dark glass with nothing lit on it. The near ones stand black against the fog,
+    // the far ones are nearly lost in it, and all of them stand in it thickest at the foot.
+    float deep = smoothstep(reach + 8.0, reach + 62.0, far);
+    vec3 color = mix(HARBOR * 0.7, NAVY, face < 0.5 ? 0.8 : side * 0.6);
+    if (face > 0.5 && fract(up / ${STOREY}.0) < ${(1 / STOREY).toFixed(3)}) color = mix(color, EDGE, 0.3);
+    float thick = deep * 0.6 + max(0.0, 1.0 - up / 44.0) * (0.3 + 0.35 * deep);
+    if (thick > grain + 0.04) color = deep > grain * 0.8 + 0.45 ? HAZE : FOG;
     leave(color, 0.25, facing, 0);
   } else if (kind > 7.5) {
     vec3 light = inks[int(kind - 8.0)];
@@ -245,18 +252,17 @@ void main() {
     vec3 color = mix(HARBOR, NAVY, 0.4 + 0.25 * tone);
     if (tone > 0.9) color = mix(color, DEEP, 0.3);
     if (level > 1.5) color = mix(color, EDGE, 0.45);
-    if (inBlock.x < 0.09 || inBlock.y < 0.09) color = mix(color, EDGE, 0.4);
-    else if (inBlock.x > 0.91 || inBlock.y > 0.91) color = HARBOR;
+    // Quiet bevels, so the places and not the floor are what draws the eye.
+    if (inBlock.x < 0.09 || inBlock.y < 0.09) color = mix(color, EDGE, 0.16);
+    else if (inBlock.x > 0.91 || inBlock.y > 0.91) color = mix(color, HARBOR, 0.55);
     else {
-      // A sheen that slides over the glass in thin bent lines.
-      float swell = sin(where.x * 0.32 + clock * 0.9) + sin(where.y * 0.27 - clock * 0.7 + where.x * 0.11);
-      float bend = sin(where.x * 0.21 - where.y * 0.17 + clock * 0.23) * 1.5;
-      float sheen = sin((where.x + where.y) * 0.9 + bend + swell * 0.6 + clock * 0.4);
-      if ((sheen - 0.8) * 2.6 * (0.6 + 0.2 * swell) > grain) color = mix(color, DEEP, 0.75);
+      // A slow wide sheen over the glass, a few dots at a time.
+      float swell = sin(where.x * 0.11 + clock * 0.35) + sin(where.y * 0.09 - clock * 0.28 + where.x * 0.05);
+      if ((swell - 1.2) * 0.5 > grain) color = mix(color, DEEP, 0.4);
     }
     // A landing runs out through the floor as a ring.
     if (lift * 0.16 > grain + 0.12) color = BLUE;
-    if (fogged) color = FOG;
+    if (fogged) color = smoothstep(reach + 10.0, reach + 50.0, far) > grain * 0.8 + 0.15 ? HAZE : FOG;
     leave(color, 0.5, facing, 0);
   }
 }`,
@@ -608,6 +614,8 @@ uniform float shadeSoft;
 uniform vec2 glowShift;
 uniform float time;
 uniform float still;
+/** How much of the shadows, the mirror in the floor and the glow is left in, each from 0 to 1. */
+uniform vec3 kept;
 uniform ivec2 marked; // who's looked at, and who's you
 uniform vec4 rings[2]; // where each of those stands, and how wide the ring round their feet is
 out vec4 color;
@@ -638,7 +646,8 @@ vec3 lit(ivec2 p, vec4 it, int who, float grain, vec3 at, vec4 pool) {
   vec2 spot = (fromLight.xy - lightMiddle) / lightHalf * 0.5 + 0.5;
   // Four squares of the shadows' picture at once, so a shadow's edge is a step or two and not a saw.
   float open = 1.0;
-  if (spot.x > 0.0 && spot.y > 0.0 && spot.x < 1.0 && spot.y < 1.0) open = textureLod(shadows, vec3(spot * shadeUse, 0.5 - (fromLight.z + 2.4 * shadeSoft) / 2400.0), 0.0);
+  // Shadows go and come back a square at a time when the machine can't keep up.
+  if (kept.x > grain && spot.x > 0.0 && spot.y > 0.0 && spot.x < 1.0 && spot.y < 1.0) open = textureLod(shadows, vec3(spot * shadeUse, 0.5 - (fromLight.z + 2.4 * shadeSoft) / 2400.0), 0.0);
   if (it.a < 0.4) return it.rgb * (open > 0.5 ? 1.0 : 0.86);
   vec3 lamp = pool.rgb * 2.0;
   lamp /= max(1.0, max(lamp.r, max(lamp.g, lamp.b)) / 1.15);
@@ -699,7 +708,7 @@ void main() {
   float d = texelFetch(depth, p, 0).r;
   int who = whoAt(p);
   float clock = still > 0.5 ? 0.0 : time;
-  vec3 shine = textureLod(glow, (vec2(p) + 0.5 + glowShift) / ${GLOW.toFixed(1)} / vec2(textureSize(glow, 0)), 0.0).rgb;
+  vec3 shine = kept.z <= 0.0 ? vec3(0.0) : kept.z * textureLod(glow, (vec2(p) + 0.5 + glowShift) / ${GLOW.toFixed(1)} / vec2(textureSize(glow, 0)), 0.0).rgb;
   if (d < 1.0) {
     vec4 it = texelFetch(what, p, 0);
     vec3 result = it.rgb;
@@ -713,7 +722,13 @@ void main() {
     // The glass floor gives back, faintly, whoever stands on it and whatever towers over it: look up
     // the screen for something as far above the floor as this pixel is below its foot. Only worth the
     // looking where somebody or some light is near.
-    if (it.a > 0.4 && it.a < 0.6 && pool.r + pool.g + pool.b + pool.a > 0.02) {
+    if (it.a > 0.4 && it.a < 0.6) {
+      // Light lying on glass runs toward you in a streak: the same pools, read from further back.
+      vec2 back = vec2(at.z + at.x, at.z - at.x) / ${(16 * SIDE).toFixed(1)} + 0.5;
+      vec3 streak = textureLod(pools, back - vec2(${(2.5 / SIDE).toFixed(5)}), 0.0).rgb + textureLod(pools, back - vec2(${(5.5 / SIDE).toFixed(5)}), 0.0).rgb * 0.6;
+      result += floor(min(streak, vec3(0.6)) * 0.5 * 4.0 + grain) / 4.0 * 0.5;
+    }
+    if (kept.y > 0.0 && it.a > 0.4 && it.a < 0.6 && pool.r + pool.g + pool.b + pool.a > 0.02) {
       int sway = still > 0.5 ? 0 : int(floor(sin(at.y + at.x * 0.05 + at.z * 0.21 + time * 1.8) * 1.4 + 0.5));
       int found = 0;
       for (int i = 0; i < 22; i++) {
@@ -726,7 +741,7 @@ void main() {
       }
       if (found > 0) {
         vec4 seen = texelFetch(what, clamp(p + ivec2(sway, found), ivec2(0), edge), 0);
-        if (seen.a < 0.4 || seen.a > 0.6) result = mix(result, seen.rgb * (seen.a < 0.4 ? 1.0 : 0.66) * vec3(0.55, 0.75, 1.0), 0.42 * (1.0 - float(found) / 80.0));
+        if (seen.a < 0.4 || seen.a > 0.6) result = mix(result, seen.rgb * (seen.a < 0.4 ? 1.0 : 0.8) * vec3(0.62, 0.8, 1.0), kept.y * (seen.a < 0.4 ? 0.5 : 0.62) * (1.0 - float(found) / 90.0));
       }
     }
     color = vec4(result, 1.0);
@@ -794,7 +809,9 @@ void main() {
     vec2 c = abs(floor(on) - floor(how.xy * 0.5));
     float out_ = (c.x + c.y) / floor(how.x * 0.5);
     if (out_ > 1.01) discard;
-    power = out_ < 0.01 ? 1.0 : out_ < 0.6 ? 0.5 : 0.22;
+    power = out_ < 0.3 ? 1.0 : out_ < 0.55 ? 0.42 : 0.16;
+    // Past the ring it thins out in dots, so a small light still has some air round it.
+    if (out_ > 0.55 && (1.0 - out_) * 1.6 < grain) discard;
   } else if (how.z < 1.5) {
     float up = on.y / how.y;
     float side = abs(on.x / how.x - 0.5) * 2.0;
