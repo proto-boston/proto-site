@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { pictureModeration, profileModeration, reportPatch } from '../../shared/reports'
 import { ApiError, idParam, readBody } from '../lib/http'
-import { closeReport, hidePhoto, hideProject, reports, setDown } from '../lib/reports'
+import { closeReport, hidePhoto, hideProject, reports, setDown, verseReports } from '../lib/reports'
 import { readPhoto } from '../lib/studentPhotos'
 import type { AppEnv } from '../types'
 
@@ -9,7 +9,7 @@ import type { AppEnv } from '../types'
 
 const app = new Hono<AppEnv>()
 
-app.get('/api/admin/student-reports', async (c) => c.json({ items: await reports(c.env.DB) }))
+app.get('/api/admin/student-reports', async (c) => c.json({ items: await reports(c.env.DB), posts: await verseReports(c.env.DB) }))
 
 app.patch('/api/admin/student-reports/:id', async (c) => {
   const { closed } = await readBody(c, reportPatch)

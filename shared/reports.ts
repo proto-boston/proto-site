@@ -42,3 +42,27 @@ export interface StudentReport {
 export const profileModeration = z.object({ down: z.boolean(), photoHidden: z.boolean() }).partial()
 export const pictureModeration = z.object({ hidden: z.boolean() })
 export const reportPatch = z.object({ closed: z.boolean() })
+
+/** A Protoverse post or reply that's been reported, with every report on it. */
+export interface VerseReport {
+  what: 'post' | 'reply'
+  /** The post's or reply's own id. */
+  id: number
+  text: string
+  drawing: string | null
+  author: { id: number; name: string; email: string; muted: boolean }
+  /** Enough reports to hide it, and the board hasn't looked. */
+  hidden: boolean
+  removed: boolean
+  /** Its author took it down. */
+  deleted: boolean
+  /** Who dealt with it, or null while a report is open. */
+  closedBy: string | null
+  /** Newest first. */
+  reports: Pick<StudentReport, 'id' | 'reason' | 'note' | 'day' | 'reporter'>[]
+}
+
+/** Remove it, or keep it: keeping also brings back one that was hidden or removed. Both close its reports. */
+export const verseModeration = z.object({ removed: z.boolean() })
+/** Whether the board has stopped them posting. */
+export const postingPatch = z.object({ muted: z.boolean() })

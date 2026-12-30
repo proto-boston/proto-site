@@ -24,6 +24,7 @@ import pages from './routes/pages'
 import people from './routes/people'
 import pictures from './routes/pictures'
 import pipeline from './routes/pipeline'
+import protoverse from './routes/protoverse'
 import publicForms from './routes/public'
 import relationships from './routes/relationships'
 import reports from './routes/reports'
@@ -55,6 +56,7 @@ app.route('/', admins) //       /api/admin/me, /api/admin/admins
 app.route('/', content) //      /api/content/*, /api/admin/content/*, RSVP admin
 app.route('/', publicForms) //  /api/join, /api/fund-interest, /api/founders/apply, /api/roles/:id/apply, /api/events/:id/rsvp
 app.route('/', home) //         /api/home/* (the student home: profile, hackathon cards, asks, teams)
+app.route('/', protoverse) //   /api/protoverse (open to all), /api/home/posts*, replies*, look, public, news; /api/admin/student-posts, -replies, -posting
 app.route('/', announcements) // /api/admin/announcements* (the board, to students on their home)
 app.route('/', reports) //      /api/admin/student-reports*, /student-profiles, /student-projects, /student-photos (reported cards)
 app.route('/', people) //       /api/admin/members, /api/admin/fund, /api/admin/applications, /api/admin/founders, /api/admin/stats
