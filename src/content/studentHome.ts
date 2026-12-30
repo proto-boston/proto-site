@@ -76,8 +76,6 @@ export const DASHBOARD = {
   none: 'No hackathons on the board right now. New ones go up as soon as they’re planned.',
   /** Picks which of yours the top of the page is about. */
   which: 'Hackathons you’ve applied to',
-  /** Where your application stands, beside each name in that list. */
-  standing: { none: 'not applied yet', sent: 'applied', accepted: 'accepted', rejected: 'not this time' },
   /** Beside a hackathon's name, over the figure. */
   isIn: 'is in',
   isOn: 'is',

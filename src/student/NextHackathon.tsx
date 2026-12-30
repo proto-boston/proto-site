@@ -205,7 +205,7 @@ export function NextHackathon({ applied, item, me, act }: { applied: readonly Ho
                 aria-label={DASHBOARD.which}
                 className={styles.box}
                 listClassName={styles.menu}
-                options={choices.map(({ hackathon: { name }, entry: mine }) => ({ value: name, label: `${name}, ${DASHBOARD.standing[mine?.application || 'none']}` }))}
+                options={choices.map((one) => one.hackathon.name)}
                 value={hackathon.name}
                 onChange={pick}
               />
