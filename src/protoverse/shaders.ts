@@ -15,6 +15,7 @@
 // is that seen from above: (right, up the screen, nearness).
 
 import { BODIES, BODY_PARTS, EYES, HAIR_PARTS, MARKS, OUTFITS } from './figure.ts'
+import { PAINTS } from './boarding.ts'
 import { STOREY } from './floor.ts'
 import { HEIGHT_GLSL, SIDE, SKYLINE } from './space.ts'
 
@@ -110,6 +111,8 @@ uniform vec3 inks[8];
 uniform float reach;
 uniform float time;
 uniform float still;
+/** Where the plane stands, and how far round it is kept clear. */
+uniform vec3 apron;
 in vec2 inBlock;
 in vec2 texel;
 in vec2 where;
@@ -130,7 +133,8 @@ const vec3 HAZE = vec3(0.115, 0.225, 0.36);
 void main() {
   // Fixed to the ground and not to the screen, or the pattern would crawl as you walk.
   float grain = ditherAt(texel);
-  float far = length(place);
+  // The fog keeps off where the plane stands.
+  float far = length(place) - 34.0 * smoothstep(1.0, 0.45, length(place - apron.xy) / apron.z);
   // The world ends in fog, and the fog in the dark, a square at a time.
   if (smoothstep(reach + 28.0, min(reach + 72.0, ${SIDE / 2 + 2}.0), far) > grain * 0.98 + 0.01) discard;
   bool fogged = smoothstep(reach + 10.0, reach + 46.0, far) * 0.96 > grain;
@@ -408,7 +412,7 @@ export const BILLBOARD = [
 layout(location = 0) in vec4 corner; // as in the ground: across it, into it, 1 at the top, and which face
 layout(location = 1) in vec3 at; // its near corner: x, z and how high
 layout(location = 2) in vec3 size;
-layout(location = 3) in float board; // 0 for a post
+layout(location = 3) in float board; // 0 for a post, 1 for a screen, and past that a paint (boarding.ts)
 out vec2 on;
 out float high;
 flat out vec2 whole;
@@ -433,9 +437,12 @@ flat in float lamps;
 const vec3 HARBOR = vec3(12.0, 29.0, 39.0) / 255.0;
 const vec3 EDGE = vec3(35.0, 66.0, 84.0) / 255.0;
 const vec3 LAMP = vec3(0.984, 0.976, 0.537);
+const vec3 PAINTS[${PAINTS.length}] = vec3[](${PAINTS.map((paint) => `vec3(${[1, 3, 5].map((at) => (parseInt(paint.slice(at, at + 2), 16) / 255).toFixed(3)).join(', ')})`).join(', ')});
 void main() {
   vec3 facing = face < 0.5 ? vec3(0.0, 1.0, 0.0) : face > 1.5 ? vec3(0.7071, 0.0, 0.7071) : vec3(-0.7071, 0.0, 0.7071);
-  if (lamps < 0.5) leave(mix(HARBOR, EDGE, face > 1.5 ? 1.0 : 0.45), 0.25, facing, 0);
+  if (lamps > 6.5 && lamps < 7.5) leave(PAINTS[7], 0.0, facing, 0);
+  else if (lamps > 1.5) leave(PAINTS[int(lamps + 0.5)] * (face < 0.5 ? 0.94 : face > 1.5 ? 0.76 : 0.55), 0.3, facing, 0);
+  else if (lamps < 0.5) leave(mix(HARBOR, EDGE, face > 1.5 ? 1.0 : 0.45), 0.25, facing, 0);
   else if (face < 0.5) leave(vec3(0.93, 0.95, 0.8), 0.0, facing, 0);
   else if (face < 1.5) leave(EDGE, 0.25, facing, 0);
   else {

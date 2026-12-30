@@ -67,8 +67,11 @@ projects, and the crowd can be asked a question and move to answer it.
   people like or are talking about. They stand in a circle and talk. There are no tables and no paths.
 - **The billboard** stands at the upper left, on the line of the diagonal. It shows the five newest
   projects, six seconds each, with their pictures, names and makers. Clicking it opens the one that's up.
-- **The plane** flies beside the billboard and tows the days, hours, minutes and seconds until the next
-  hackathon that anyone here is going to. Clicking it gathers the crowd by who is going.
+- **The plane** is parked to the left of the billboard and boards for the next hackathon that anyone here
+  is going to. The board over it counts down the days, hours, minutes and seconds, and says how many are
+  going and how many of them have applied. The people in its line are nobody in particular, so the line
+  never says who is going. With nobody going there is no line. Clicking the plane gathers the crowd by
+  who is going, or takes a visitor to the site's hackathons.
 - **Cards** pop up over the people who make a project. At most three are up at once, or two in a narrow
   window, well apart, for 20 to 30 seconds each. One stays for as long as the pointer is on it.
 - **Lights** drift over the field and leave a short trail. There is one for each person watching without
@@ -201,7 +204,7 @@ The world shows the state of things, so looking at it is useful and not only pre
 | Pointer over a person | They stop, turn to you and show their bubble: name, project, latest post. |
 | Click a person, a card or the billboard | A panel opens with the project, its link, its posts and its upvotes. |
 | Click a card's arrow | Upvotes it there. |
-| Click the plane | The crowd gathers by who is going to that hackathon. |
+| Click the plane or its board | The crowd gathers by who is going to that hackathon. A visitor goes to the site's hackathons. |
 | Click the ground | Your person walks there. |
 | Space | Your person jumps. |
 | Drag | The camera moves away from your person. Walking brings it back. |
@@ -261,7 +264,8 @@ Posts show to everyone right away, so taking one down has to be quick.
 
 A signed-out visitor sees a student's first name, their person, projects, posts and interests. They
 never see a last name, headshot, year, major, contact links, pace, team, or which hackathons someone is
-going to, so they have no Hackathons view. While a student is live, visitors see them move and speak.
+going to, so they have no Hackathons view. The plane tells them the next hackathon and how many are
+going and have applied, as numbers only, and leaves the numbers out when fewer than five are going. While a student is live, visitors see them move and speak.
 They are told where a live student stands only when it is beside a public project or an interest.
 Anywhere else, such as in a team or at a hackathon, that student stays at their own place on the
 visitor's screen. The server leaves the detail out, so it cannot be read from the connection either.

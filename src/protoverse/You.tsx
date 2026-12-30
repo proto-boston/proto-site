@@ -86,7 +86,7 @@ function useClose(person: Member, look: Look) {
     const { id, look } = first.current
     const cast: Cast = {
       people: [{ id, name: '', look, interests: [], going: [], skills: [], said: null, asking: null, making: [] }],
-      made: [], posts: [], hackathons: [], teams: [], at: new Map(), mine: -1,
+      made: [], posts: [], hackathons: [], departure: null, teams: [], at: new Map(), mine: -1,
     }
     let engine: Engine
     try {

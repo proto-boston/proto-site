@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { BILLBOARD } from '../content/protoverse'
 import { reducedMotion } from '../lib/useInView'
 import styles from './billboard.module.css'
@@ -12,9 +12,9 @@ const UP = 6000
 /**
  * What's on the billboard in the skyline: the newest projects, one after another. It lies behind the
  * canvas, which leaves a hole for it, so a project's picture is as sharp as the page is. engine.ts
- * keeps it slanted into its place. The pointer never meets it, since the world takes every click.
+ * keeps it slanted into its place. The pointer never meets it, since the world takes every click. What else lies behind the canvas goes in it too.
  */
-export function Billboard({ cast, hang }: { cast: Cast; hang: (element: HTMLElement | null) => void }) {
+export function Billboard({ cast, hang, children }: { cast: Cast; hang: (element: HTMLElement | null) => void; children?: ReactNode }) {
   const all = useMemo(() => newest(cast, NEWEST), [cast])
   const [at, setAt] = useState(0)
   useEffect(() => {
@@ -47,6 +47,7 @@ export function Billboard({ cast, hang }: { cast: Cast; hang: (element: HTMLElem
           </>
         )}
       </div>
+      {children}
     </div>
   )
 }

@@ -18,6 +18,7 @@ const verse = (): Verse => ({
     { id: 12, title: 'Boat', link: '', picture: '', person: 5, likes: 0, rising: 0, bright: false, liked: false },
   ],
   posts: [post(4, 4, { kind: 'help', topics: ['AI'], replies: [{ id: 1, person: 5, text: 'Try it', at: '' }] }), post(3, 2, { kind: 'help', topics: ['AI'] }), post(2, 5, { kind: 'update', project: 12 }), post(1, 6, { kind: 'help', topics: ['AI'], solved: true })],
+  departure: null,
   hackathons: [{ id: 1, name: 'MakeMIT', starts: '', ends: '' }],
   teams: [{ id: 7, hackathon: 1, name: 'Lobsters', people: [2, 3], room: 1 }, { id: 8, hackathon: 1, name: 'Full House', people: [6], room: 0 }],
 })

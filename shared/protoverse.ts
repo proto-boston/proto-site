@@ -118,6 +118,12 @@ export interface Verse {
   /** Newest first, up to 100, and the one that was asked for however old it is. */
   posts: VersePost[]
   hackathons: { id: number; name: string; starts: string; ends: string }[]
+  /**
+   * The next one anybody here is going to, or the next there is, for everyone to see. How many are going
+   * and how many of them have applied are only numbers, and null for a visitor when they're so small
+   * that they'd say who.
+   */
+  departure: { id: number; name: string; starts: string; going: number | null; applied: number | null } | null
   /** Signed in only: which team is whose is not for visitors. */
   teams: VerseTeam[]
 }

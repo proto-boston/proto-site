@@ -32,7 +32,7 @@ export function Stage() {
       frame.current!.append(canvas)
       const cast: Cast = {
         people: poses.map((pose, id) => ({ id, name: '', look: { ...lookFrom(id + 1), ...pose }, interests: [], going: [], skills: [], said: null, asking: null, making: [] })),
-        made: [], posts: [], hackathons: [], teams: [], at: new Map(), mine: -1,
+        made: [], posts: [], hackathons: [], departure: null, teams: [], at: new Map(), mine: -1,
       }
       engine = new Engine(frame.current!, canvas, cast, quiet)
       engine.staged = poses.map(({ clip = 'idle', heading = 0, face, frame }) => ({ clip, heading, face, frame }))

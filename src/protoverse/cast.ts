@@ -44,6 +44,7 @@ export interface Cast {
   /** Newest first. */
   posts: VersePost[]
   hackathons: Verse['hackathons']
+  departure: Verse['departure']
   teams: VerseTeam[]
   /** A student's place in `people`, by their id. */
   at: Map<number, number>
@@ -116,20 +117,12 @@ export function castOf(verse: Verse, order?: readonly number[], now = Date.now()
     const theirs = posts.filter((post) => post.person === person.id)
     return { ...person, said: theirs[0] ?? null, asking: theirs.find((post) => post.kind === 'help' && !post.solved) ?? null, making: all.flatMap((one, place) => (one.people.includes(index) ? [place] : [])) }
   })
-  return { people, made: all, posts, hackathons: verse.hackathons, teams: verse.teams, at, mine: verse.me?.can ? (at.get(verse.me.id) ?? -1) : -1 }
+  return { people, made: all, posts, hackathons: verse.hackathons, departure: verse.departure, teams: verse.teams, at, mine: verse.me?.can ? (at.get(verse.me.id) ?? -1) : -1 }
 }
 
 /** How much has been said about a project: every post and every answer to one. */
 export function talkOf(cast: Cast, made: Made): number {
   return cast.posts.reduce((sum, post) => sum + (post.project !== null && made.ids.includes(post.project) ? 1 + post.replies.length : 0), 0)
-}
-
-/** The next hackathon that anyone here is going to, or the next there is. */
-export function readyFor({ hackathons, people }: Cast, now: number): Cast['hackathons'][number] | undefined {
-  const day = new Date(now)
-  const today = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
-  const ahead = hackathons.filter(({ starts }) => starts >= today).toSorted((a, b) => a.starts.localeCompare(b.starts))
-  return ahead.find(({ id }) => people.some(({ going }) => going.some(({ hackathon }) => hackathon === id))) ?? ahead[0]
 }
 
 /** Whether a project brings people together: more than one of them makes it, or plenty like it or are talking about it. Anyone else carries theirs about with them. */

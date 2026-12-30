@@ -14,7 +14,7 @@ import { VerseContext, type VerseApp } from './context'
 import type { Doing } from './crowd'
 import { Engine } from './engine'
 import styles from './protoverse.module.css'
-import { Plane } from './Plane'
+import { Boarding, Departures } from './Departures'
 import { ProjectCard } from './ProjectCard'
 import { Reactions } from './Reactions'
 import { type Heard, Together } from './Together'
@@ -233,8 +233,10 @@ export function Protoverse() {
         <title>{`${PROTOVERSE.title} · ${BRAND.fullName}`}</title>
         <meta name="description" content={PROTOVERSE.description} />
         <div ref={frame} className={styles.frame} role="group" aria-label={PROTOVERSE.world}>
-          <Billboard cast={cast} hang={(element) => engine.current?.screen(element)} />
-          <Plane cast={cast} hang={(element) => engine.current?.fly(element)} />
+          <Billboard cast={cast} hang={(element) => engine.current?.screen('billboard', element)}>
+            {cast.departure && <Departures departure={cast.departure} hang={(element) => engine.current?.screen('departures', element)} />}
+          </Billboard>
+          {cast.departure && <Boarding departure={cast.departure} hang={(element) => engine.current?.screen('gate', element)} />}
           {groups.map(
             (group, at) =>
               group.label && (labelled || (at === pointed && !card)) && (

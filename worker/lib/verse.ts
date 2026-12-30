@@ -82,6 +82,9 @@ function lookOf(json: string | null): Look | null {
   }
 }
 
+/** Fewer people than this going somewhere, and a visitor isn't told how many. */
+const FEW = 5
+
 /**
  * The world as one viewer gets it. Only a student whose own profile is up sees inside: anyone else,
  * a draft included, gets what a visitor does. `hackathonRows` is the site's own rule for which
@@ -98,7 +101,7 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
     db.prepare(`SELECT s.id, s.name, s.look, s.brings, s.skills FROM students s WHERE ${visible} ORDER BY s.id`).all<{ id: number; name: string; look: string | null; brings: string; skills: string }>(),
     db
       .prepare(
-        `SELECT e.hackathon_id, e.student_id, t.id AS team_id, t.name AS team, t.size_goal, (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size, ${LOOKING_SQL} AS looking
+        `SELECT e.hackathon_id, e.student_id, e.application <> '' AS applied, t.id AS team_id, t.name AS team, t.size_goal, (SELECT COUNT(*) FROM team_members x WHERE x.team_id = t.id) AS size, ${LOOKING_SQL} AS looking
          FROM hackathon_entries e JOIN students s ON s.id = e.student_id
          LEFT JOIN team_members m ON m.hackathon_id = e.hackathon_id AND m.student_id = e.student_id
          LEFT JOIN teams t ON t.id = m.team_id
@@ -106,7 +109,7 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
          WHERE ${visible} AND (${SHOWN_SQL} OR e.student_id = ?2) AND e.hackathon_id IN (${open}) ORDER BY e.hackathon_id, e.student_id`,
       )
       .bind(today, me)
-      .all<{ hackathon_id: number; student_id: number; team_id: number | null; team: string | null; size_goal: number | null; size: number; looking: number }>(),
+      .all<{ hackathon_id: number; student_id: number; applied: number; team_id: number | null; team: string | null; size_goal: number | null; size: number; looking: number }>(),
     db.prepare(`SELECT id, name, starts, ends FROM hackathons WHERE id IN (${open}) ORDER BY starts, id`).bind(today).all<Verse['hackathons'][number]>(),
     db
       .prepare(
@@ -149,6 +152,11 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
     }
   }
 
+  const ahead = hackathons.results.filter(({ starts }) => starts >= today)
+  const next = ahead.find(({ id }) => going.results.some((row) => row.hackathon_id === id)) ?? ahead[0]
+  const coming = going.results.filter((row) => row.hackathon_id === next?.id)
+  const told = inside || coming.length >= FEW
+
   return {
     me: viewer && own ? { id: viewer.id, can: inside && !own.muted_at, stopped: own.muted_at !== null, public: own.public === 1, asked: asked.results } : null,
     people: people.results.map((person) => ({
@@ -186,6 +194,7 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
       ),
     ),
     hackathons: inside ? hackathons.results : [],
+    departure: next ? { id: next.id, name: next.name, starts: next.starts, going: told ? coming.length : null, applied: told ? coming.filter((row) => row.applied).length : null } : null,
     teams: [...teams.values()],
   }
 }

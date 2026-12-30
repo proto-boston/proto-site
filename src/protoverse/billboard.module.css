@@ -87,6 +87,66 @@
   color: var(--harbor);
 }
 
+/* Over the plane: which hackathon, how long until it, and who's coming. */
+.departures {
+  grid-template: auto auto auto / 1fr;
+  align-content: center;
+  padding: 0 14px;
+}
+
+.departures p {
+  overflow: hidden;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.departures .left,
+.departures .coming {
+  display: flex;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.departures .left {
+  color: var(--sun);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.left small {
+  font-size: 14px;
+}
+
+.departures .coming {
+  gap: 14px;
+}
+
+/* The way in lies over them both, in front of the canvas. */
+.gate {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  transform-origin: 0 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.gate a {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.gate a:focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .now {
     animation: in 500ms ease-out both;

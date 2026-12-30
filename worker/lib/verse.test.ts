@@ -47,13 +47,17 @@ test('a visitor gets first names of public students, and no skills or teams', as
   assert.ok(out.people.every(({ going }) => going.length === 0))
   assert.deepEqual(out.hackathons, [])
   assert.deepEqual(out.teams, [])
+  // The next one is no secret. So few going would say who, so it's not said how many.
+  assert.deepEqual(out.departure, { id: 901, name: 'OneHacks', starts: '2027-02-20', going: null, applied: null })
   assert.deepEqual(out.projects.map((project) => [project.id, project.picture]), [[11, `/api/protoverse/pictures/${KEY}`]])
   assert.deepEqual(out.posts.map((item) => [item.id, item.replies.length, item.solved, item.helper]), [[hers.id, 0, true, null]])
   assert.doesNotMatch(JSON.stringify(out), /bu\.edu|Okafor|Felix|Soldering|Lamp/)
   assert.ok(await publicPicture(db.d1, KEY))
   assert.equal(await publicPicture(db.d1, 'b'.repeat(32)), null)
 
+  db.exec(`UPDATE hackathon_entries SET application = 'sent' WHERE student_id = 2`)
   const inside = await db.see(2)
+  assert.deepEqual(inside.departure, { id: 901, name: 'OneHacks', starts: '2027-02-20', going: 3, applied: 1 })
   assert.deepEqual(inside.me, { id: 2, can: true, stopped: false, public: true, asked: [] })
   assert.equal(inside.people.length, 5)
   assert.deepEqual(inside.people[0], { id: 1, name: 'Maya Okafor', look: null, interests: ['Health'], going: [{ hackathon: 901, team: 7, open: true }], skills: ['Soldering'] })

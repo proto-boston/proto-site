@@ -98,7 +98,7 @@ export function layFloor(reach: number, stops: readonly Stop[]): Floor {
         for (let di = 0; di < BUILT; di += 2) {
           const [x, z] = [i + di + 1, j + dj + 1]
           if (chance(x * 3 + 1, z * 5 + 2) > 0.34 + 0.4 * deep) continue
-          if (x < 0 && x > -reach - BOARD_OUT - 4 && z > -40 && z < 56) continue
+          if (x < 0 && x > -reach - BOARD_OUT - 4 && z > -40 && z < 88) continue
           if (stops.some((stop) => Math.hypot(stop.x - x, stop.z - z) < stop.radius + 5)) continue
           // Those between us and everybody stay low.
           const storeys = 2 + Math.floor(chance(x + 9, z - 4) * (4 + 14 * deep) * (x + z > 0 ? 0.55 : 1))

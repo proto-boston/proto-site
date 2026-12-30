@@ -6,6 +6,7 @@
 // (`lit`), the pools that throws, the glow round what shines, and the lights adrift in the air.
 
 import { BODIES, BODY_PARTS, FRAMES, HAIR_PARTS, HAIRDOS, JOINTS, MARKS, type Part, poses } from './figure.ts'
+import { departuresOf, LONG, planeBoxes, type Stand } from './boarding.ts'
 import { BASE } from './floor.ts'
 import { seeded } from '../student/skyline.ts'
 import { AIR, BILLBOARD, BLOBS, COPY, FIGURE_MARKS, FIGURE_SHAPES, FIGURES, GLOW, GLOW_DOWN, GLOW_SPREAD, GROUND, LIGHT, POOL, POOLS, SHADES } from './shaders.ts'
@@ -13,7 +14,7 @@ import { across, type Board, down, type Ground, placeAt, SIDE } from './space.ts
 
 /** Numbers that go with each person in a frame: where, how high, the two frames they're between and how far, which way they face, and set back. */
 export const PERSON_SIZE = 8
-/** Numbers for one box of the billboard: where, how big, and whether it's the board itself and not a post. */
+/** Numbers for one box of the billboard or the plane: where, how big, and what it's painted (boarding.ts). */
 const BOX_SIZE = 7
 
 const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
@@ -124,6 +125,8 @@ export class World {
   marked: readonly [number, number] = [-1, -1]
   readonly people: Float32Array<ArrayBuffer>
   private board: Board | null = null
+  /** The plane for the next hackathon, when there is one. */
+  private stand: Stand | null = null
   private boxes = 0
   /** How many lights drift over the field: one for each person watching, and a few always. */
   lights = 6
@@ -351,16 +354,23 @@ export class World {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MARKS.length, kit.length / 2, gl.RGBA, gl.UNSIGNED_BYTE, looks)
   }
 
-  /** Put the billboard up, or take it down. */
-  raise(board: Board | null): void {
+  /** Put the billboard up and the plane beside it, with how many are going, or take them down. */
+  raise(board: Board | null, stand: Stand | null = null, going = 0): void {
     const { gl } = this
     this.board = board
+    this.stand = stand
     this.fixedDone = false
     const boxes: number[] = []
-    if (board) {
-      const from = board.z - board.long / 2
-      for (const post of [2, board.long / 3, (board.long * 2) / 3 - 1, board.long - 3]) boxes.push(board.x - 1, from + post, -6, 0.8, 1, board.height + 6, 0)
-      boxes.push(board.x - 1, from, board.height, 1, board.long, board.tall, 1)
+    const put = ({ x, z, long, tall, height }: Board, posts: readonly number[]) => {
+      const from = z - long / 2
+      for (const post of posts) boxes.push(x - 1, from + post, -6, 0.8, 1, height + 6, 0)
+      boxes.push(x - 1, from, height, 1, long, tall, 1)
+    }
+    if (board) put(board, [2, board.long / 3, (board.long * 2) / 3 - 1, board.long - 3])
+    if (stand) {
+      const departures = departuresOf(stand)
+      put(departures, [2, departures.long - 3])
+      boxes.push(...planeBoxes(stand, going))
     }
     this.boxes = boxes.length / BOX_SIZE
     gl.bindBuffer(gl.ARRAY_BUFFER, this.boxData)
@@ -474,6 +484,12 @@ export class World {
     }
     // The billboard's light falls forward along the whole of it, over the floor and the word.
     if (this.board) for (let part = -2; part <= 2; part++) at = this.row('poolNumbers', at, this.board.x + 14, this.board.z + part * 12, 26, 0.03 * risen, 0.045 * risen, 0.06 * risen, 0)
+    // The plane: dark under it, and lit where people wait to board.
+    if (this.stand) {
+      const { x, z } = this.stand
+      for (let part = 2; part < LONG; part += 3) at = this.row('poolNumbers', at, x + 1, z + part, 6, 0, 0, 0, 0.5 * risen)
+      at = this.row('poolNumbers', at, x + 15, z + 15.5, 13, 0.16 * risen, 0.15 * risen, 0.1 * risen, 0)
+    }
     for (const spot of on.spots) at = this.row('poolNumbers', at, spot.x, spot.z, 2.3, SUN_INK[0] * 0.27 * risen, SUN_INK[1] * 0.27 * risen, SUN_INK[2] * 0.27 * risen, 0)
     return at
   }
@@ -510,6 +526,13 @@ export class World {
     }
     const risen = ground.still ? 1 : Math.min(1, Math.max(0, (time - ground.since - 1.6) / 1))
     for (const spot of on.spots) at = this.row('airNumbers', at, spot.x, spot.z, spot.height, 16, 44, 1, SUN_INK[0], SUN_INK[1], SUN_INK[2], risen)
+    // Lights blink on the plane's fin and the end of its wing.
+    if (this.stand) {
+      const { x, z } = this.stand
+      const lit_ = ground.still || time % 1.6 < 0.22 ? 1 : 0.25
+      at = this.row('airNumbers', at, x, z + 0.8, BASE + 104, 13, 13, 0, INKS[4][0], INKS[4][1], INKS[4][2], lit_ * risen)
+      at = this.row('airNumbers', at, x + 9.8, z + 5.6, BASE + 28, 11, 11, 0, SKY_LIGHT[0], SKY_LIGHT[1], SKY_LIGHT[2], lit_ * risen)
+    }
     for (const [index, { x, z, radius, ink: which, heat }] of this.hot.entries()) {
       const ink = heat > 2 ? GOLD : INKS[which]
       // A soft light stands over them all, and is taller the more is going on.
@@ -671,6 +694,7 @@ export class World {
       ours(at)
       rising(at)
       gl.uniform1f(at('reach'), this.fog)
+      gl.uniform3f(at('apron'), this.stand ? this.stand.x + 6 : 0, this.stand ? this.stand.z + LONG / 2 : 0, this.stand ? 34 : 0.001)
       gl.uniform4fv(at('ripples[0]'), ground.ripples)
       gl.uniform4i(at('window'), shown[0], shown[1], shown[2], shown[3])
     })

@@ -6,6 +6,7 @@ import { reducedMotion } from '../lib/useInView'
 import { seeded } from '../student/skyline'
 import { anchorOf, REACTS, type Unsaid } from '../../shared/live'
 import type { Look } from '../../shared/protoverse'
+import { departuresOf, LONG, passengerAt, PASSENGERS, planeSolid, type Stand, standOf } from './boarding'
 import { type Cast, type Made, talkOf } from './cast'
 import { Crowd, type Doing, headingOf, STEP, turnTo } from './crowd'
 import { CLIPS, type Clip, FACE_OF, FACES, SIT_LOOP, STRIDE } from './figure'
@@ -13,7 +14,7 @@ import { layFloor, OUT } from './floor'
 import { type Group, hereOf, type Plan, plan, spell } from './groups'
 import { dress, habitsOf } from './looks'
 import { Live } from './live'
-import { across, down, Ground } from './space'
+import { across, type Board, down, Ground } from './space'
 import { PERSON_SIZE, World } from './world'
 
 /** Frames a second under which the world draws less, and over which it can draw more. */
@@ -39,6 +40,9 @@ const WIDEST = 2
 const AROUND = 1.35
 const MIDDLE = 1
 const NEARBY = 6
+
+/** Those boarding the plane, who are nobody in particular: the world has them after everyone else. */
+const BOARDING = Array.from({ length: PASSENGERS }, (_, i) => ({ id: 7_000_019 + i * 37, look: null }))
 
 const KEYS: Record<string, readonly [number, number]> = {
   KeyW: [-1, -1], ArrowUp: [-1, -1], KeyS: [1, 1], ArrowDown: [1, 1],
@@ -119,7 +123,10 @@ export class Engine {
   private readonly labels = new Map<number, HTMLElement>()
   /** What's on the billboard. */
   private face: HTMLElement | null = null
-  private plane: HTMLElement | null = null
+  /** That, the board over the plane, and the way in that lies over them both. */
+  private readonly screens = new Map<'billboard' | 'departures' | 'gate', HTMLElement>()
+  /** Where the plane for the next hackathon stands, if there's one. */
+  private stand: Stand | null = null
   /** When each project last had sparks over it, by its key. */
   private readonly glad = new Map<string, number>()
   /** The other people here, once the world has opened, and which places on this field they can be beside. */
@@ -171,7 +178,7 @@ export class Engine {
     this.landed = new Float32Array(people.length).fill(-1)
     this.doing = people.map(() => 'idle')
     ;[this.changed, this.left, this.shown] = [new Float32Array(people.length).fill(-1), new Float32Array(people.length), new Float32Array(people.length)]
-    const { kit, looks } = dress(people)
+    const { kit, looks } = dress([...people, ...BOARDING])
     this.world = new World(canvas, this.ground, kit, looks)
     this.world.onLost = () => this.events.onLost?.()
     this.watcher = new ResizeObserver(() => this.world.fit())
@@ -222,7 +229,7 @@ export class Engine {
   /** You've changed how you look. */
   dress(look: Look): void {
     const { cast } = this
-    const { kit, looks } = dress(cast.people.map((person, i) => (i === cast.mine ? { ...person, look } : person)))
+    const { kit, looks } = dress([...cast.people.map((person, i) => (i === cast.mine ? { ...person, look } : person)), ...BOARDING])
     this.world.dress(kit, looks)
   }
 
@@ -256,6 +263,7 @@ export class Engine {
     crowd.solid = []
     world.hot = []
     world.raise(null)
+    this.stand = null
     crowd.place(plan.x, plan.z)
     crowd.reach = plan.reach
     // The ones with cards face us, and the rest watch them.
@@ -383,17 +391,19 @@ export class Engine {
     this.names = next.groups.map((group) => anchorOf(nameOf(group)))
     this.anchors = new Map(this.names.flatMap((name, index) => (next.groups[index].loose ? [] : [[name, index] as const])))
     this.live?.relaid()
-    const floor = layFloor(next.reach, next.groups.flatMap(({ patch, loose }) => (loose ? [] : [patch])))
+    const stand = standOf(next.reach)
+    const floor = layFloor(next.reach, [...next.groups.flatMap(({ patch, loose }) => (loose ? [] : [patch])), ...(this.cast.departure ? [{ x: stand.x + 5, z: stand.z + LONG / 2, radius: 17 }] : [])])
     ground.floor = floor
     ground.raise([], first ? -50 : crowd.time, undefined, next.spots)
-    world.raise(next.billboard)
+    this.stand = next.billboard && this.cast.departure ? standOf(next.reach) : null
+    world.raise(next.billboard, this.stand, this.cast.departure?.going ?? PASSENGERS)
     world.reach = next.reach
     crowd.reach = next.reach + OUT
     crowd.roams = true
     crowd.roam = next.roam
     // The buildings, and the billboard from end to end.
     const { x: bx, z: bz, long } = next.billboard ?? { x: 0, z: 0, long: 0 }
-    crowd.solid = [...floor.solid, ...Array.from({ length: Math.floor(long / 2) }, (_, i) => ({ x: bx - 0.5, z: bz - long / 2 + 1 + i * 2, wall: AROUND }))]
+    crowd.solid = [...floor.solid, ...(this.stand ? planeSolid(this.stand) : []), ...Array.from({ length: Math.floor(long / 2) }, (_, i) => ({ x: bx - 0.5, z: bz - long / 2 + 1 + i * 2, wall: AROUND }))]
     crowd.facing = next.facing
     this.warm()
     if (first) {
@@ -423,7 +433,7 @@ export class Engine {
   private show({ groups, billboard, reach }: Plan, spread = false): void {
     const seen = groups.filter(({ loose }) => !loose)
     if (spread || !seen.length) {
-      // The billboard at the upper left, and as much of the crowd as there's room for.
+      // The plane and the billboard at the left, and as much of the crowd as there's room for.
       this.zoom(Math.ceil(window.devicePixelRatio || 1))
       const { unit } = this.world
       const [w, h] = [this.frame.clientWidth / 2 / unit, this.frame.clientHeight / 2 / unit]
@@ -431,7 +441,8 @@ export class Engine {
       const [x, y] = [across(here.x, here.z), down(here.x, here.z)]
       this.aim = { x, y }
       if (billboard) {
-        const [left, top] = [across(billboard.x, billboard.long / 2), down(billboard.x, -billboard.long / 2, billboard.height + billboard.tall)]
+        const furthest = this.stand ? departuresOf(this.stand) : billboard
+        const [left, top] = [across(furthest.x, furthest.z + furthest.long / 2), down(billboard.x, -billboard.long / 2, billboard.height + billboard.tall)]
         this.aim = { x: Math.min(left + w - 40 / unit, x + w * 0.75), y: Math.max(y - h * 0.6, Math.min(y, top + h - (BAR + 8) / unit)) }
       }
       return
@@ -504,14 +515,11 @@ export class Engine {
     else this.bubbles.delete(key)
   }
 
-  /** What's on the billboard. */
-  screen = (element: HTMLElement | null) => {
-    this.face = element
-  }
-
-  /** The plane that flies beside the billboard. */
-  fly = (element: HTMLElement | null) => {
-    this.plane = element
+  /** What's on the billboard, or on the board over the plane, or the way in to that. */
+  screen = (which: 'billboard' | 'departures' | 'gate', element: HTMLElement | null) => {
+    if (element) this.screens.set(which, element)
+    else this.screens.delete(which)
+    if (which === 'billboard') this.face = element
   }
 
   label = (group: number, element: HTMLElement | null) => {
@@ -771,6 +779,26 @@ export class Engine {
       people[at + 7] = (current?.groups[current.of[i]]?.dim ? 1 : 0) + 2 * Math.max(0, (FACES as readonly string[]).indexOf(face))
     }
     world.marked = [crowd.watched, crowd.mine]
+    this.board(time)
+  }
+
+  /** And for those boarding the plane. With nobody going there's nobody there. */
+  private board(time: number): void {
+    const { crowd, stand, world: { people } } = this
+    const none = !stand || this.cast.departure?.going === 0
+    for (let which = 0; which < PASSENGERS; which++) {
+      const one = none ? null : passengerAt(which, this.still ? 1.6 : time, stand)
+      const at = (crowd.count + which) * PERSON_SIZE
+      // Out of sight, under the ground.
+      if (!one) {
+        people[at + 2] = -900
+        continue
+      }
+      const clip = one.walking ? 'walk' : which % 4 === 0 ? 'phone' : which % 4 === 2 ? 'talk' : 'idle'
+      const { start, frames, fps } = CLIPS[clip]
+      const frame = this.still ? 0 : (one.walking ? (one.walked / STRIDE.walk) * frames : time * fps + which * 5) % frames
+      people.set([one.x, one.z, one.height, start + Math.floor(frame), start + ((Math.floor(frame) + 1) % frames), frame % 1, one.heading, 0], at)
+    }
   }
 
   /** What someone is doing right now, and how many frames into it they are. */
@@ -832,24 +860,25 @@ export class Engine {
     }
   }
 
-  /** Keep the newest projects on the billboard: sheared up to the right as the world is seen, behind the hole that's left for them. */
+  /** Keep what's on the billboard and over the plane in its place: sheared up to the right as the world is seen, behind the hole that's left for it. */
   private slant(): void {
-    const { world, current, frame, face, plane } = this
-    const board = current?.billboard
-    if (!face) return
-    const at = board && world.shown(board.x, board.z + board.long / 2, board.height + board.tall)
-    const [wide, high] = board ? [board.long * 8, board.tall] : [0, 0]
+    const { world, current, frame, stand } = this
     const { unit } = world
-    const seen = at && at.x < frame.clientWidth / 2 && at.x + wide * unit > -frame.clientWidth / 2 && at.y - (wide / 2) * unit < frame.clientHeight / 2 && at.y + high * unit > -frame.clientHeight / 2
-    face.style.visibility = seen ? 'visible' : 'hidden'
-    plane?.toggleAttribute('data-up', Boolean(seen))
-    // Its banner is still while the computer can't keep up.
-    plane?.toggleAttribute('data-calm', world.ease > 0)
-    if (!seen) return
-    if (plane) plane.style.transform = `matrix(${unit}, ${-unit / 2}, 0, ${unit}, ${at.x}, ${at.y})`
-    face.style.width = `${wide}px`
-    face.style.height = `${high}px`
-    face.style.transform = `matrix(${unit}, ${-unit / 2}, 0, ${unit}, ${at.x}, ${at.y})`
+    const departures = stand && departuresOf(stand)
+    // From the foot of the plane to the top of its board, as wide as the board.
+    const gate = departures && { ...departures, height: 0, tall: departures.height + departures.tall }
+    const places: Record<string, Board | null | undefined> = { billboard: current?.billboard, departures, gate }
+    for (const [which, element] of this.screens) {
+      const board = places[which]
+      const at = board && world.shown(board.x, board.z + board.long / 2, board.height + board.tall)
+      const [wide, high] = board ? [board.long * 8, board.tall] : [0, 0]
+      const seen = at && at.x < frame.clientWidth / 2 && at.x + wide * unit > -frame.clientWidth / 2 && at.y - (wide / 2) * unit < frame.clientHeight / 2 && at.y + high * unit > -frame.clientHeight / 2
+      element.style.visibility = seen ? 'visible' : 'hidden'
+      if (!seen) continue
+      element.style.width = `${wide}px`
+      element.style.height = `${high}px`
+      element.style.transform = `matrix(${unit}, ${-unit / 2}, 0, ${unit}, ${at.x}, ${at.y})`
+    }
   }
 
   /** At the edge of the page, point the way to places past it. */
@@ -886,6 +915,7 @@ export class Engine {
     const taken = [...open, ...(crowd.watched >= 0 ? [crowd.watched] : [])].map(place)
     const you = crowd.mine >= 0 ? place(crowd.mine) : null
     const board = current?.billboard && world.shown(current.billboard.x, current.billboard.z, current.billboard.height + current.billboard.tall / 2)
+    const gate = this.stand && world.shown(this.stand.x + 4, this.stand.z + LONG / 2, 60)
     let [best, most] = [-1, 0]
     for (let attempt = 0; attempt < 40; attempt++) {
       const person = Math.floor(this.random() * crowd.count)
@@ -899,6 +929,7 @@ export class Engine {
       if (taken.some((other) => Math.abs(other.x - x) < CARD.w + BETWEEN && Math.abs(other.y - y) < CARD.h + BETWEEN / 2)) continue
       if (this.written.some((other) => Math.abs(other.x - x) < CARD.w * 0.8 && other.y < y + 20 && other.y > y - CARD.h - 40)) continue
       if (board && Math.abs(board.x - x) < 200 * world.unit + CARD.w / 2 && Math.abs(board.y - (y - CARD.h / 2)) < 150 * world.unit + CARD.h / 2) continue
+      if (gate && Math.abs(gate.x - x) < 130 * world.unit + CARD.w / 2 && Math.abs(gate.y - (y - CARD.h / 2)) < 110 * world.unit + CARD.h / 2) continue
       const score = this.random() * (1.4 + Math.log2(1 + cast.made[project].likes) * 0.3 + cast.made[project].heat * 0.6)
       if (score > most) [best, most] = [person, score]
     }
