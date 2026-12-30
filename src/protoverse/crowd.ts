@@ -82,6 +82,8 @@ export class Crowd {
   asking = new Set<number>()
   /** Whether they stroll about and visit each other, which they don't while they spell a word. */
   roams = false
+  /** People who are here themselves. They're put where they walk, and the crowd only makes room for them. */
+  readonly guided = new Set<number>()
   /** What nobody walks through. */
   towers: readonly { x: number; z: number }[] = []
 
@@ -211,6 +213,7 @@ export class Crowd {
         this.walkMine(i)
         continue
       }
+      if (this.guided.has(i)) continue
       let dx = tx[i] - px[i]
       let dz = tz[i] - pz[i]
       const left = Math.hypot(dx, dz)
@@ -266,6 +269,7 @@ export class Crowd {
       } else if (!going) this.live(i)
     }
     for (let i = 0; i < this.count; i++) {
+      if (this.guided.has(i)) continue
       const left = turnTo(this.heading[i], this.aim[i])
       this.heading[i] += this.still ? left : Math.sign(left) * Math.min(Math.abs(left), SPIN * STEP)
     }
@@ -404,7 +408,7 @@ export class Crowd {
     return free.toSorted(([a], [b]) => a - b).slice(0, most).map(([, other]) => other)
   }
 
-  private free = (other: number, than: number) => other !== than && other !== this.mine && other !== this.watched && this.partner[other] < 0 && !onFoot(this.doing[other]) && this.doing[other] !== 'highfive' && !this.asking.has(other)
+  private free = (other: number, than: number) => other !== than && other !== this.mine && !this.guided.has(other) && other !== this.watched && this.partner[other] < 0 && !onFoot(this.doing[other]) && this.doing[other] !== 'highfive' && !this.asking.has(other)
 
   /** What people make of your own person coming by. */
   private notice(): void {
@@ -413,13 +417,13 @@ export class Crowd {
     const far = (i: number) => Math.hypot(this.x[i] - this.x[mine], this.z[i] - this.z[mine])
     // Someone who has asked for something would like you to come over.
     for (const i of this.asking) {
-      if (i === mine || i === this.watched || onFoot(this.doing[i]) || this.time < this.called[i] + 14 || far(i) > CALLS) continue
+      if (i === mine || i === this.watched || this.guided.has(i) || onFoot(this.doing[i]) || this.time < this.called[i] + 14 || far(i) > CALLS) continue
       this.called[i] = this.time
       this.cue(i, 'beckon', 0, mine)
     }
     if (this.doing[mine] !== 'run') return
     for (let i = 0; i < this.count; i++) {
-      if (i === mine || i === this.watched || onFoot(this.doing[i]) || this.time < this.bumped[i] + 6 || far(i) > BUMPS) continue
+      if (i === mine || i === this.watched || this.guided.has(i) || onFoot(this.doing[i]) || this.time < this.bumped[i] + 6 || far(i) > BUMPS) continue
       this.bumped[i] = this.time
       this.cue(i, 'startle', 0, mine)
       this.cue(i, this.random() < 0.5 ? 'laugh' : 'shrug', LASTS.startle, mine)
@@ -465,6 +469,7 @@ export class Crowd {
     if (!due.length) return
     this.cues = this.cues.filter(({ at }) => at > this.time)
     for (const { person, doing, toward } of due) {
+      if (this.guided.has(person)) continue
       // Nobody is left with their hand in the air.
       if ((onFoot(this.doing[person]) || this.doing[person] === 'highfive') && person !== this.mine) continue
       if (this.partner[person] >= 0) this.partner[this.partner[person]] = this.partner[person] = -1
@@ -510,14 +515,42 @@ export class Crowd {
     if (mine < 0) return
     if (this.still) return this.rest(mine, doing)
     this.cue(mine, doing)
+    this.answer(mine, doing)
+  }
+
+  /** What the people near someone make of what they do. */
+  answer(from: number, doing: Doing): void {
     for (let i = 0; i < this.count; i++) {
-      if (i === mine) continue
-      const far = Math.hypot(this.x[i] - this.x[mine], this.z[i] - this.z[mine])
+      if (i === from || i === this.mine || this.guided.has(i)) continue
+      const far = Math.hypot(this.x[i] - this.x[from], this.z[i] - this.z[from])
       if (far > HEARS || onFoot(this.doing[i])) continue
       // Nearer people notice sooner, and not everyone dances.
       const [chance, answer]: [number, Doing] = doing === 'dance' ? [0.6, 'dance'] : doing === 'point' ? [0.8, 'think'] : [0.85, doing]
-      if (this.random() < chance) this.cue(i, answer, 0.35 + far * 0.12 + this.random() * 0.4, mine)
+      if (this.random() < chance) this.cue(i, answer, 0.35 + far * 0.12 + this.random() * 0.4, from)
     }
+  }
+
+  /** Someone who's here themselves is at this place now. */
+  guide(i: number, at: { x: number; z: number; heading: number; doing: Doing }): void {
+    if (!this.guided.has(i)) {
+      this.guided.add(i)
+      if (this.partner[i] >= 0) this.partner[this.partner[i]] = this.partner[i] = -1
+      this.away[i] = 0
+    }
+    const moved = Math.hypot(at.x - this.x[i], at.z - this.z[i])
+    // Put there from far off isn't walked.
+    if (moved < 2) this.walked[i] += moved
+    this.x[i] = this.px[i] = at.x
+    this.z[i] = this.pz[i] = at.z
+    this.heading[i] = this.pheading[i] = this.aim[i] = at.heading
+    this.rest(i, at.doing)
+  }
+
+  /** They've gone, and the crowd has them back: they walk to their own place. */
+  release(i: number): void {
+    if (!this.guided.delete(i)) return
+    this.rest(i, 'idle')
+    this.goHome(i)
   }
 
   /** Walk your own person up to someone, stopping short of them. */
@@ -532,7 +565,7 @@ export class Crowd {
   /** How many are still on their way. */
   walking(): number {
     let sum = 0
-    for (let i = 0; i < this.count; i++) if (i !== this.mine && !this.away[i] && Math.hypot(this.tx[i] - this.x[i], this.tz[i] - this.z[i]) > 0.4) sum++
+    for (let i = 0; i < this.count; i++) if (i !== this.mine && !this.away[i] && !this.guided.has(i) && Math.hypot(this.tx[i] - this.x[i], this.tz[i] - this.z[i]) > 0.4) sum++
     return sum
   }
 }

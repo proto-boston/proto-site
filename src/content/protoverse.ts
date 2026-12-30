@@ -16,7 +16,7 @@ export const PROTOVERSE = {
   search: 'Find people building…',
   clear: 'Clear search',
   found: (count: number, words: string) => (count === 0 ? `Nobody yet for “${words}”` : `${people(count)} for “${words}”`),
-  /** The islands for people who fit nowhere else. */
+  /** The places for people who fit nowhere else. */
   others: { projects: 'Open to Ideas', interests: 'Still Choosing', hackathons: 'Not Going Yet' },
   rooms: { building: 'Building Something', open: 'Open to Ideas', looking: 'Looking for a Team', gave: 'Gave Feedback', team: (name: string) => `${name}’s Team` },
   back: 'Back to Everyone',
@@ -90,6 +90,21 @@ export const WRITE = {
   undo: 'Undo',
   wipe: 'Start Over',
   keys: 'Arrow keys move, Space draws',
+} as const
+
+/** Being there at the same time as other people. */
+export const TOGETHER = {
+  heard: 'Just said nearby',
+  say: 'Say something to everyone here',
+  placeholder: 'Press Enter to talk',
+  send: 'Say It',
+  report: 'Report',
+  reportOf: (name: string) => `Report what ${name} said`,
+  why: 'What’s wrong with it?',
+  reported: 'Thanks. Someone at Proto will take a look.',
+  unreported: 'That didn’t go through. It may have been too long ago.',
+  unsaid: { soon: 'Give it a second, then try again.', unkind: 'That has a word we don’t allow here.', stopped: 'Proto has stopped you from posting, so you can’t speak here either.' },
+  you: 'You',
 } as const
 
 /** What it suggests you do next. */

@@ -19,6 +19,8 @@ export interface VerseApp {
   act: (name: string, change: () => Promise<unknown>) => Promise<boolean>
   busy: string | null
   error: string | null
+  /** Who else has the project that's open, open too, as places in the cast. */
+  together: readonly number[]
   /** Null where the world can't be drawn. */
   world: () => Engine | null
 }

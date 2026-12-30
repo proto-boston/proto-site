@@ -285,7 +285,7 @@ export class Hub {
     for (const socket of this.unkept) this.keep(socket, this.seats.get(socket)!)
     const moved = [...this.moved]
     this.moved.clear()
-    const said = (people: Person[]) => people.length > 0 && JSON.stringify({ t: 'moves', at, moves: people.map(({ id, place }): Moved => [id, place.x, place.z, place.heading, place.doing, at - place.at]) } satisfies FromRoom)
+    const said = (people: Person[]) => people.length > 0 && JSON.stringify({ t: 'moves', at, moves: people.map(({ id, place }): Moved => [id, place.x, place.z, place.heading, place.doing, at - place.at, place.by]) } satisfies FromRoom)
     this.pass(said(moved), said(moved.filter((person) => person.public)))
   }
 
@@ -320,4 +320,4 @@ export class Hub {
   }
 }
 
-const hereOf = ({ id, place, look }: Person): Here => [id, place.x, place.z, place.heading, place.doing, look]
+const hereOf = ({ id, place, look }: Person): Here => [id, place.x, place.z, place.heading, place.doing, look, place.by]

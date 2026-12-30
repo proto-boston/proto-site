@@ -3,7 +3,7 @@ import { Link, useLoaderData, useSearchParams } from 'react-router'
 import type { Verse } from '../../shared/protoverse'
 import { CloseIcon } from '../components/icons'
 import ui from '../components/ui.module.css'
-import { FORUM, ISLAND, PROTOVERSE, PROTOVERSE_PATH, WRITE } from '../content/protoverse'
+import { FORUM, ISLAND, PROTOVERSE, PROTOVERSE_PATH, TOGETHER, WRITE } from '../content/protoverse'
 import { BRAND } from '../content/site'
 import { HOME_PATH } from '../content/studentHome'
 import { signInHref, useAct } from '../student/data'
@@ -14,12 +14,17 @@ import type { Doing } from './crowd'
 import { Engine } from './engine'
 import styles from './protoverse.module.css'
 import { Reactions } from './Reactions'
+import { type Heard, Together } from './Together'
 import { paramsFor, type View, viewFrom } from './view'
 import { WorldBubble } from './WorldBubble'
 
 const BYS = Object.keys(PROTOVERSE.groups) as By[]
 /** How much of the page the board takes, so the world centres what's left. */
 const BOARD = 440
+/** How long what someone says stays over their head, in milliseconds, how long it can still be read back, and how many lines of it. */
+const SPOKEN = 6000
+const HEARD = 60_000
+const LINES = 4
 
 const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>
 
@@ -44,6 +49,12 @@ export function Protoverse() {
   const [look, setLook] = useState(-1)
   const [chatter, setChatter] = useState<number[]>([])
   const [near, setNear] = useState<number[]>([])
+  const [here, setHere] = useState<number[]>([])
+  const [joined, setJoined] = useState(false)
+  const [heard, setHeard] = useState<(Heard & { person: number; until: number })[]>([])
+  const [spoken, setSpoken] = useState<ReadonlyMap<number, { id: number; text: string }>>(new Map())
+  const [problem, setProblem] = useState<string | null>(null)
+  const [together, setTogether] = useState<readonly number[]>([])
   const [zoom, setZoom] = useState({ step: 1, steps: 6 })
   const found = useMemo(() => (words ? cast.people.filter((_, at) => at !== cast.mine && matches(cast, at, words)).length : 0), [words, cast])
 
@@ -63,8 +74,9 @@ export function Protoverse() {
     const at = stood ? ({ by: stood.slice(0, cut), key: stood.slice(cut + 1) } as Place) : null
     const rooms = at ? roomOf(cast, at, PROTOVERSE.rooms) : groupsBy(cast, by, PROTOVERSE.others[by])
     const tileOf = (group: { key: string }) => (at || by === 'projects' ? cast.made.findIndex(({ key }) => key === group.key) : by === 'interests' ? world.interestTile(group.key) : -1)
-    const plan = world.gather(rooms, tileOf, !at && by === 'projects')
-    setGroups(plan.groups)
+    // A project is itself wherever it stands; any other group only means something among the ones it's sorted with.
+    const nameOf = (group: RoomGroup) => (group.role === 'project' ? `project|${group.key}` : `${stood ?? by}|${group.key}`)
+    world.gather(rooms, tileOf, nameOf, !at && by === 'projects')
   })
   useEffect(() => {
     if (ready) regroup()
@@ -89,9 +101,10 @@ export function Protoverse() {
       onOpen: (person) => opened(person),
       onIsland: (group, spot) => chosen(group, spot),
       onZoom: (step, steps) => setZoom({ step, steps }),
+      onPlan: (groups) => setGroups(groups as RoomGroup[]),
     })
     // Someone who followed a link to one thing goes straight to it.
-    if (deep || cast.people.length < 90) setReady(true)
+    if (deep || cast.people.length < 90) queueMicrotask(() => setReady(true))
     else world.open('PROTO', () => setReady(true))
     return world
   })
@@ -129,6 +142,26 @@ export function Protoverse() {
     if (ready) lookAt()
   }, [ready, view, about])
 
+  // The people who are here themselves, once the crowd has let go of its cards.
+  const openIds = view.on === 'project' ? cast.made.find(({ key }) => key === view.key)?.ids : undefined
+  const looks = useEffectEvent(() => setTogether(openIds ? (engine.current?.lookers(openIds) ?? []) : []))
+  const said = useEffectEvent(({ id, person, text }: { id: number; person: number; text: string }) => {
+    const now = Date.now()
+    setProblem(null)
+    setSpoken((all) => new Map(all).set(person, { id, text }))
+    setHeard((all) => [...all.filter(({ until }) => until > now), { id, person, text, until: now + HEARD, mine: person === cast.mine, name: person === cast.mine ? TOGETHER.you : cast.people[person].name.split(' ')[0] }].slice(-LINES))
+    setTimeout(() => setSpoken((all) => (all.get(person)?.id === id ? new Map([...all].filter(([one]) => one !== person)) : all)), SPOKEN)
+    setTimeout(() => setHeard((all) => all.filter((line) => line.id !== id)), HEARD)
+  })
+  useEffect(() => {
+    if (ready) engine.current?.join({ onHere: setHere, onSay: (line) => said(line), onLooks: () => looks(), onReady: setJoined, onUnsaid: (why) => setProblem(TOGETHER.unsaid[why]) })
+  }, [ready])
+  const opening = openIds?.join()
+  useEffect(() => {
+    engine.current?.lookTogether(opening ? opening.split(',').map(Number) : [])
+    looks()
+  }, [ready, opening])
+
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const typed = String(new FormData(event.currentTarget).get('words')).trim()
@@ -147,10 +180,12 @@ export function Protoverse() {
       else next.set('by', way)
       return next
     })
-  const app = useMemo((): VerseApp => ({ cast, me: verse.me, view, href, go, act, busy, error, world: () => engine.current }), [cast, verse.me, view, href, go, act, busy, error])
+  const app = useMemo((): VerseApp => ({ cast, me: verse.me, view, href, go, act, busy, error, together, world: () => engine.current }), [cast, verse.me, view, href, go, act, busy, error, together])
   const waiting = forYou(cast).some(({ kind }) => kind === 'answers')
   const labelled = stood !== null || by !== 'projects'
-  const bubbles = [...chatter.filter((at) => at !== look), ...(look >= 0 && look !== cast.mine ? [look] : [])]
+  const bubbles = [...chatter.filter((at) => at !== look && !spoken.has(at)), ...(look >= 0 && look !== cast.mine && !spoken.has(look) ? [look] : [])]
+  // Whoever is here has their name over them, unless a bubble says it already.
+  const named = here.filter((at) => !spoken.has(at) && !bubbles.includes(at))
 
   return (
     <VerseContext value={app}>
@@ -178,6 +213,14 @@ export function Protoverse() {
           {bubbles.map((at) => (
             <WorldBubble key={at === look ? `look-${at}` : at} cast={cast} person={at} full={at === look} hang={(element) => engine.current?.bubble(at === look ? `look-${at}` : `${at}`, at, element)} />
           ))}
+          {[...spoken].map(([at, { text }]) => (
+            <WorldBubble key={`said-${at}`} cast={cast} person={at} full={false} spoken={text} hang={(element) => engine.current?.bubble(`said-${at}`, at, element)} />
+          ))}
+          {named.map((at) => (
+            <p key={`here-${at}`} ref={(element) => engine.current?.bubble(`here-${at}`, at, element)} className={styles.here}>
+              {cast.people[at].name.split(' ')[0]}
+            </p>
+          ))}
         </div>
 
         <header className={styles.top}>
@@ -194,7 +237,7 @@ export function Protoverse() {
                   </button>
                 ) : (
                   <div className={styles.ways} role="group" aria-label={PROTOVERSE.group}>
-                    {BYS.map((way) => (
+                    {BYS.filter((way) => way !== 'hackathons' || cast.hackathons.length > 0).map((way) => (
                       <button key={way} type="button" aria-pressed={way === by} onClick={() => choose(way)}>
                         {PROTOVERSE.groups[way]}
                       </button>
@@ -255,6 +298,7 @@ export function Protoverse() {
               )}
               <span>{PROTOVERSE.drag}</span>
             </p>
+            {joined && cast.mine >= 0 && <Together heard={heard} problem={problem} onSay={(text) => engine.current?.say(text) ?? false} />}
             {cast.mine >= 0 && <Reactions onReact={(doing: Doing) => engine.current?.react(doing)} />}
             <div className={styles.zoom}>
               <button type="button" aria-label={PROTOVERSE.zoomOut} title={PROTOVERSE.zoomOut} disabled={zoom.step <= 1} onClick={() => engine.current?.zoomBy(-1)}>

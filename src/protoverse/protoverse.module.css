@@ -28,6 +28,7 @@
 
 /* Kept over someone's head by engine.ts, from the middle of the page. */
 .anchor,
+.here,
 .label {
   position: absolute;
   top: 50%;
@@ -80,6 +81,29 @@
   width: 16px;
   height: 4px;
   background: var(--paper);
+}
+
+/* Said out loud, just now: it goes over everything else. */
+.anchor:has(.spoken) {
+  z-index: 3;
+}
+
+.spoken {
+  max-width: 260px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+/* The name of someone who's here themselves. Residents don't have one. */
+.here {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(var(--iris-deep-rgb));
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .bubble p {

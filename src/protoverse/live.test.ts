@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, mock, test } from 'node:test'
-import { CLOSED, EDGE, type FromRoom, type Here, type Place, type ToRoom } from '../../shared/live.ts'
+import { anchorOf, CLOSED, EDGE, type FromRoom, type Here, type Spot, type ToRoom } from '../../shared/live.ts'
 import { seeded } from '../student/skyline.ts'
 import { DELAY, Live, type LiveEvents, Track, waitFor } from './live.ts'
 import { SIDE } from './space.ts'
@@ -12,9 +12,9 @@ const FRAME = 1000 / 60
 const SPEED = 5.2
 
 /** Someone's walk sent as the page sends it, through a network that's late by up to `jitter` each way and a room that sends every 100 ms. `path` is where they are, by milliseconds. */
-function watch(path: (at: number) => Place, { jitter = 0, seed = 5, length = 4000, lost = null as ((at: number) => boolean) | null } = {}) {
+function watch(path: (at: number) => Spot, { jitter = 0, seed = 5, length = 4000, lost = null as ((at: number) => boolean) | null } = {}) {
   const random = seeded(seed)
-  const inbox: { at: number; sample: Place & { at: number } }[] = []
+  const inbox: { at: number; sample: Spot & { at: number } }[] = []
   let [lastSent, lastHere, lastFlush] = [-Infinity, 0, 0]
   let before = ''
   for (let now = 0; now < length; now += FRAME) {
@@ -29,7 +29,7 @@ function watch(path: (at: number) => Place, { jitter = 0, seed = 5, length = 400
     inbox.push({ at: lastFlush, sample: { ...place, at: stamp + 7_200_000 } })
   }
   const track = new Track()
-  const frames: (Place & { at: number })[] = []
+  const frames: (Spot & { at: number })[] = []
   for (let now = 0; now < length; now += FRAME) {
     while (inbox.length && inbox[0].at <= now) {
       const { at, sample } = inbox.shift()!
@@ -42,7 +42,7 @@ function watch(path: (at: number) => Place, { jitter = 0, seed = 5, length = 400
   return { frames, speeds }
 }
 
-const run = (at: number): Place => ({ x: -10 + (at / 1000) * SPEED, z: 0, heading: 1, doing: 'run' })
+const run = (at: number): Spot => ({ x: -10 + (at / 1000) * SPEED, z: 0, heading: 1, doing: 'run' })
 
 test('someone running is drawn running evenly at 60 frames a second', () => {
   for (const [jitter, most] of [[0, 0.05], [30, 0.2]] as const) {
@@ -60,7 +60,7 @@ test('someone running is drawn running evenly at 60 frames a second', () => {
 })
 
 test('they set off without sliding, stop where they stopped, and turn the short way', () => {
-  const path = (at: number): Place => (at < 1500 ? { x: 0, z: 0, heading: 3, doing: 'idle' } : at < 2500 ? { x: ((at - 1500) / 1000) * SPEED, z: 0, heading: -3, doing: 'run' } : { x: SPEED, z: 0, heading: -3, doing: 'idle' })
+  const path = (at: number): Spot => (at < 1500 ? { x: 0, z: 0, heading: 3, doing: 'idle' } : at < 2500 ? { x: ((at - 1500) / 1000) * SPEED, z: 0, heading: -3, doing: 'run' } : { x: SPEED, z: 0, heading: -3, doing: 'idle' })
   const { frames, speeds } = watch(path, { jitter: 20 })
   assert.ok(frames.filter(({ at }) => at < 1500).every(({ x, doing }) => x === 0 && doing === 'idle'))
   assert.ok(Math.max(...speeds) < SPEED * 1.6)
@@ -71,7 +71,7 @@ test('they set off without sliding, stop where they stopped, and turn the short 
 })
 
 test('a place that never comes is guessed, and nobody jumps when it was wrong', () => {
-  const corner = (at: number): Place => (at < 2000 ? run(at) : { x: run(2000).x, z: ((at - 2000) / 1000) * SPEED, heading: 0, doing: 'run' })
+  const corner = (at: number): Spot => (at < 2000 ? run(at) : { x: run(2000).x, z: ((at - 2000) / 1000) * SPEED, heading: 0, doing: 'run' })
   const { speeds } = watch(corner, { jitter: 20, lost: (at) => at > 1900 && at < 2150 })
   assert.ok(Math.max(...speeds.slice(30)) < SPEED * 2.6, `${Math.max(...speeds.slice(30))}`)
 
@@ -146,13 +146,14 @@ afterEach(() => {
 function open() {
   const log: unknown[][] = []
   const note = (name: string) => (...args: unknown[]) => void log.push([name, ...args])
-  const events: LiveEvents = { onHere: note('here'), onReact: note('react'), onSay: note('say'), onLook: note('look'), onUnsaid: note('unsaid'), onReady: note('ready'), onWatching: note('watching') }
+  const middles = new Map<number, { x: number; z: number }>()
+  const events: LiveEvents = { whereIs: (by) => middles.get(by) ?? null, onHere: note('here'), onReact: note('react'), onSay: note('say'), onLook: note('look'), onUnsaid: note('unsaid'), onReady: note('ready'), onWatching: note('watching') }
   const live = new Live(events, 'ws://test')
   const take = () => log.splice(0)
-  return { live, take, socket: () => Pretend.all.at(-1)! }
+  return { live, take, middles, socket: () => Pretend.all.at(-1)! }
 }
-const theo: Here = [2, 1, 1, 0, 'idle', null]
-const spot = (x: number) => ({ x, z: 0, heading: 0, doing: 'run' as const })
+const theo: Here = [2, 1, 1, 0, 'idle', null, 0]
+const spot = (x: number) => ({ x, z: 0, heading: 0, doing: 'run' as const, by: 0 })
 
 test('it says where you are when that changes, ten times a second, and what you have open after it', () => {
   const { live, take, socket } = open()
@@ -189,7 +190,7 @@ test('a dropped connection comes back, and people stay for a moment', () => {
   mock.timers.tick(1000)
   assert.equal(Pretend.all.length, 2)
   // Still in the old connection's name there: where you are is sent all the same.
-  socket().hear({ t: 'welcome', you: 1, at: 0, here: [[1, 0, 0, 0, 'idle', null], theo], watching: 0 })
+  socket().hear({ t: 'welcome', you: 1, at: 0, here: [[1, 0, 0, 0, 'idle', null, 0], theo], watching: 0 })
   live.move(spot(3), 10)
   assert.equal(socket().sent.length, 1)
   take()
@@ -197,6 +198,28 @@ test('a dropped connection comes back, and people stay for a moment', () => {
   socket().drop(1006)
   mock.timers.tick(5000)
   assert.ok(take().some(([name, people]) => name === 'here' && (people as number[]).length === 0))
+  live.close()
+})
+
+test('someone beside a project is beside it on every field, wherever that field has put it', () => {
+  const { live, take, middles, socket } = open()
+  const boat = anchorOf('projects|boat')
+  assert.ok(boat > 0 && boat !== anchorOf('projects|plant'))
+  middles.set(boat, { x: 40, z: -10 })
+  socket().hear({ t: 'welcome', you: 1, at: 0, here: [[2, 1, 2, 0, 'idle', null, boat]], watching: 0 })
+  assert.deepEqual(live.at(2, 5000), { x: 41, z: -8, heading: 0, doing: 'idle' })
+  // Laid out another way.
+  middles.set(boat, { x: 0, z: 5 })
+  live.relaid(5000)
+  assert.deepEqual(live.at(2, 5010), { x: 1, z: 7, heading: 0, doing: 'idle' })
+  // Not on this one at all: they're still here, only nowhere in particular.
+  middles.clear()
+  live.relaid(5020)
+  assert.equal(live.at(2, 5030), null)
+  assert.deepEqual(take().filter(([name]) => name === 'here'), [['here', [2]]])
+  middles.set(boat, { x: 3, z: 3 })
+  socket().hear({ t: 'moves', at: 6000, moves: [[2, 0, 0, 0, 'idle', 0, boat]] })
+  assert.deepEqual(live.at(2, 9000), { x: 3, z: 3, heading: 0, doing: 'idle' })
   live.close()
 })
 

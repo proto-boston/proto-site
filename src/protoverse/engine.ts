@@ -4,6 +4,7 @@
 
 import { reducedMotion } from '../lib/useInView'
 import { seeded } from '../student/skyline'
+import { anchorOf, REACTS, type Unsaid } from '../../shared/live'
 import { DOMAINS } from '../../shared/match'
 import type { Look } from '../../shared/protoverse'
 import type { Cast } from './cast'
@@ -11,6 +12,7 @@ import { Crowd, type Doing, headingOf, STEP, turnTo } from './crowd'
 import { CLIPS, type Clip, FACE_OF, FACES, SIT_LOOP, STRIDE } from './figure'
 import { type Group, type Plan, plan, spell } from './groups'
 import { dress, habitsOf } from './looks'
+import { Live } from './live'
 import { across, down, Ground } from './space'
 import { TILE, tileArt, tileLight } from './tiles'
 import { type Lamp, PERSON_SIZE, TILE_SIZE, World } from './world'
@@ -19,6 +21,9 @@ import { type Lamp, PERSON_SIZE, TILE_SIZE, World } from './world'
 const FLOAT = 46
 /** How far over its tower one hangs. */
 const ABOVE = 5
+/** Lights that are always there, and the most there ever are: one more for each person watching. */
+const LIGHTS = 5
+const LIGHTS_MOST = 40
 /** Bubbles that open by themselves: how many at once, and for how long each. */
 const CHATTER = 4
 const CHAT_SECONDS = 5.5
@@ -29,6 +34,19 @@ const WIDEST = 2
 const KEYS: Record<string, readonly [number, number]> = {
   KeyW: [-1, -1], ArrowUp: [-1, -1], KeyS: [1, 1], ArrowDown: [1, 1],
   KeyA: [-1, 1], ArrowLeft: [-1, 1], KeyD: [1, -1], ArrowRight: [1, -1],
+}
+
+/** What the page is told about the other people who are here. People are the cast's own indexes. */
+export interface LiveEvents {
+  /** Who's here themselves, you not included. */
+  onHere: (people: number[]) => void
+  /** Yours come back too. */
+  onSay: (said: { id: number; person: number; text: string }) => void
+  onUnsaid: (why: Unsaid) => void
+  /** Somebody opened a project or shut it. */
+  onLooks: () => void
+  /** Whether you can walk and talk with them now. */
+  onReady: (ready: boolean) => void
 }
 
 export interface Events {
@@ -42,6 +60,8 @@ export interface Events {
   /** People near the middle of the view, for the keyboard. */
   onNear: (people: number[]) => void
   onZoom: (step: number, steps: number) => void
+  /** The groups as they've been laid out, in the order the other events number them. */
+  onPlan?: (groups: readonly Group[]) => void
 }
 
 /** How hard the world pulls on someone in the air, in texels a second each second, and how hard you jump. */
@@ -84,6 +104,11 @@ export class Engine {
   private readonly bubbles = new Map<string, { element: HTMLElement; person: number }>()
   private readonly labels = new Map<number, HTMLElement>()
   private tileOf: (group: Group) => number = () => -1
+  /** The other people here, once the world has opened, and which places on this field they can be beside. */
+  private live: Live | null = null
+  private here: number[] = []
+  private anchors = new Map<number, number>()
+  private names: number[] = []
   private tilesSince = 0
   private chatter: { person: number; until: number }[] = []
   private nextChat = 1.5
@@ -211,6 +236,63 @@ export class Engine {
     if (crowd.mine < 0 || this.airborne || this.still) return
     this.rising[crowd.mine] = JUMP
     this.airborne = true
+    this.live?.react('jump')
+  }
+
+  /** Meet whoever else is here. Without a connection nothing changes: the residents go on by themselves. */
+  join(events: LiveEvents): void {
+    const who = (id: number) => this.cast.at.get(id) ?? -1
+    this.live?.close()
+    this.live = new Live({
+      whereIs: (by) => this.current?.groups[this.anchors.get(by) ?? -1]?.island ?? null,
+      onHere: (ids) => {
+        this.here = ids.map(who).filter((i) => i >= 0 && i !== this.crowd.mine)
+        for (const i of [...this.crowd.guided]) if (!this.here.includes(i)) this.crowd.release(i)
+        events.onHere(this.here)
+      },
+      onReact: (id, doing) => {
+        const i = who(id)
+        if (i < 0 || this.still) return
+        if (doing === 'jump') this.rising[i] = JUMP
+        else this.crowd.answer(i, doing)
+      },
+      onSay: (said) => {
+        const person = who(said.person)
+        if (person >= 0) events.onSay({ ...said, person })
+      },
+      onLook: () => events.onLooks(),
+      onWatching: (count) => (this.world.lights = Math.min(LIGHTS_MOST, LIGHTS + count)),
+      onUnsaid: events.onUnsaid,
+      onReady: events.onReady,
+    })
+  }
+
+  say = (text: string) => this.live?.say(text) ?? false
+
+  /** The project you have open, as the forum knows it, and who else has it open. */
+  lookTogether = (ids: readonly number[]) => this.live?.look(ids[0] ?? null)
+  lookers = (ids: readonly number[]) => (this.live?.lookingAt(ids) ?? []).flatMap((id) => this.cast.at.get(id) ?? [])
+
+  /** Put everyone who's here where they are, and say where you are. */
+  private together(now: number): void {
+    const { crowd, live, cast, current } = this
+    if (!live || !current || this.after) return
+    for (const i of this.here) {
+      const at = live.at(cast.people[i].id, now)
+      // Beside something this field doesn't have: they're at their own place here.
+      if (at) crowd.guide(i, at)
+      else crowd.release(i)
+    }
+    const { mine } = crowd
+    if (mine < 0) return
+    const [x, z] = [crowd.x[mine], crowd.z[mine]]
+    let [beside, near] = [-1, Infinity]
+    for (const [index, { island, dim }] of current.groups.entries()) {
+      const far = Math.hypot(island.x - x, island.z - z) - island.radius
+      if (!dim && far < near) [beside, near] = [index, far]
+    }
+    const middle = current.groups[beside]?.island ?? { x: 0, z: 0 }
+    live.move({ x: x - middle.x, z: z - middle.z, heading: crowd.heading[mine], doing: crowd.doing[mine], by: this.names[beside] ?? 0 }, now)
   }
 
   signpost = (group: number, element: HTMLElement | null) => {
@@ -227,7 +309,7 @@ export class Engine {
   }
 
   /** Bring the crowd together another way. The first time, they're there already. */
-  gather<G extends Group>(groups: readonly G[], tileOf: (group: Group) => number, close = false): Plan<G> {
+  gather<G extends Group>(groups: readonly G[], tileOf: (group: Group) => number, nameOf: (group: G) => string = ({ key }) => key, close = false): Plan<G> {
     const { crowd, ground, world } = this
     const first = !this.current
     const mine = groups.map((group) => ({ ...group, people: group.people.filter((person) => person !== crowd.mine) })).filter((group) => group.people.length)
@@ -235,6 +317,9 @@ export class Engine {
     const next = plan(mine, crowd, { close })
     this.current = next
     this.tileOf = tileOf
+    this.names = next.groups.map((group) => anchorOf(nameOf(group)))
+    this.anchors = new Map(this.names.map((name, index) => [name, index]))
+    this.live?.relaid()
     this.tilesSince = first || this.still ? -10 : crowd.time + 1.6
     ground.raise(next.groups.map(({ island }) => island), first ? -50 : crowd.time, undefined, next.spots, next.towers)
     world.reach = next.reach
@@ -257,6 +342,7 @@ export class Engine {
     this.chatter = []
     this.nextChat = crowd.time + (this.still ? 1 : 4)
     this.events.onChatter([])
+    this.events.onPlan?.(next.groups)
     return next
   }
 
@@ -311,7 +397,11 @@ export class Engine {
     this.aim = this.over(person)
   }
 
-  react = (doing: Doing) => this.crowd.react(doing)
+  react = (doing: Doing) => {
+    this.crowd.react(doing)
+    const shared = REACTS.find((one) => one === doing)
+    if (shared) this.live?.react(shared)
+  }
 
   /** Something covers this much of the page's right side, in CSS pixels, so the middle is the middle of the rest. */
   beside(width: number): void {
@@ -337,6 +427,7 @@ export class Engine {
     cancelAnimationFrame(this.request)
     this.stop.abort()
     this.watcher.disconnect()
+    this.live?.close()
     this.world.close()
   }
 
@@ -498,6 +589,7 @@ export class Engine {
 
     if (this.after && crowd.time > this.endsAt) this.begin()
     for (this.spare += since; this.spare >= STEP; this.spare -= STEP) crowd.step()
+    this.together(now)
     const between = this.spare / STEP
     const time = crowd.time + this.spare
     this.fill(between, time, since)

@@ -3,7 +3,7 @@
 // and gives back where someone was a moment ago, between two it knows, so they walk evenly at any
 // frame rate. If the room can't be reached nothing says so: the world goes on with its residents.
 
-import { CLOSED, type FromRoom, type Here, LIVE_PATH, type LiveDoing, type LiveReact, MOVES_A_SECOND, type Place, tidyPlace, type ToRoom, type Unsaid } from '../../shared/live.ts'
+import { CLOSED, type FromRoom, type Here, LIVE_PATH, type LiveDoing, type LiveReact, MOVES_A_SECOND, type Place, type Spot, tidyPlace, type ToRoom, type Unsaid } from '../../shared/live.ts'
 import { type Doing, turnTo } from './crowd.ts'
 
 /** Doesn't compile when the crowd has a movement the room doesn't know: add it to DOINGS in shared/live.ts. */
@@ -27,7 +27,7 @@ const SETTLE = 90
 /** The most the playback speeds up or slows down to stay on time. */
 const HURRY = 0.1
 
-interface Sample extends Place {
+interface Sample extends Spot {
   /** By the room's clock, in milliseconds. */
   at: number
 }
@@ -88,7 +88,7 @@ export class Track {
   }
 
   /** Where they are on a frame drawn now. Call it with times that don't go back. */
-  read(now: number): Place {
+  read(now: number): Spot {
     const since = Math.max(0, now - this.readAt)
     this.readAt = Math.max(now, this.readAt)
     this.clock += since
@@ -102,7 +102,7 @@ export class Track {
     return { ...place, x: place.x + this.off.x, z: place.z + this.off.z }
   }
 
-  private where(): Place {
+  private where(): Spot {
     const { samples, clock } = this
     const next = samples.findIndex(({ at }) => at > clock)
     if (next === 0) return placeOf(samples[0])
@@ -128,7 +128,7 @@ export class Track {
   }
 }
 
-const placeOf = ({ x, z, heading, doing }: Place): Place => ({ x, z, heading, doing })
+const placeOf = ({ x, z, heading, doing }: Spot): Spot => ({ x, z, heading, doing })
 
 /** How long to wait before trying again, in milliseconds. `random` is from 0 to 1, so a room that comes back isn't met by everyone at once. */
 export function waitFor(tries: number, code: number, random: number): number {
@@ -139,6 +139,8 @@ export function waitFor(tries: number, code: number, random: number): number {
 
 /** Everything the page is told. People are the ids in Verse, and never your own except in `onSay`. */
 export interface LiveEvents {
+  /** The middle of what `by` names on this page's field (Place), or null when it isn't there. */
+  whereIs: (by: number) => { x: number; z: number } | null
   /** Who's here has changed. */
   onHere: (people: readonly number[]) => void
   onReact: (person: number, doing: LiveReact) => void
@@ -169,6 +171,8 @@ const BEAT = 1000 / MOVES_A_SECOND - 4
 export class Live {
   private readonly events: LiveEvents
   private readonly url: string
+  /** Everyone who's here, as the room last put it, and the ones who have a place on this field. */
+  private readonly here = new Map<number, Place & { at: number }>()
   private readonly tracks = new Map<number, Track>()
   private readonly looks = new Map<number, number>()
   private socket: WebSocket | null = null
@@ -204,9 +208,28 @@ export class Live {
 
   // ---- What the engine reads on each frame ----------------------------------------------------------
 
-  /** Where someone who's here is now, or null for anyone else. `now` is performance.now() or a frame's own time. */
-  at(person: number, now: number): Place | null {
+  /** Where someone who's here is now, or null for anyone else, and for someone beside what this field doesn't have. `now` is performance.now() or a frame's own time. */
+  at(person: number, now: number): Spot | null {
     return this.tracks.get(person)?.read(now) ?? null
+  }
+
+  /** The field has been laid out another way: put everyone beside the same things on it. */
+  relaid(now = performance.now()): void {
+    this.tracks.clear()
+    for (const [id, place] of this.here) this.hearOf(id, place, now)
+  }
+
+  private hearOf(id: number, place: Place & { at: number }, now: number): void {
+    this.here.set(id, place)
+    const middle = place.by ? this.events.whereIs(place.by) : { x: 0, z: 0 }
+    if (!middle) {
+      this.tracks.delete(id)
+      return
+    }
+    // Someone we hadn't lost keeps walking from where they're drawn.
+    const track = this.tracks.get(id) ?? new Track()
+    this.tracks.set(id, track)
+    track.hear({ x: middle.x + place.x, z: middle.z + place.z, heading: place.heading, doing: place.doing, at: place.at }, now)
   }
 
   /** The people with this project open, by any of the ids it has (Made.ids). */
@@ -221,7 +244,7 @@ export class Live {
     this.mine = tidyPlace(place)
     const { mine, sent } = this
     if (this.you === null || now - this.sentAt < BEAT) return
-    if (sent && mine.x === sent.x && mine.z === sent.z && mine.heading === sent.heading && mine.doing === sent.doing) return
+    if (sent && mine.x === sent.x && mine.z === sent.z && mine.heading === sent.heading && mine.doing === sent.doing && mine.by === sent.by) return
     if (!this.send({ t: 'move', ...mine })) return
     const first = !sent
     ;[this.sent, this.sentAt] = [mine, now]
@@ -250,6 +273,7 @@ export class Live {
     this.stop.abort()
     clearTimeout(this.away)
     clearTimeout(this.linger)
+    this.here.clear()
     this.tracks.clear()
     this.looks.clear()
     this.pause()
@@ -306,7 +330,7 @@ export class Live {
         this.forget(message.person)
         return this.tellHere()
       case 'moves':
-        for (const [id, x, z, heading, doing, ago] of message.moves) this.tracks.get(id)?.hear({ x, z, heading, doing, at: message.at - ago }, now)
+        for (const [id, x, z, heading, doing, ago, by] of message.moves) if (this.here.has(id)) this.hearOf(id, { x, z, heading, doing, by, at: message.at - ago }, now)
         return
       case 'react':
         if (message.person !== this.you) this.events.onReact(message.person, message.doing)
@@ -332,7 +356,7 @@ export class Live {
     if (this.sent && this.looking !== null) this.send({ t: 'look', project: this.looking })
     this.everOpen = true
     const known = new Set(here.map(([id]) => id))
-    for (const id of [...this.tracks.keys()]) if (!known.has(id)) this.forget(id)
+    for (const id of [...this.here.keys()]) if (!known.has(id)) this.forget(id)
     for (const person of here) this.meet(person, at, now)
     this.tellHere()
     this.count(watching)
@@ -345,12 +369,9 @@ export class Live {
     this.events.onWatching(watching)
   }
 
-  private meet([id, x, z, heading, doing, look]: Here, at: number, now: number): void {
+  private meet([id, x, z, heading, doing, look, by]: Here, at: number, now: number): void {
     if (id === this.you) return
-    // Someone we hadn't lost keeps walking from where they're drawn.
-    const track = this.tracks.get(id) ?? new Track()
-    this.tracks.set(id, track)
-    track.hear({ x, z, heading, doing, at }, now)
+    this.hearOf(id, { x, z, heading, doing, by, at }, now)
     this.see(id, look)
   }
 
@@ -363,11 +384,12 @@ export class Live {
 
   private forget(person: number): void {
     this.see(person, null)
+    this.here.delete(person)
     this.tracks.delete(person)
   }
 
   private tellHere(): void {
-    this.events.onHere([...this.tracks.keys()])
+    this.events.onHere([...this.here.keys()])
   }
 
   /** Let go of the connection, by choice or not. */
@@ -401,8 +423,8 @@ export class Live {
     clearTimeout(this.linger)
     if (this.done) return
     this.count(0)
-    if (!this.tracks.size) return
-    for (const id of [...this.tracks.keys()]) this.forget(id)
+    if (!this.here.size) return
+    for (const id of [...this.here.keys()]) this.forget(id)
     this.tellHere()
   }
 }

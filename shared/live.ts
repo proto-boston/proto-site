@@ -32,11 +32,27 @@ export type LiveDoing = (typeof DOINGS)[number]
 export const REACTS = ['wave', 'cheer', 'laugh', 'point', 'dance', 'jump'] as const
 export type LiveReact = (typeof REACTS)[number]
 
-export interface Place {
+export interface Spot {
   x: number
   z: number
   heading: number
   doing: LiveDoing
+}
+/**
+ * Where someone is. Everyone's field is laid out for what they're looking at, so a spot on one means
+ * nothing on another. `by` names what they're beside, a project or a group of people (anchorOf), and
+ * `x` and `z` are from its middle. Whoever has that on their own field puts them beside it too. With
+ * 0 they're beside nothing, and `x` and `z` are from the middle of the field.
+ */
+export interface Place extends Spot {
+  by: number
+}
+
+/** A name short enough to send ten times a second, for a group as the page knows it. Never 0. */
+export function anchorOf(name: string): number {
+  let bits = 0x811c9dc5
+  for (let i = 0; i < name.length; i++) bits = Math.imul(bits ^ name.charCodeAt(i), 0x01000193)
+  return bits >>> 0 || 1
 }
 
 export type ToRoom =
@@ -46,9 +62,9 @@ export type ToRoom =
   | { t: 'look'; project: number | null }
 
 /** Someone who's here: their id, x, z, heading, what they're doing, and the project they have open. */
-export type Here = [id: number, x: number, z: number, heading: number, doing: LiveDoing, look: number | null]
+export type Here = [id: number, x: number, z: number, heading: number, doing: LiveDoing, look: number | null, by: number]
 /** One person's move: the same, and how many milliseconds before the message's `at` it came in. */
-export type Moved = [id: number, x: number, z: number, heading: number, doing: LiveDoing, ago: number]
+export type Moved = [id: number, x: number, z: number, heading: number, doing: LiveDoing, ago: number, by: number]
 
 export type FromRoom =
   /** `you` is null for someone who's only watching. `watching` is how many people without an account are: a number, and nothing about any of them. */
@@ -69,11 +85,12 @@ const short = (value: number) => Math.round(value * 100) / 100
 const within = (value: number) => Math.max(-EDGE, Math.min(EDGE, value))
 
 /** A place as it's sent: on the world, facing somewhere between half a turn left and right. */
-export const tidyPlace = ({ x, z, heading, doing }: Place): Place => ({
+export const tidyPlace = ({ x, z, heading, doing, by }: Place): Place => ({
   x: short(within(x)),
   z: short(within(z)),
   heading: short(Math.atan2(Math.sin(heading), Math.cos(heading))),
   doing,
+  by,
 })
 
 /** One line, whatever was pasted. */
@@ -90,11 +107,11 @@ export function readMessage(raw: string, sayMax: number): ToRoom | null {
   if (typeof from !== 'object' || from === null) return null
   switch (from.t) {
     case 'move': {
-      const { x, z, heading, doing } = from
+      const { x, z, heading, doing, by } = from
       if (![x, z, heading].every(Number.isFinite) || typeof doing !== 'string') return null
       // A page newer than the room may know a movement it doesn't: they stand there for it.
       const known = DOINGS.find((one) => one === doing) ?? 'idle'
-      return { t: 'move', ...tidyPlace({ x: x as number, z: z as number, heading: heading as number, doing: known }) }
+      return { t: 'move', ...tidyPlace({ x: x as number, z: z as number, heading: heading as number, doing: known, by: Number.isInteger(by) && (by as number) > 0 && (by as number) <= 0xffffffff ? (by as number) : 0 }) }
     }
     case 'react': {
       const doing = REACTS.find((one) => one === from.doing)
