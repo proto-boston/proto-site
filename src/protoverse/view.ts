@@ -1,7 +1,7 @@
 // What's open beside the world, kept in the address (?at=post:12), so any post, project, person or
 // island can be sent to somebody and Back works.
 
-import type { By } from './cast'
+import type { By } from './cast.ts'
 
 export type View =
   | { on: 'world' }

@@ -90,6 +90,8 @@ export class Engine {
   private looked = -1
   private held = -1
   private covered = 0
+  /** Where the labels are this frame. */
+  private written: { x: number; y: number }[] = []
   /** For the art stage (Stage.tsx): what each person does, in place of what the crowd would have them do. */
   staged: readonly { clip: Clip; heading: number; face?: string; frame?: number }[] | null = null
   private following = true
@@ -234,19 +236,37 @@ export class Engine {
     crowd.reach = next.reach + 8
     if (first) {
       crowd.place(next.x, next.z)
-      this.zoomToFit()
+      this.show(next)
+      ;[world.camera.x, world.camera.y] = [this.aim.x, this.aim.y]
+      if (next.groups.some(({ dim }) => dim)) this.following = false
     } else {
       crowd.send(next.x, next.z)
       // Look at where they're gathering. You come along, and the camera is yours again once you move.
       const [{ island }] = next.groups
       this.following = false
-      this.aim = close ? { x: 0, y: 0 } : { x: across(island.x, island.z), y: down(island.x, island.z, 20) }
+      this.show(next)
       crowd.goal = { x: island.x + island.radius * 0.75 + 0.6, z: island.z + island.radius * 0.75 + 0.6 }
     }
     this.chatter = []
     this.nextChat = crowd.time + (this.still ? 1 : 4)
     this.events.onChatter([])
     return next
+  }
+
+  /** Bring every island that isn't set back into view, as near as they all fit. */
+  private show({ groups }: Plan): void {
+    const seen = groups.filter(({ dim }) => !dim)
+    if (!seen.length) return
+    const edge = (side: 1 | -1, of: (island: Plan['groups'][number]['island']) => number) => Math.max(...seen.map(({ island }) => side * of(island)))
+    const [right, left] = ([1, -1] as const).map((side) => edge(side, ({ x, z, radius }) => across(x, z) + side * radius * 11.3) * side)
+    const bottom = edge(1, ({ x, z, radius }) => down(x, z) + radius * 5.7)
+    const top = -edge(-1, ({ x, z, radius, height }) => down(x, z, height) - radius * 5.7 - FLOAT - TILE.h)
+    const dots = window.devicePixelRatio || 1
+    const [w, h] = [(this.frame.clientWidth - this.covered - 40) * dots, (this.frame.clientHeight - 150) * dots]
+    // A few islands all fit. A page full of them may run a little over its edges.
+    const spill = seen.length > 20 ? 1.8 : seen.length > 8 ? 1.4 : 1.1
+    this.zoom(ZOOMS.findLast((zoom) => zoom <= 4 * Math.ceil(dots) && (right - left) * zoom < w * spill && (bottom - top) * zoom < h * spill) ?? 1)
+    this.aim = { x: (left + right) / 2, y: (top + bottom) / 2 }
   }
 
   private zoomToFit(): void {
@@ -287,7 +307,9 @@ export class Engine {
 
   /** Something covers this much of the page's right side, in CSS pixels, so the middle is the middle of the rest. */
   beside(width: number): void {
+    if (width === this.covered) return
     this.covered = width
+    if (this.current && !this.following && !this.after && this.held < 0) this.show(this.current)
   }
 
   private over = (person: number) => ({ x: across(this.crowd.x[person], this.crowd.z[person]), y: down(this.crowd.x[person], this.crowd.z[person], this.heights[person]) - 14 })
@@ -579,14 +601,16 @@ export class Engine {
       const at = world.shown(x, z, heights[person] + TALL + 3)
       element.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
     }
+    this.written = []
     for (const [index, element] of this.labels) {
       const group = current?.groups[index]
       if (!group) continue
       const { island } = group
       const tile = this.tileOf(group) >= 0
       const top = this.tileAt(group)
-      const at = tile ? world.shown(top.at.x, top.at.z, top.height + TILE.h + 3) : world.shown(island.x - island.radius * 0.7, island.z - island.radius * 0.7, island.height + 34)
+      const at = tile ? world.shown(top.at.x, top.at.z, top.height + TILE.h + 3) : world.shown(island.x - island.radius * 0.7, island.z - island.radius * 0.7, island.height + TALL + 12)
       element.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
+      this.written.push({ x: at.x, y: at.y + 40 })
     }
   }
 
@@ -631,8 +655,9 @@ export class Engine {
       for (let attempt = 0; attempt < 12; attempt++) {
         const person = Math.floor(this.random() * crowd.count)
         const at = place(person)
-        const taken = [...open.map((item) => item.person), ...(crowd.watched >= 0 ? [crowd.watched] : [])]
-        if (person === crowd.mine || crowd.doing[person] === 'walk' || !visible(person, 150) || taken.some((other) => Math.abs(place(other).x - at.x) < 270 && Math.abs(place(other).y - at.y) < 130)) continue
+        // Clear of the other bubbles, and of what's written over the islands.
+        const taken = [...[...open.map((item) => item.person), ...(crowd.watched >= 0 ? [crowd.watched] : [])].map(place), ...this.written]
+        if (person === crowd.mine || crowd.doing[person] === 'walk' || !visible(person, 150) || taken.some((other) => Math.abs(other.x - at.x) < (this.written.includes(other) ? 190 : 270) && Math.abs(other.y - at.y) < 130)) continue
         if (this.current?.groups[this.current.of[person]]?.dim) continue
         this.chatter = [...open, { person, until: crowd.time + CHAT_SECONDS + this.random() * 2 }]
         changed = true

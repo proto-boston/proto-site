@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import type { Verse } from '../../shared/protoverse'
 import { CloseIcon } from '../components/icons'
@@ -38,8 +38,6 @@ export function Protoverse() {
 
   const frame = useRef<HTMLDivElement>(null)
   const engine = useRef<Engine | null>(null)
-  const now = useRef(cast)
-  now.current = cast
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
   const [groups, setGroups] = useState<RoomGroup[]>([])
@@ -59,9 +57,7 @@ export function Protoverse() {
   const [stood, setStood] = useState<string | null>(placed)
   if (placed !== stood && (placed || view.on === 'world' || view.on === 'forum')) setStood(placed)
 
-  useEffect(() => {
-    if (!ready) return
-    const cast = now.current
+  const regroup = useEffectEvent(() => {
     const world = engine.current!
     const cut = stood?.indexOf(':') ?? -1
     const at = stood ? ({ by: stood.slice(0, cut), key: stood.slice(cut + 1) } as Place) : null
@@ -69,10 +65,12 @@ export function Protoverse() {
     const tileOf = (group: { key: string }) => (at || by === 'projects' ? cast.made.findIndex(({ key }) => key === group.key) : by === 'interests' ? world.interestTile(group.key) : -1)
     const plan = world.gather(rooms, tileOf, !at && by === 'projects')
     setGroups(plan.groups)
+  })
+  useEffect(() => {
+    if (ready) regroup()
   }, [ready, stood, by])
 
-  const chosen = useRef<(group: number, spot: boolean) => void>(() => {})
-  chosen.current = (at, spot) => {
+  const chosen = useEffectEvent((at: number, spot: boolean) => {
     const group = groups[at]
     if (!group) return
     if (group.role === 'question') go({ on: 'post', id: group.about! })
@@ -80,27 +78,30 @@ export function Protoverse() {
     else if (group.role === 'project') go({ on: 'project', key: group.key })
     else if (!stood && !spot) go({ on: 'island', by, key: group.key })
     else engine.current?.visit(at)
-  }
-  const open = useRef<(person: number) => void>(() => {})
-  open.current = (person) => go({ on: 'person', id: cast.people[person].id })
+  })
+  const open = (person: number) => go({ on: 'person', id: cast.people[person].id })
+  const opened = useEffectEvent(open)
 
+  const start = useEffectEvent((canvas: HTMLCanvasElement) => {
+    const deep = window.location.search.includes('at=') || window.location.search.includes('q=')
+    const world = new Engine(frame.current!, canvas, cast, {
+      onLook: setLook, onChatter: setChatter, onNear: setNear,
+      onOpen: (person) => opened(person),
+      onIsland: (group, spot) => chosen(group, spot),
+      onZoom: (step, steps) => setZoom({ step, steps }),
+    })
+    // Someone who followed a link to one thing goes straight to it.
+    if (deep || cast.people.length < 90) setReady(true)
+    else world.open('PROTO', () => setReady(true))
+    return world
+  })
   useEffect(() => {
     const canvas = document.createElement('canvas')
     canvas.className = styles.canvas
     canvas.setAttribute('aria-hidden', 'true')
     frame.current!.prepend(canvas)
-    const deep = window.location.search.includes('at=') || window.location.search.includes('q=')
     try {
-      const world = new Engine(frame.current!, canvas, now.current, {
-        onLook: setLook, onChatter: setChatter, onNear: setNear,
-        onOpen: (person) => open.current(person),
-        onIsland: (group, spot) => chosen.current(group, spot),
-        onZoom: (step, steps) => setZoom({ step, steps }),
-      })
-      engine.current = world
-      // Someone who followed a link to one thing goes straight to it.
-      if (deep || now.current.people.length < 90) setReady(true)
-      else world.open('PROTO', () => setReady(true))
+      engine.current = start(canvas)
     } catch (error) {
       console.error(error)
       setFailed(true)
@@ -117,12 +118,15 @@ export function Protoverse() {
   useEffect(() => engine.current?.update(cast), [cast])
   // What's open is what's looked at.
   const about = view.on === 'person' ? view.id : view.on === 'post' ? cast.posts.find(({ id }) => id === view.id)?.person : undefined
+  const lookAt = useEffectEvent(() => {
+    const world = engine.current!
+    world.beside(view.on === 'world' ? 0 : BOARD)
+    if (about !== undefined) world.hold(cast.at.get(about) ?? -1)
+    else if (view.on === 'project') world.hold(cast.made.find(({ key }) => key === view.key)?.people[0] ?? -1)
+    else world.hold(-1)
+  })
   useEffect(() => {
-    if (!ready) return
-    engine.current?.beside(view.on === 'world' ? 0 : BOARD)
-    if (about !== undefined) engine.current?.hold(now.current.at.get(about) ?? -1)
-    else if (view.on === 'project') engine.current?.hold(now.current.made.find(({ key }) => key === view.key)?.people[0] ?? -1)
-    else engine.current?.hold(-1)
+    if (ready) lookAt()
   }, [ready, view, about])
 
   const search = (event: FormEvent<HTMLFormElement>) => {
@@ -270,7 +274,7 @@ export function Protoverse() {
         <ul className={ui.srOnly} aria-label={PROTOVERSE.people}>
           {near.map((at) => (
             <li key={at}>
-              <button type="button" onFocus={() => engine.current?.hold(at)} onBlur={() => view.on === 'world' && engine.current?.hold(-1)} onClick={() => open.current(at)}>
+              <button type="button" onFocus={() => engine.current?.hold(at)} onBlur={() => view.on === 'world' && engine.current?.hold(-1)} onClick={() => open(at)}>
                 {`${cast.people[at].name}, ${cast.made[cast.people[at].making[0]]?.title ?? PROTOVERSE.noProject}. ${cast.people[at].said?.text ?? ''}`}
               </button>
             </li>

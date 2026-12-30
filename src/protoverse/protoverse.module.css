@@ -100,6 +100,25 @@
   font-weight: 500;
 }
 
+/* A post can be long: what's overhead is its beginning, and the board has the rest. */
+.line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+.full .line {
+  -webkit-line-clamp: 6;
+}
+
+.drawn {
+  width: 144px;
+  height: 96px;
+  margin-top: 6px;
+}
+
 .full {
   min-width: 200px;
   max-width: 264px;
@@ -129,6 +148,27 @@
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
+}
+
+/* A question over the people round it, on as many as two lines. */
+.label[data-role='question'] {
+  display: -webkit-box;
+  width: max-content;
+  max-width: 220px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  background: var(--paper);
+  color: var(--harbor);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.signpost span {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The way to an island that's past the edge of the page. */
@@ -187,9 +227,6 @@
     animation: arrive 400ms 1.7s ease-out both;
   }
 
-  .panel {
-    animation: slide 240ms cubic-bezier(0.2, 0, 0, 1) both;
-  }
 }
 
 @keyframes open {
@@ -202,13 +239,6 @@
 @keyframes arrive {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes slide {
-  from {
-    opacity: 0;
-    translate: 24px 0;
   }
 }
 
@@ -309,8 +339,7 @@
   display: none;
 }
 
-.search button,
-.close {
+.search button {
   display: grid;
   place-items: center;
   width: 40px;
@@ -329,7 +358,7 @@
   right: 3px;
 }
 
-:is(.search button, .close) svg {
+.search button svg {
   width: 12px;
   height: 12px;
 }
@@ -421,91 +450,82 @@
   stroke-width: 1.75;
 }
 
-/* ---- One project ---- */
-
-.panel {
-  position: absolute;
-  inset: 88px 24px 88px auto;
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 20px;
-  width: min(360px, 100% - 48px);
-  padding: 24px;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
+/* What your person can do, each with its number key. */
+.reactions {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-media);
+  border-radius: 14px;
   background: var(--navy);
 }
 
-.panel .picture {
-  width: 180px;
-  height: 150px;
+.reactions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
 }
 
-.panel :is(h2, h3, p, ul) {
+.reactions kbd {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: rgb(var(--frost-rgb) / 0.1);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* A red dot when someone has answered you. */
+.forum {
+  position: relative;
+}
+
+.forum[data-waiting]::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rose);
+}
+
+.sorry {
+  position: absolute;
+  inset: 112px 24px auto;
   margin: 0;
 }
 
-.panel header {
-  display: grid;
-  gap: 6px;
+/* With the board open the keys make way for it. */
+.page[data-board] .foot {
+  right: 440px;
 }
 
-.panel h2 {
-  font-family: var(--font-print);
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-.panel h3 {
-  margin-bottom: 12px;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.panel section {
-  width: 100%;
-  padding-top: 20px;
-  border-top: 1px solid var(--rule);
-}
-
-:is(.panel, .list) ul {
-  display: grid;
-  gap: 14px;
-  padding: 0;
-  list-style: none;
-}
-
-:is(.panel, .list) strong {
-  display: block;
-  font-weight: 600;
-}
-
-.close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-
-.list {
-  position: absolute;
-  inset: 88px 0 0;
-  padding: 0 24px 48px;
-  overflow: auto;
+.page[data-board] .keys {
+  display: none;
 }
 
 @media (hover: hover) {
-  :is(.ways button, .search button, .close, .zoom button:not(:disabled), .signpost):hover {
+  :is(.ways button, .search button, .reactions button, .zoom button:not(:disabled), .signpost):hover {
     color: var(--ink);
     background: rgb(var(--frost-rgb) / 0.08);
   }
 }
 
-:is(.ways button, .search button, .search input, .close, .zoom button, .name a, .signpost):focus-visible {
+:is(.ways button, .reactions button, .search button, .search input, .zoom button, .name a, .signpost):focus-visible {
   outline: 2px solid var(--frost);
   outline-offset: 2px;
 }

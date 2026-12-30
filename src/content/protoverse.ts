@@ -18,7 +18,7 @@ export const PROTOVERSE = {
   found: (count: number, words: string) => (count === 0 ? `Nobody yet for “${words}”` : `${people(count)} for “${words}”`),
   /** The islands for people who fit nowhere else. */
   others: { projects: 'Open to Ideas', interests: 'Still Choosing', hackathons: 'Not Going Yet' },
-  rooms: { building: 'Building Something', open: 'Open to Ideas', looking: 'Looking for a Team', gave: 'Gave Feedback' },
+  rooms: { building: 'Building Something', open: 'Open to Ideas', looking: 'Looking for a Team', gave: 'Gave Feedback', team: (name: string) => `${name}’s Team` },
   back: 'Back to Everyone',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',

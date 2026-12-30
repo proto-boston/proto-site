@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { Verse, VersePost } from '../../shared/protoverse.ts'
 import { castOf, forYou, groupsBy, matches, questionsOn, roomOf, stepOn, teammateFor } from './cast.ts'
 
-const NAMES = { building: 'Building', open: 'Open', looking: 'Looking', gave: 'Gave' }
+const NAMES = { building: 'Building', open: 'Open', looking: 'Looking', gave: 'Gave', team: (name: string) => `${name}’s` }
 const person = (id: number, interests: string[], going: Verse['people'][number]['going'] = []) => ({ id, name: `P${id}`, look: null, interests, going, skills: [] })
 const post = (id: number, who: number, more: Partial<VersePost> = {}): VersePost => ({ id, person: who, kind: 'talk', text: `post ${id}`, topics: [], project: null, drawing: null, at: `2026-12-0${id}T10:00:00Z`, replies: [], solved: false, helper: null, ...more })
 const at = (team: number | null, open: boolean) => [{ hackathon: 1, team, open }]

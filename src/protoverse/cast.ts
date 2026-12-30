@@ -114,7 +114,7 @@ export function groupsBy(cast: Cast, by: By, other: string): RoomGroup[] {
     hackathons: (person: Member) => person.going.map(({ hackathon }) => String(hackathon)),
   }[by]
   const labelOf = (key: string) => (by === 'projects' ? made.find((one) => one.key === key)?.title : by === 'hackathons' ? hackathons.find(({ id }) => String(id) === key)?.name : key) ?? other
-  return share(people.length, (person) => keysOf(people[person]), OPEN).map((group) => ({ ...group, label: group.key === OPEN ? other : labelOf(group.key), role: group.key === OPEN ? 'open' : role }))
+  return share(people.length, (person) => keysOf(people[person]), OPEN).map((group) => ({ ...group, label: group.key === OPEN ? other : labelOf(group.key), role: group.key === OPEN ? 'open' : role, last: group.key === OPEN }))
 }
 
 /** Whether everything they typed is somewhere in what this person is about. */
@@ -139,6 +139,8 @@ export interface RoomNames {
   open: string
   looking: string
   gave: string
+  /** A team that hasn't picked a name, by the first name of someone on it. */
+  team: (name: string) => string
 }
 
 /** Who comes to an island when you step onto it, and how they sort themselves there. Everyone else stands back. */
@@ -166,7 +168,7 @@ export function roomOf(cast: Cast, place: Place, names: RoomNames): RoomGroup[] 
     const here = everyone.filter((person) => people[person].going.some(({ hackathon }) => hackathon === id))
     // Teams with room first: they're the ones there's something to do about.
     for (const team of teams.filter(({ hackathon }) => hackathon === id).toSorted((a, b) => Number(b.room > 0) - Number(a.room > 0))) {
-      add({ key: `team-${team.id}`, label: team.name, role: 'team', about: team.id, spots: Math.max(0, team.room) }, team.people.flatMap((person) => at.get(person) ?? []))
+      add({ key: `team-${team.id}`, label: team.name || names.team(people[at.get(team.people[0]) ?? -1]?.name.split(' ')[0] ?? ''), role: 'team', about: team.id, spots: Math.max(0, team.room) }, team.people.flatMap((person) => at.get(person) ?? []))
     }
     add({ key: 'looking', label: names.looking, role: 'looking' }, here)
   } else if (place.by === 'projects') {

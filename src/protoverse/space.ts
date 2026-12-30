@@ -3,7 +3,7 @@
 // pixel of the small picture that's enlarged onto the screen. Heights are in texels too.
 
 /** Blocks along each side of the ground. */
-export const SIDE = 112
+export const SIDE = 144
 const HALF = SIDE / 2
 
 /** Where a place in the world lands in the small picture, right and down from the middle of the ground. */

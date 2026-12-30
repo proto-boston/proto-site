@@ -3,11 +3,18 @@
 
 import { type Island, placeAt } from './space.ts'
 
-/** The room one person takes, in blocks. */
-const ROOM = 1.2
+/** The room one person takes, in blocks: enough to see all of each of them, less in a very large crowd, and least for people set back. */
+const ROOM = 1.75
+const PACKED = 1.2
+const SET_BACK = 1.15
+const MANY = 450
+/** Water between the islands you came to see and the ones set back behind them. */
+const FAR = 7
 /** Water between two islands, and the ground past the last person on one. Teams are many and small, so theirs are closer. */
-const WIDE = { gap: 2.4, edge: 1.5 }
-const CLOSE = { gap: 2.5, edge: 1.1 }
+const WIDE = { gap: 2.4, edge: 1.5, deep: 1.5 }
+const CLOSE = { gap: 1.7, edge: 1.1, deep: 1.7 }
+/** How far apart two islands are as they look: people and tiles stand up, so one behind another needs `deep` times as much between them. */
+const apart = (dx: number, dz: number, deep: number) => Math.hypot(dx - dz, (dx + dz) / deep) / Math.SQRT2
 const TURN = Math.PI * (3 - Math.sqrt(5))
 
 export interface Group {
@@ -18,6 +25,8 @@ export interface Group {
   people: number[]
   /** Set back and dimmed: the people a search didn't find. */
   dim?: boolean
+  /** Out at the edge, however many they are: the people who fit nowhere else. */
+  last?: boolean
   /** Empty places to keep for people who could still join, each a lit square. */
   spots?: number
 }
@@ -59,7 +68,7 @@ export function share(count: number, keysOf: (person: number) => readonly string
 }
 
 /** Spots on a round island, from the middle out, like seeds in a sunflower: evenly spread at any number. */
-export const spot = (index: number, spacing = ROOM) => {
+export const spot = (index: number, spacing = PACKED) => {
   const out = spacing * 0.63 * Math.sqrt(index + 0.5)
   return { x: Math.cos(index * TURN) * out, z: Math.sin(index * TURN) * out }
 }
@@ -70,41 +79,49 @@ export const spot = (index: number, spacing = ROOM) => {
  * they can. `at` is where people stand now.
  */
 export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<number>; z: ArrayLike<number> }, { close = false, inks = 4, height = 8 } = {}): Plan<G> {
-  const { gap, edge } = close ? CLOSE : WIDE
+  const { gap, edge, deep } = close ? CLOSE : WIDE
   const placed: (G & { island: Island })[] = []
-  const bySize = groups.toSorted((a, b) => Number(a.dim ?? false) - Number(b.dim ?? false) || b.people.length - a.people.length || a.key.localeCompare(b.key))
+  const packed = groups.reduce((sum, { people }) => sum + people.length, 0) > MANY
+  const roomFor = (group: Group) => (group.dim ? SET_BACK : packed ? PACKED : ROOM)
+  let front = 0
+  const bySize = groups.toSorted((a, b) => Number(a.dim ?? false) - Number(b.dim ?? false) || Number(a.last ?? false) - Number(b.last ?? false) || b.people.length - a.people.length || a.key.localeCompare(b.key))
   for (const [order, group] of bySize.entries()) {
-    const radius = ROOM * 0.63 * Math.sqrt(group.people.length + (group.spots ?? 0) * 1.6) + edge
+    const radius = roomFor(group) * 0.63 * Math.sqrt(group.people.length + (group.spots ?? 0) * 1.3) + edge
     let [x, z] = [0, 0]
-    // Out along a spiral until it's clear of every island there is.
-    for (let step = 0; placed.some(({ island }) => Math.hypot(island.x - x, island.z - z) < island.radius + radius + gap); step++) {
+    // Out along a spiral until it's clear of every island there is. Those set back go behind, further up the screen.
+    const clear = () => (!group.dim || (Math.hypot(x, z) > front + radius + FAR && x + z < Math.abs(x - z) * 0.6)) && !placed.some(({ island }) => apart(island.x - x, island.z - z, deep) < island.radius + radius + gap)
+    for (let step = 0; !clear(); step++) {
       const turn = step * 0.21
       const out = 0.12 * step ** 0.86
       x = Math.cos(turn) * out
       z = Math.sin(turn) * out
     }
     placed.push({ ...group, island: { x, z, radius, height: group.dim ? 3 : height, ink: group.dim ? 5 : 1 + (order % inks) } })
+    if (!group.dim) front = Math.max(front, Math.hypot(x, z) + radius)
   }
-  // The middle of them all is the middle of the ground.
-  const area = placed.reduce((sum, { island }) => sum + island.radius ** 2, 0) || 1
-  const [cx, cz] = (['x', 'z'] as const).map((axis) => placed.reduce((sum, { island }) => sum + island[axis] * island.radius ** 2, 0) / area)
+  // The middle of the ones that matter is the middle of the ground.
+  const seen = placed.some(({ dim }) => !dim) ? placed.filter(({ dim }) => !dim) : placed
+  const area = seen.reduce((sum, { island }) => sum + island.radius ** 2, 0) || 1
+  const [cx, cz] = (['x', 'z'] as const).map((axis) => seen.reduce((sum, { island }) => sum + island[axis] * island.radius ** 2, 0) / area)
   const x = new Float32Array(at.x.length)
   const z = new Float32Array(at.x.length)
   const of = new Int16Array(at.x.length).fill(-1)
   let reach = 0
   const spots: Plan['spots'] = []
-  for (const [index, { island, people, spots: free = 0 }] of placed.entries()) {
+  for (const [index, group] of placed.entries()) {
+    const { island, people, spots: free = 0 } = group
+    const room = roomFor(group)
     island.x -= cx
     island.z -= cz
     reach = Math.max(reach, Math.hypot(island.x, island.z) + island.radius)
     for (let seat = 0; seat < free; seat++) {
-      const place = spot(people.length + seat)
+      const place = spot(people.length + seat, room)
       spots.push({ x: island.x + place.x, z: island.z + place.z, group: index })
     }
     const waiting = [...people]
     // The furthest spots first: they're the ones with someone to spare for them.
     for (let seat = people.length - 1; seat >= 0; seat--) {
-      const { x: sx, z: sz } = spot(seat)
+      const { x: sx, z: sz } = spot(seat, room)
       let best = 0
       let nearest = Infinity
       for (let i = 0; i < waiting.length; i++) {
