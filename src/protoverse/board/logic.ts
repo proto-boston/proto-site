@@ -1,5 +1,5 @@
 // What the board works out before it draws anything: when things were, where Back goes, who to ask
-// first, and what belongs to an island or a project. cast.ts decides who stands where; this only
+// first, and what belongs to a place or a project. cast.ts decides who stands where; this only
 // arranges it for reading.
 
 import type { VersePost, VerseTeam } from '../../../shared/protoverse.ts'
@@ -45,7 +45,7 @@ export function daysOf(starts: string, ends: string): string {
 
 // ---- Where Back goes -----------------------------------------------------------------------------
 
-export const keyOf = (view: View) => (view.on === 'post' || view.on === 'person' ? `${view.on}:${view.id}` : view.on === 'project' ? `project:${view.key}` : view.on === 'island' ? `${view.by}:${view.key}` : view.on)
+export const keyOf = (view: View) => (view.on === 'post' || view.on === 'person' ? `${view.on}:${view.id}` : view.on === 'project' ? `project:${view.key}` : view.on === 'place' ? `${view.by}:${view.key}` : view.on)
 
 /** The boards opened to get to this one, the newest last. Coming to one again goes back to it, and the composer is never something to go back to. */
 export function follow(trail: readonly View[], view: View): View[] {
@@ -107,7 +107,7 @@ const answered = (cast: Cast, topic?: string): Step[] =>
 /** At most five, the ones waiting on you first. */
 export const stepsFor = (cast: Cast, asked: ReadonlySet<string>): Step[] => [...answered(cast), ...forYou(cast).filter(({ kind }) => kind !== 'answers').flatMap((step) => unasked(cast, step, asked) ?? [])].slice(0, 5)
 
-/** The one thing to do on an island, or null when it has nothing in particular to suggest. */
+/** The one thing to do on a place, or null when it has nothing in particular to suggest. */
 export function stepAt(cast: Cast, by: By, key: string, asked: ReadonlySet<string>): Step | null {
   if (key === OPEN) return by === 'hackathons' || cast.mine < 0 ? null : { kind: 'ask', topic: null }
   const step = (by === 'interests' ? answered(cast, key)[0] : undefined) ?? stepOn(cast, { by, key })
@@ -120,7 +120,7 @@ export const teamsAt = (cast: Cast, hackathon: number): VerseTeam[] => {
   return cast.teams.filter((team) => team.hackathon === hackathon && team.people.some((id) => cast.at.has(id))).toSorted((a, b) => Number(b.id === mine) - Number(a.id === mine) || Number(b.room > 0) - Number(a.room > 0) || a.name.localeCompare(b.name))
 }
 
-/** Who's on an island: into it, going to it, or in the group that fits nowhere else. */
+/** Who's on a place: into it, going to it, or in the group that fits nowhere else. */
 export function peopleAt(cast: Cast, by: By, key: string): number[] {
   const fits = (person: Cast['people'][number]) => {
     if (key === OPEN) return (by === 'projects' ? person.making : by === 'interests' ? person.interests : person.going).length === 0
@@ -137,7 +137,7 @@ export const postsAbout = (cast: Cast, made: Made): VersePost[] => cast.posts.fi
 /** What feedback on a project answers: its newest update from the people making it, or null when they haven't posted one. */
 export const newestUpdate = (cast: Cast, made: Made): VersePost | null => postsAbout(cast, made).find(({ kind, person }) => kind === 'update' && made.people.includes(cast.at.get(person) ?? -1)) ?? null
 
-/** Recent posts that belong to an island and aren't already there as a question waiting. */
+/** Recent posts that belong to a place and aren't already there as a question waiting. */
 export function recentAt(cast: Cast, by: By, key: string): VersePost[] {
   const here = new Set(peopleAt(cast, by, key).map((person) => cast.people[person].id))
   return cast.posts.filter((post) => {

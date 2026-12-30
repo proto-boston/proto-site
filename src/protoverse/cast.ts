@@ -1,6 +1,6 @@
 // Who's in the Protoverse and how they can stand together. The server sends students, projects and
 // posts by their ids; the crowd knows people by their place in a list. This turns one into the
-// other, and works out what each island is for: who comes when you step onto it, how they sort
+// other, and works out what each place is for: who comes when you step onto it, how they sort
 // themselves, and what you could usefully do there (.plans/protoverse-spec.md, section 4).
 
 import type { Verse, VersePerson, VersePost, VerseProject, VerseTeam } from '../../shared/protoverse.ts'
@@ -44,7 +44,7 @@ export interface Cast {
 }
 
 export type By = 'projects' | 'interests' | 'hackathons'
-/** An island you can step onto, or what someone searched for. */
+/** A place you can step onto, or what someone searched for. */
 export type Place = { by: By; key: string } | { by: 'search'; key: string }
 
 export type Role = 'project' | 'question' | 'building' | 'open' | 'team' | 'looking' | 'found' | 'rest'
@@ -55,7 +55,7 @@ export interface RoomGroup extends Group {
 }
 
 export const OPEN = 'open'
-/** Questions with an island of their own at once. More than this and nobody would read them. */
+/** Questions with a place of their own at once. More than this and nobody would read them. */
 const QUESTIONS = 6
 const BACK = 5
 
@@ -156,7 +156,7 @@ export interface RoomNames {
   team: (name: string) => string
 }
 
-/** Who comes to an island when you step onto it, and how they sort themselves there. Everyone else stands back. */
+/** Who comes to a place when you step onto it, and how they sort themselves there. Everyone else stands back. */
 export function roomOf(cast: Cast, place: Place, names: RoomNames): RoomGroup[] {
   const { people, posts, at, made, teams } = cast
   const everyone = people.map((_, index) => index)
@@ -247,7 +247,7 @@ const canAnswer = (cast: Cast, post: VersePost) => {
   return post.person !== me.id && !post.replies.some((reply) => reply.person === me.id)
 }
 
-/** The one thing an island suggests, or null when you're only looking. */
+/** The one thing a place suggests, or null when you're only looking. */
 export function stepOn(cast: Cast, place: Place): Step | null {
   const me = cast.people[cast.mine]
   if (!me) return null

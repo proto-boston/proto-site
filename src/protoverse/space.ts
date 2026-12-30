@@ -18,7 +18,7 @@ export function placeAt(right: number, below: number, height = 0): { x: number; 
 }
 
 /** A stretch of floor lit for a group. */
-export interface Island {
+export interface Patch {
   x: number
   z: number
   radius: number
@@ -65,7 +65,7 @@ const LOOSE = 0.05
 const looseAt = (i: number, j: number) => (chance(i, j) < LOOSE ? 2 + Math.floor(chance(j, i) * 3) : 0)
 
 /**
- * The ground: a square of blocks, each rising or sinking from where it was to where the islands want
+ * The ground: a square of blocks, each rising or sinking from where it was to where the places want
  * it. The page keeps the two heights for every block and hands them to the graphics card as one small
  * picture (`cells`), which draws from the same formula as `heightAt`, so feet always meet the ground.
  */
@@ -113,7 +113,7 @@ export class Ground {
   }
 
   /** Raise these and let the rest sink. Every block starts from wherever it is now. Each of `spots` is one block lit up. */
-  raise(islands: readonly Island[], time: number, from = { x: 0, z: 0 }, spots: readonly { x: number; z: number }[] = [], towers: readonly Tower[] = []): void {
+  raise(patches: readonly Patch[], time: number, from = { x: 0, z: 0 }, spots: readonly { x: number; z: number }[] = [], towers: readonly Tower[] = []): void {
     const { cells } = this
     for (let j = 0; j < SIDE; j++) {
       for (let i = 0; i < SIDE; i++) {
@@ -127,17 +127,17 @@ export class Ground {
       }
     }
     // Only the blocks round each place, since the floor is large and most of it is open.
-    for (const island of islands) {
-      const [li, hi, lj, hj] = [island.x - island.radius - 2, island.x + island.radius + 2, island.z - island.radius - 2, island.z + island.radius + 2].map((edge) => Math.min(SIDE - 1, Math.max(0, Math.floor(edge + HALF))))
+    for (const patch of patches) {
+      const [li, hi, lj, hj] = [patch.x - patch.radius - 2, patch.x + patch.radius + 2, patch.z - patch.radius - 2, patch.z + patch.radius + 2].map((edge) => Math.min(SIDE - 1, Math.max(0, Math.floor(edge + HALF))))
       for (let j = lj; j <= hj; j++) {
         for (let i = li; i <= hi; i++) {
           const at = (j * SIDE + i) * 4
           const [x, z] = [i - HALF + 0.5, j - HALF + 0.5]
-          const inside = island.radius + ragged(x, z) - Math.hypot(x - island.x, z - island.z)
+          const inside = patch.radius + ragged(x, z) - Math.hypot(x - patch.x, z - patch.z)
           if (inside <= 0) continue
-          cells[at + 1] = island.height
+          cells[at + 1] = patch.height
           // The rim carries the place's ink: a whole number for the rim, and a half more inside it.
-          cells[at + 3] = island.ink + (inside < 1.1 ? 0 : 0.5)
+          cells[at + 3] = patch.ink + (inside < 1.1 ? 0 : 0.5)
         }
       }
     }

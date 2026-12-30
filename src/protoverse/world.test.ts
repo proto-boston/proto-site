@@ -31,7 +31,7 @@ test('everyone is in one group they belong to, and nobody is left out', () => {
 
 test('places stand clear of each other, and everyone on them has room to move', () => {
   const { groups, x, z, reach } = plan(share(1000, topicsOf, 'Everything else'), nowhere(1000))
-  for (const [i, a] of groups.entries()) for (const b of groups.slice(i + 1)) assert.ok(Math.hypot(a.island.x - b.island.x, a.island.z - b.island.z) > a.island.radius + b.island.radius)
+  for (const [i, a] of groups.entries()) for (const b of groups.slice(i + 1)) assert.ok(Math.hypot(a.patch.x - b.patch.x, a.patch.z - b.patch.z) > a.patch.radius + b.patch.radius)
   let nearest = Infinity
   for (let i = 0; i < 1000; i++) for (let j = 0; j < i; j++) nearest = Math.min(nearest, Math.hypot(x[i] - x[j], z[i] - z[j]))
   assert.ok(nearest > 1, `nearest ${nearest}`)
@@ -115,15 +115,15 @@ test('your own person goes where you push, stops at the edge, and pushes the oth
 
 test('the ground rises under a place, goes flat after it, and never jumps when it changes again', () => {
   const ground = new Ground()
-  const island = { x: 0, z: 0, radius: 8, height: 8, ink: 1 }
-  ground.raise([island], 0)
+  const patch = { x: 0, z: 0, radius: 8, height: 8, ink: 1 }
+  ground.raise([patch], 0)
   assert.ok(ground.heightAt(0.5, 0.5, 0) < 7.5)
   assert.equal(ground.heightAt(0.5, 0.5, 5), 8)
   assert.ok(Math.abs(ground.heightAt(30, 30, 5)) < 7.3)
   const [half, x, z] = [5.4, 3.5, 2.5]
   ground.raise([], 5)
   const before = ground.heightAt(x, z, half)
-  ground.raise([island], half)
+  ground.raise([patch], half)
   assert.ok(Math.abs(ground.heightAt(x, z, half) - before) < 0.01)
 })
 
@@ -131,8 +131,8 @@ test('a word is spelled straight across the screen, a person to a square, with e
   const { x, z, spelling, groups, reach } = spell('PROTO', Array.from({ length: 220 }, (_, i) => i), nowhere(220))
   const rows = new Set([...spelling].map((i) => Math.round(down(x[i], z[i]))))
   assert.equal(rows.size, 7)
-  assert.ok([...spelling].every((i) => Math.hypot(x[i], z[i]) < groups[0].island.radius))
-  assert.ok(Array.from({ length: 220 }, (_, i) => i).every((i) => spelling.has(i) || Math.hypot(x[i], z[i]) > groups[0].island.radius))
+  assert.ok([...spelling].every((i) => Math.hypot(x[i], z[i]) < groups[0].patch.radius))
+  assert.ok(Array.from({ length: 220 }, (_, i) => i).every((i) => spelling.has(i) || Math.hypot(x[i], z[i]) > groups[0].patch.radius))
   assert.ok(reach < 50)
 })
 

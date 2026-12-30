@@ -61,10 +61,10 @@ export function Protoverse() {
   const go = useCallback((next: View) => setParams((params) => paramsFor(next, params)), [setParams])
   const href = useCallback((next: View) => `${PROTOVERSE_PATH}?${paramsFor(next, params)}`, [params])
 
-  // Which island they're on, if any: the crowd sorts itself for it, and goes back when it's left.
-  const place = useMemo((): Place | null => (view.on === 'island' ? { by: view.by, key: view.key } : words ? { by: 'search', key: words } : null), [view, words])
+  // Which place they're on, if any: the crowd sorts itself for it, and goes back when it's left.
+  const place = useMemo((): Place | null => (view.on === 'place' ? { by: view.by, key: view.key } : words ? { by: 'search', key: words } : null), [view, words])
   const placed = place && `${place.by}:${place.key}`
-  // A board opened from an island (a question, a person) leaves the crowd as it was.
+  // A board opened from a place (a question, a person) leaves the crowd as it was.
   const [stood, setStood] = useState<string | null>(placed)
   if (placed !== stood && (placed || view.on === 'world' || view.on === 'forum')) setStood(placed)
 
@@ -88,7 +88,7 @@ export function Protoverse() {
     if (group.role === 'question') go({ on: 'post', id: group.about! })
     else if (group.role === 'team') go({ on: 'person', id: cast.people[group.people[0]].id })
     else if (group.role === 'project') go({ on: 'project', key: group.key })
-    else if (!stood && !spot) go({ on: 'island', by, key: group.key })
+    else if (!stood && !spot) go({ on: 'place', by, key: group.key })
     else engine.current?.visit(at)
   })
   const open = (person: number) => go({ on: 'person', id: cast.people[person].id })
@@ -99,7 +99,7 @@ export function Protoverse() {
     const world = new Engine(frame.current!, canvas, cast, {
       onLook: setLook, onChatter: setChatter, onNear: setNear,
       onOpen: (person) => opened(person),
-      onIsland: (group, spot) => chosen(group, spot),
+      onPatch: (group, spot) => chosen(group, spot),
       onZoom: (step, steps) => setZoom({ step, steps }),
       onPlan: (groups) => setGroups(groups as RoomGroup[]),
       onLost: () => {

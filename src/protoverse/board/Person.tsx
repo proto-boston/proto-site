@@ -35,7 +35,7 @@ export function Person({ id }: { id: number }) {
             <ul className={styles.topics} aria-label={PERSON.into}>
               {them.interests.map((topic) => (
                 <li key={topic}>
-                  <To view={{ on: 'island', by: 'interests', key: topic }}>{topic}</To>
+                  <To view={{ on: 'place', by: 'interests', key: topic }}>{topic}</To>
                 </li>
               ))}
             </ul>
@@ -78,7 +78,7 @@ export function Person({ id }: { id: number }) {
           <ul className={styles.going}>
             {going.map(({ id: hackathon, name, team, open }) => (
               <li key={hackathon}>
-                <To className={styles.cover} view={{ on: 'island', by: 'hackathons', key: String(hackathon) }}>
+                <To className={styles.cover} view={{ on: 'place', by: 'hackathons', key: String(hackathon) }}>
                   {name}
                 </To>
                 {me?.can && <span>{team ? (team.room > 0 ? PERSON.onTeam(team.name) : PERSON.full) : open ? PERSON.looking : ''}</span>}

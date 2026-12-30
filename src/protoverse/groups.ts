@@ -1,7 +1,7 @@
 // Who stands with whom. A way to group turns the crowd into places on the floor, big enough to move
 // about on and well clear of each other, with a tower behind each one whose people made something.
 
-import { type Island, placeAt, type Tower } from './space.ts'
+import { type Patch, placeAt, type Tower } from './space.ts'
 
 /** The room one person takes, in blocks: enough to see all of each of them, less in a very large crowd, and least for people set back. */
 const ROOM = 2.7
@@ -38,7 +38,7 @@ export interface Group {
 }
 
 export interface Plan<G extends Group = Group> {
-  groups: (G & { island: Island })[]
+  groups: (G & { patch: Patch })[]
   /** Where each person stands, by index. */
   x: Float32Array
   z: Float32Array
@@ -87,7 +87,7 @@ export const spot = (index: number, spacing = PACKED) => {
  */
 export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<number>; z: ArrayLike<number> }, { close = false, inks = 4, height = 4 } = {}): Plan<G> {
   const { gap, edge, deep } = close ? CLOSE : WIDE
-  const placed: (G & { island: Island })[] = []
+  const placed: (G & { patch: Patch })[] = []
   const packed = groups.reduce((sum, { people }) => sum + people.length, 0) > MANY
   const roomFor = (group: Group) => (group.dim ? SET_BACK : packed ? PACKED : ROOM)
   let front = 0
@@ -96,20 +96,20 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
     const radius = roomFor(group) * 0.63 * Math.sqrt(group.people.length + (group.spots ?? 0) * 1.3) + edge
     let [x, z] = [0, 0]
     // Out along a spiral until it's clear of every place there is. Those set back go behind, further up the screen.
-    const clear = () => (!group.dim || (Math.hypot(x, z) > front + radius + FAR && x + z < Math.abs(x - z) * 0.6)) && !placed.some(({ island }) => apart(island.x - x, island.z - z, deep) < island.radius + radius + gap)
+    const clear = () => (!group.dim || (Math.hypot(x, z) > front + radius + FAR && x + z < Math.abs(x - z) * 0.6)) && !placed.some(({ patch }) => apart(patch.x - x, patch.z - z, deep) < patch.radius + radius + gap)
     for (let step = 0; !clear(); step++) {
       const turn = step * 0.21
       const out = 0.12 * step ** 0.86
       x = Math.cos(turn) * out
       z = Math.sin(turn) * out
     }
-    placed.push({ ...group, island: { x, z, radius, height, ink: group.dim ? 5 : 1 + (order % inks) } })
+    placed.push({ ...group, patch: { x, z, radius, height, ink: group.dim ? 5 : 1 + (order % inks) } })
     if (!group.dim) front = Math.max(front, Math.hypot(x, z) + radius)
   }
   // The middle of the ones that matter is the middle of the ground.
   const seen = placed.some(({ dim }) => !dim) ? placed.filter(({ dim }) => !dim) : placed
-  const area = seen.reduce((sum, { island }) => sum + island.radius ** 2, 0) || 1
-  const [cx, cz] = (['x', 'z'] as const).map((axis) => seen.reduce((sum, { island }) => sum + island[axis] * island.radius ** 2, 0) / area)
+  const area = seen.reduce((sum, { patch }) => sum + patch.radius ** 2, 0) || 1
+  const [cx, cz] = (['x', 'z'] as const).map((axis) => seen.reduce((sum, { patch }) => sum + patch[axis] * patch.radius ** 2, 0) / area)
   const x = new Float32Array(at.x.length)
   const z = new Float32Array(at.x.length)
   const of = new Int16Array(at.x.length).fill(-1)
@@ -117,19 +117,19 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
   const spots: Plan['spots'] = []
   const towers: Plan['towers'] = []
   for (const [index, group] of placed.entries()) {
-    const { island, people, spots: free = 0 } = group
+    const { patch, people, spots: free = 0 } = group
     const room = roomFor(group)
-    island.x -= cx
-    island.z -= cz
-    reach = Math.max(reach, Math.hypot(island.x, island.z) + island.radius)
+    patch.x -= cx
+    patch.z -= cz
+    reach = Math.max(reach, Math.hypot(patch.x, patch.z) + patch.radius)
     if (group.grown && !group.dim) {
       // Just past its far rim, so it stands over its people and in front of none of them.
-      const back = (island.radius + 1.2) * Math.SQRT1_2
-      towers.push({ x: Math.round(island.x - back), z: Math.round(island.z - back), height: FOOT + STOREY * Math.min(STOREYS, group.grown), ink: island.ink, group: index })
+      const back = (patch.radius + 1.2) * Math.SQRT1_2
+      towers.push({ x: Math.round(patch.x - back), z: Math.round(patch.z - back), height: FOOT + STOREY * Math.min(STOREYS, group.grown), ink: patch.ink, group: index })
     }
     for (let seat = 0; seat < free; seat++) {
       const place = spot(people.length + seat, room)
-      spots.push({ x: island.x + place.x, z: island.z + place.z, group: index })
+      spots.push({ x: patch.x + place.x, z: patch.z + place.z, group: index })
     }
     const waiting = [...people]
     // The furthest spots first: they're the ones with someone to spare for them.
@@ -138,14 +138,14 @@ export function plan<G extends Group>(groups: readonly G[], at: { x: ArrayLike<n
       let best = 0
       let nearest = Infinity
       for (let i = 0; i < waiting.length; i++) {
-        const far = (at.x[waiting[i]] - island.x - sx) ** 2 + (at.z[waiting[i]] - island.z - sz) ** 2
+        const far = (at.x[waiting[i]] - patch.x - sx) ** 2 + (at.z[waiting[i]] - patch.z - sz) ** 2
         if (far < nearest) [nearest, best] = [far, i]
       }
       const person = waiting[best]
       waiting[best] = waiting[waiting.length - 1]
       waiting.pop()
-      x[person] = island.x + sx
-      z[person] = island.z + sz
+      x[person] = patch.x + sx
+      z[person] = patch.z + sz
       of[person] = index
     }
   }
@@ -184,6 +184,6 @@ export function spell(word: string, people: readonly number[], at: { x: ArrayLik
     const turn = (seat++ / seats) * Math.PI * 2 + ring
     put(person, { x: Math.cos(turn) * ring, z: Math.sin(turn) * ring })
   }
-  const island: Island = { x: 0, z: 0, radius, height: 4, ink: 2 }
-  return { groups: [{ key: word, label: '', people: [...people], island }], x, z, of: new Int16Array(at.x.length), spots: [], towers: [], reach: ring + 1, spelling }
+  const patch: Patch = { x: 0, z: 0, radius, height: 4, ink: 2 }
+  return { groups: [{ key: word, label: '', people: [...people], patch }], x, z, of: new Int16Array(at.x.length), spots: [], towers: [], reach: ring + 1, spelling }
 }

@@ -5,7 +5,7 @@ import { BOARD, LIST, PLACE, WRITING } from '../content/protoverseBoard'
 import styles from './board.module.css'
 import { type BoardApp, BoardContext, type Intent } from './board/boardContext'
 import { Forum } from './board/Forum'
-import { Island } from './board/Island'
+import { PlaceBoard } from './board/PlaceBoard'
 import { askedKey, follow, keyOf } from './board/logic'
 import { Person } from './board/Person'
 import { Post } from './board/Post'
@@ -107,7 +107,7 @@ export function Board() {
     if (one.on === 'post') return BOARD.post[cast.posts.find(({ id }) => id === one.id)?.kind ?? 'talk']
     if (one.on === 'person') return one.id === me?.id ? BOARD.you : (cast.people[cast.at.get(one.id) ?? -1]?.name ?? BOARD.forum)
     if (one.on === 'project') return cast.made.find(({ key }) => key === one.key)?.title ?? BOARD.forum
-    if (one.on === 'island') return one.key === OPEN ? PLACE.others[one.by] : one.by === 'hackathons' ? (cast.hackathons.find(({ id }) => String(id) === one.key)?.name ?? BOARD.forum) : one.key
+    if (one.on === 'place') return one.key === OPEN ? PLACE.others[one.by] : one.by === 'hackathons' ? (cast.hackathons.find(({ id }) => String(id) === one.key)?.name ?? BOARD.forum) : one.key
     return one.on === 'write' ? WRITING.title : one.on === 'you' ? BOARD.you : LIST.title
   }
   const parent: View | null = back ?? (on.on === 'forum' ? null : { on: 'forum' })
@@ -148,7 +148,7 @@ function Shown({ view }: { view: View }) {
   if (view.on === 'post') return <Post id={view.id} />
   if (view.on === 'person') return <Person id={view.id} />
   if (view.on === 'project') return <Project id={view.key} />
-  if (view.on === 'island') return view.by === 'projects' && view.key !== OPEN ? <Project id={view.key} /> : <Island by={view.by} id={view.key} />
+  if (view.on === 'place') return view.by === 'projects' && view.key !== OPEN ? <Project id={view.key} /> : <PlaceBoard by={view.by} id={view.key} />
   if (view.on === 'you') {
     return (
       <Suspense>

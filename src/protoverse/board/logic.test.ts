@@ -88,7 +88,7 @@ test('teams with room come before full ones, and yours before either', () => {
   assert.deepEqual(teamsAt(castOf(mine), 1).map(({ id }) => id), [8, 7])
 })
 
-test('an island has its own people and posts, and the ones who fit nowhere have theirs', () => {
+test('a place has its own people and posts, and the ones who fit nowhere have theirs', () => {
   const cast = castOf(verse())
   assert.deepEqual(peopleAt(cast, 'interests', 'AI'), [0, 1, 3, 5])
   assert.deepEqual(peopleAt(cast, 'interests', 'open'), [4])

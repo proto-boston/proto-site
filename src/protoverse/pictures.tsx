@@ -19,7 +19,7 @@ function Squares({ w, h, cells, inks, className, label }: { w: number; h: number
   return <canvas ref={ref} className={`${styles.picture} ${className ?? ''}`} width={w} height={h} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />
 }
 
-/** A project's picture as it is over its island. */
+/** A project's picture as it is over its place. */
 export const TilePicture = ({ made, className }: { made: Made; className?: string }) => <Squares w={TILE.w} h={TILE.h} cells={tileArt(made.title, made.topics[0] ?? '')} inks={TILE_INKS} className={className} />
 
 /** Something someone drew. */

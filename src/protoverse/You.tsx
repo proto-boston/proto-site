@@ -41,7 +41,7 @@ const surprise = () => Object.fromEntries(PARTS.map((part) => [part, Math.floor(
 /** A still picture of each choice, in the world's own squares: how much of them it takes in, and how far over their feet it starts. */
 const CROPS = { hair: { w: 26, h: 26, top: 44 }, outfit: { w: 32, h: 28, top: 26 } } as const
 
-const quiet = { onLook() {}, onChatter() {}, onOpen() {}, onIsland() {}, onNear() {}, onZoom() {} }
+const quiet = { onLook() {}, onChatter() {}, onOpen() {}, onPatch() {}, onNear() {}, onZoom() {} }
 /** How far the little world is zoomed, in the page's own pixels a square. */
 const CLOSE = 4
 const ROUND = 3.4

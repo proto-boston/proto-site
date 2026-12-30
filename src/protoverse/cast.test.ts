@@ -1,4 +1,4 @@
-// npm test: who comes to an island, how they sort themselves, and what it suggests.
+// npm test: who comes to a place, how they sort themselves, and what it suggests.
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -22,7 +22,7 @@ const verse = (): Verse => ({
   teams: [{ id: 7, hackathon: 1, name: 'Lobsters', people: [2, 3], room: 1 }, { id: 8, hackathon: 1, name: 'Full House', people: [6], room: 0 }],
 })
 
-test('one project on two cards is one island with both of them, and keeps the best of each card', () => {
+test('one project on two cards is one place with both of them, and keeps the best of each card', () => {
   const cast = castOf(verse())
   assert.equal(cast.made.length, 2)
   assert.deepEqual(cast.made[0].people, [1, 2])
@@ -42,7 +42,7 @@ test('a tower grows with posts about its project and when plenty like it, and no
   assert.ok(groupsBy(cast, 'interests', 'Other').some(({ grown }) => grown! > 0))
 })
 
-test('everyone into a subject comes to its island, whoever else they stood with, and stands once', () => {
+test('everyone into a subject comes to its place, whoever else they stood with, and stands once', () => {
   const cast = castOf(verse())
   const room = roomOf(cast, { by: 'interests', key: 'AI' }, NAMES)
   const all = room.flatMap(({ people }) => people)

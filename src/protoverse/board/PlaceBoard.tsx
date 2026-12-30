@@ -12,8 +12,8 @@ import { useBoard, useLook, useSome } from './boardContext'
 import { askedKey, canAsk, daysOf, type Fit, fitsFor, helpersOf, peopleAt, recentAt, sideOf, stepAt, teamsAt } from './logic'
 import { Body, Face, JoinIn, Missing, More, Name, PostRow, To } from './pieces'
 
-/** An island: who's here, the one thing you could usefully do, and then everything else there is. */
-export function Island({ by, id }: { by: By; id: string }) {
+/** A place: who's here, the one thing you could usefully do, and then everything else there is. */
+export function PlaceBoard({ by, id }: { by: By; id: string }) {
   const { cast, me } = useVerse()
   const { asked } = useBoard()
   const hackathon = by === 'hackathons' ? cast.hackathons.find((one) => String(one.id) === id) : undefined
@@ -23,7 +23,7 @@ export function Island({ by, id }: { by: By; id: string }) {
   const list = useSome('recent', recentAt(cast, by, id), 3)
   // Visitors aren't told who's going where, so they can't be told whether this one is over, or who isn't going to any.
   if (by === 'hackathons' && !me) return <Missing what="hackathon" />
-  if (!real) return <Missing what="island" />
+  if (!real) return <Missing what="place" />
   const making = here.filter((person) => cast.people[person].making.length > 0).length
   const title = id === OPEN ? PLACE.others[by] : (hackathon?.name ?? id)
   const line = id === OPEN ? PLACE.here(here.length) : hackathon ? PLACE.going(daysOf(hackathon.starts, hackathon.ends), here.length) : PLACE.into(here.length, making)

@@ -20,7 +20,7 @@ export const TILE_SIZE = 6
 const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
 
 /** The inks a place's rim and tower are lit in: none for the open floor, then sky, sun, iris, rose, and a quiet one for those set back. */
-export const ISLAND_INKS = ['#133cdc', '#2cdaf5', '#fbf989', '#8fa5ff', '#ff6b5e', '#25475a', '#fbf989', '#ffffff'] as const
+export const PLACE_INKS = ['#133cdc', '#2cdaf5', '#fbf989', '#8fa5ff', '#ff6b5e', '#25475a', '#fbf989', '#ffffff'] as const
 
 type Three = readonly [number, number, number]
 const cross = (a: Three, b: Three): Three => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
@@ -286,7 +286,7 @@ export class World {
       copy: { from: 10 }, pools: {}, blobs: {}, down: { what: 5 }, spread: {}, light: { what: 5, shape: 6, depth: 7, shadows: 8, pools: 11, glow: 12 }, air: { depth: 7 },
     }
     for (const [pass, names] of Object.entries(units)) this.set(pass as Pass, (at) => Object.entries(names).forEach(([name, unit_]) => gl.uniform1i(at(name), unit_)))
-    this.set('ground', (at) => gl.uniform3fv(at('inks[0]'), ISLAND_INKS.flatMap(rgb)))
+    this.set('ground', (at) => gl.uniform3fv(at('inks[0]'), PLACE_INKS.flatMap(rgb)))
     this.set('tiles', (at) => gl.uniform3fv(at('artInks[0]'), TILE_INKS.flatMap(rgb)))
     this.set('light', (at) => gl.uniformMatrix3fv(at('view'), false, columns(OURS)))
     this.set('air', (at) => gl.uniformMatrix3fv(at('view'), false, columns(OURS)))
@@ -461,7 +461,7 @@ export class World {
   private fixedPools(risen: number): number[] {
     const { on } = this
     const rows: number[] = []
-    const inks = ISLAND_INKS.map(rgb)
+    const inks = PLACE_INKS.map(rgb)
     // Every other block of a rim is enough to light the floor beside it.
     for (let at = 0; at < on.rims.length; at += 2) {
       const [rim, ink] = [on.rims[at], inks[on.rims[at].ink]]

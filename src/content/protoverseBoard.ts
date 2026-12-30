@@ -31,7 +31,7 @@ export const GONE = {
   post: ['This Post Is Gone', 'Whoever wrote it may have taken it down.'],
   person: ['Nobody Here by That Link', 'They may have left, or only show themselves to students who are signed in.'],
   project: ['This Project Is Gone', 'It may have come off its owner’s profile.'],
-  island: ['Nothing Here', 'This place goes once a hackathon is over.'],
+  place: ['Nothing Here', 'This place goes once a hackathon is over.'],
   hackathon: ['Sign In to See This One', 'Who’s going to a hackathon is only shown to students who are signed in.'],
   toForum: 'See the Forum',
 } as const

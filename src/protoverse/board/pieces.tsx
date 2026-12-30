@@ -185,7 +185,7 @@ export function Problem({ children }: { children: ReactNode }) {
 }
 
 /** What the address asked for isn't there. */
-export function Missing({ what }: { what: 'post' | 'person' | 'project' | 'island' | 'hackathon' }) {
+export function Missing({ what }: { what: 'post' | 'person' | 'project' | 'place' | 'hackathon' }) {
   const { me } = useVerse()
   const [title, why] = GONE[what]
   return (

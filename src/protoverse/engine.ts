@@ -57,8 +57,8 @@ export interface Events {
   /** People whose bubbles are open by themselves. */
   onChatter: (people: number[]) => void
   onOpen: (person: number) => void
-  /** Somewhere on an island was chosen: which of the plan's groups, and whether it was an open spot. */
-  onIsland: (group: number, spot: boolean) => void
+  /** Somewhere on a place was chosen: which of the plan's groups, and whether it was an open spot. */
+  onPatch: (group: number, spot: boolean) => void
   /** People near the middle of the view, for the keyboard. */
   onNear: (people: number[]) => void
   onZoom: (step: number, steps: number) => void
@@ -220,7 +220,7 @@ export class Engine {
     this.following = false
     this.aim = { x: 0, y: -18 }
     // The ground comes up from under them, from the middle out.
-    ground.raise(plan.groups.map(({ island }) => island), 0.3)
+    ground.raise(plan.groups.map(({ patch }) => patch), 0.3)
     this.zoomToFit()
   }
 
@@ -253,7 +253,7 @@ export class Engine {
     const who = (id: number) => this.cast.at.get(id) ?? -1
     this.live?.close()
     this.live = new Live({
-      whereIs: (by) => this.current?.groups[this.anchors.get(by) ?? -1]?.island ?? null,
+      whereIs: (by) => this.current?.groups[this.anchors.get(by) ?? -1]?.patch ?? null,
       onHere: (ids) => {
         this.here = ids.map(who).filter((i) => i >= 0 && i !== this.crowd.mine)
         for (const i of [...this.crowd.guided]) if (!this.here.includes(i)) this.crowd.release(i)
@@ -296,11 +296,11 @@ export class Engine {
     if (mine < 0) return
     const [x, z] = [crowd.x[mine], crowd.z[mine]]
     let [beside, near] = [-1, Infinity]
-    for (const [index, { island, dim }] of current.groups.entries()) {
-      const far = Math.hypot(island.x - x, island.z - z) - island.radius
+    for (const [index, { patch, dim }] of current.groups.entries()) {
+      const far = Math.hypot(patch.x - x, patch.z - z) - patch.radius
       if (!dim && far < near) [beside, near] = [index, far]
     }
-    const middle = current.groups[beside]?.island ?? { x: 0, z: 0 }
+    const middle = current.groups[beside]?.patch ?? { x: 0, z: 0 }
     live.move({ x: x - middle.x, z: z - middle.z, heading: crowd.heading[mine], doing: crowd.doing[mine], by: this.names[beside] ?? 0 }, now)
   }
 
@@ -309,12 +309,12 @@ export class Engine {
     else this.pointers.delete(group)
   }
 
-  /** Take the camera to an island. */
+  /** Take the camera to a place. */
   visit(group: number): void {
-    const island = this.current?.groups[group]?.island
-    if (!island) return
+    const patch = this.current?.groups[group]?.patch
+    if (!patch) return
     this.following = false
-    this.aim = { x: across(island.x, island.z), y: down(island.x, island.z, 24) }
+    this.aim = { x: across(patch.x, patch.z), y: down(patch.x, patch.z, 24) }
   }
 
   /** Bring the crowd together another way. The first time, they're there already. */
@@ -330,7 +330,7 @@ export class Engine {
     this.anchors = new Map(this.names.map((name, index) => [name, index]))
     this.live?.relaid()
     this.tilesSince = first || this.still ? -10 : crowd.time + 1.6
-    ground.raise(next.groups.map(({ island }) => island), first ? -50 : crowd.time, undefined, next.spots, next.towers)
+    ground.raise(next.groups.map(({ patch }) => patch), first ? -50 : crowd.time, undefined, next.spots, next.towers)
     world.reach = next.reach
     crowd.reach = next.reach + 8
     crowd.roams = true
@@ -343,10 +343,10 @@ export class Engine {
     } else {
       crowd.send(next.x, next.z)
       // Look at where they're gathering. You come along, and the camera is yours again once you move.
-      const [{ island }] = next.groups
+      const [{ patch }] = next.groups
       this.following = false
       this.show(next)
-      crowd.goal = { x: island.x + island.radius * 0.75 + 0.6, z: island.z + island.radius * 0.75 + 0.6 }
+      crowd.goal = { x: patch.x + patch.radius * 0.75 + 0.6, z: patch.z + patch.radius * 0.75 + 0.6 }
     }
     this.chatter = []
     this.nextChat = crowd.time + (this.still ? 1 : 4)
@@ -359,13 +359,13 @@ export class Engine {
   private show({ groups, towers }: Plan): void {
     const seen = groups.filter(({ dim }) => !dim)
     if (!seen.length) return
-    const edge = (side: 1 | -1, of: (island: Plan['groups'][number]['island']) => number) => Math.max(...seen.map(({ island }) => side * of(island)))
+    const edge = (side: 1 | -1, of: (patch: Plan['groups'][number]['patch']) => number) => Math.max(...seen.map(({ patch }) => side * of(patch)))
     const [right, left] = ([1, -1] as const).map((side) => edge(side, ({ x, z, radius }) => across(x, z) + side * radius * 11.3) * side)
     const bottom = edge(1, ({ x, z, radius }) => down(x, z) + radius * 5.7)
     const top = Math.min(-edge(-1, ({ x, z, radius, height }) => down(x, z, height) - radius * 5.7 - TALL), ...towers.map(({ x, z, height }) => down(x, z, height + ABOVE + TILE.h)))
     const dots = window.devicePixelRatio || 1
     const [w, h] = [(this.frame.clientWidth - this.covered - 40) * dots, (this.frame.clientHeight - 150) * dots]
-    // A few islands all fit. A page full of them may run a little over its edges.
+    // A few places all fit. A page full of them may run a little over its edges.
     const spill = seen.length > 20 ? 1.8 : seen.length > 8 ? 1.4 : 1.1
     const fits = ZOOMS.findLast((zoom) => zoom <= 4 * Math.ceil(dots) && (right - left) * zoom < w * spill && (bottom - top) * zoom < h * spill) ?? 1
     this.zoom(Math.max(WIDEST * Math.ceil(dots), fits))
@@ -496,9 +496,9 @@ export class Engine {
       if (dragged || event.button) return
       const at = middle(event)
       const person = this.at(at)
-      const island = person < 0 ? this.islandAt(at) : null
+      const patch = person < 0 ? this.patchAt(at) : null
       if (person >= 0) this.events.onOpen(person)
-      else if (island && (island.spot || island.group !== this.stoodOn())) this.events.onIsland(island.group, island.spot)
+      else if (patch && (patch.spot || patch.group !== this.stoodOn())) this.events.onPatch(patch.group, patch.spot)
       else if (this.crowd.mine >= 0) {
         const flat = this.world.under(at.x, at.y)
         // The ground may stand higher than the sea there, which moves the spot a little.
@@ -544,34 +544,34 @@ export class Engine {
     return -1
   }
 
-  /** Which island is at a point on the page, and whether it's one of its open spots. Null for the sea, and for people set back. */
-  private islandAt(point: { x: number; y: number }): { group: number; spot: boolean } | null {
+  /** Which place is at a point on the page, and whether it's one of its open spots. Null for the sea, and for people set back. */
+  private patchAt(point: { x: number; y: number }): { group: number; spot: boolean } | null {
     const { current, world, ground, crowd } = this
     if (!current) return null
     const flat = world.under(point.x, point.y)
     const { x, z } = world.under(point.x, point.y, ground.heightAt(flat.x, flat.z, crowd.time))
     const spot = current.spots.find((place) => Math.abs(place.x - x) < 0.9 && Math.abs(place.z - z) < 0.9)
     if (spot) return { group: spot.group, spot: true }
-    const group = current.groups.findIndex(({ island, dim }) => !dim && Math.hypot(island.x - x, island.z - z) < island.radius)
+    const group = current.groups.findIndex(({ patch, dim }) => !dim && Math.hypot(patch.x - x, patch.z - z) < patch.radius)
     return group < 0 ? null : { group, spot: false }
   }
 
-  /** The island your own person is on, or -1. */
+  /** The place your own person is on, or -1. */
   private stoodOn(): number {
     const { crowd, current } = this
     if (crowd.mine < 0 || !current) return -1
-    return current.groups.findIndex(({ island }) => Math.hypot(island.x - crowd.x[crowd.mine], island.z - crowd.z[crowd.mine]) < island.radius)
+    return current.groups.findIndex(({ patch }) => Math.hypot(patch.x - crowd.x[crowd.mine], patch.z - crowd.z[crowd.mine]) < patch.radius)
   }
 
   private liked = (group: Group) => this.cast.made[this.tileOf(group)]?.bright ?? false
 
   private tileAt(group: Plan['groups'][number]) {
-    const { island } = group
-    const bob = this.still ? 0 : Math.round(Math.sin(this.crowd.time * 1.1 + island.x) * 1.5)
+    const { patch } = group
+    const bob = this.still ? 0 : Math.round(Math.sin(this.crowd.time * 1.1 + patch.x) * 1.5)
     const tower = this.current?.towers.find((one) => this.current!.groups[one.group] === group)
     // On top of its tower. Without one it hangs at the back of its place, over its people.
-    const height = (tower ? tower.height + ABOVE : island.height + FLOAT) + bob
-    const [x, z] = tower ? [tower.x, tower.z] : [island.x - island.radius * 0.5, island.z - island.radius * 0.5]
+    const height = (tower ? tower.height + ABOVE : patch.height + FLOAT) + bob
+    const [x, z] = tower ? [tower.x, tower.z] : [patch.x - patch.radius * 0.5, patch.z - patch.radius * 0.5]
     return { x: across(x, z), y: down(x, z, height), height, at: { x, z } }
   }
 
@@ -598,7 +598,7 @@ export class Engine {
     const watched = this.looked >= 0 ? this.looked : this.held
     if (watched !== crowd.watched) crowd.watched = watched
     this.events.onLook(watched)
-    this.frame.style.cursor = this.drag?.moved ? 'grabbing' : this.looked >= 0 || (this.pointer && this.islandAt(this.pointer)) ? 'pointer' : 'default'
+    this.frame.style.cursor = this.drag?.moved ? 'grabbing' : this.looked >= 0 || (this.pointer && this.patchAt(this.pointer)) ? 'pointer' : 'default'
 
     if (this.after && crowd.time > this.endsAt) this.begin()
     for (this.spare += since; this.spare >= STEP; this.spare -= STEP) crowd.step()
@@ -707,7 +707,7 @@ export class Engine {
     return [low, high, at % 1]
   }
 
-  /** Put the bubbles and labels where the people and islands are. */
+  /** Put the bubbles and labels where the people and places are. */
   private hang(between: number): void {
     const { crowd, world, heights, current } = this
     // Nothing over a head slides under the bar along the top: it goes, except for whoever you're looking at, whose bubble waits below it.
@@ -725,24 +725,24 @@ export class Engine {
     for (const [index, element] of this.labels) {
       const group = current?.groups[index]
       if (!group) continue
-      const { island } = group
+      const { patch } = group
       const tile = this.tileOf(group) >= 0
       const over = this.tileAt(group)
-      const at = tile ? world.shown(over.at.x, over.at.z, over.height + TILE.h + 3) : world.shown(island.x - island.radius * 0.7, island.z - island.radius * 0.7, island.height + TALL + 12)
+      const at = tile ? world.shown(over.at.x, over.at.z, over.height + TILE.h + 3) : world.shown(patch.x - patch.radius * 0.7, patch.z - patch.radius * 0.7, patch.height + TALL + 12)
       element.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
       element.toggleAttribute('data-under', at.y < top + 26)
       this.written.push({ x: at.x, y: at.y + 40 })
     }
   }
 
-  /** At the edge of the page, point the way to islands past it. */
+  /** At the edge of the page, point the way to places past it. */
   private point(): void {
     const { world, current } = this
     const [w, h] = [this.frame.clientWidth / 2 - 28, this.frame.clientHeight / 2 - 28]
     for (const [index, element] of this.pointers) {
-      const island = current?.groups[index]?.island
-      if (!island) continue
-      const { x, y } = world.shown(island.x, island.z, island.height + 20)
+      const patch = current?.groups[index]?.patch
+      if (!patch) continue
+      const { x, y } = world.shown(patch.x, patch.z, patch.height + 20)
       const out = Math.max(Math.abs(x) / w, Math.abs(y) / h)
       element.toggleAttribute('data-out', out > 1.08)
       if (out <= 1.08) continue
@@ -778,7 +778,7 @@ export class Engine {
       for (let attempt = 0; attempt < 12; attempt++) {
         const person = Math.floor(this.random() * crowd.count)
         const at = place(person)
-        // Clear of the other bubbles, and of what's written over the islands.
+        // Clear of the other bubbles, and of what's written over the places.
         const taken = [...[...open.map((item) => item.person), ...(crowd.watched >= 0 ? [crowd.watched] : [])].map(place), ...this.written]
         if (person === crowd.mine || crowd.doing[person] === 'walk' || !visible(person, 150) || taken.some((other) => Math.abs(other.x - at.x) < (this.written.includes(other) ? 190 : 270) && Math.abs(other.y - at.y) < 130)) continue
         if (this.current?.groups[this.current.of[person]]?.dim) continue

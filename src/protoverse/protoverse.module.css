@@ -200,7 +200,7 @@
   text-overflow: ellipsis;
 }
 
-/* The way to an island that's past the edge of the page. */
+/* The way to a place that's past the edge of the page. */
 .signpost {
   position: absolute;
   z-index: 1;

@@ -719,7 +719,7 @@ const THINK = keys(12, (at, phase) => {
   })
 })
 
-/** Turning half round to sweep the right arm up at the tile over the island, a look at it, and back to whoever's listening with an open hand. */
+/** Turning half round to sweep the right arm up at the tile over the place, a look at it, and back to whoever's listening with an open hand. */
 const PRESENT = keys(14, (at) => {
   const there = [0, 0.3, 0.8, 1, 1, 1, 1, 0.9, 0.5, 0.1, 0, 0, 0, 0][at]
   const offer = at >= 9 && at <= 12 ? 1 : 0

@@ -18,7 +18,7 @@ interface Pose extends Partial<Look> {
   frame?: number
 }
 
-const quiet = { onLook() {}, onChatter() {}, onOpen() {}, onIsland() {}, onNear() {}, onZoom() {} }
+const quiet = { onLook() {}, onChatter() {}, onOpen() {}, onPatch() {}, onNear() {}, onZoom() {} }
 
 export function Stage() {
   const frame = useRef<HTMLDivElement>(null)

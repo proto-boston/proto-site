@@ -64,7 +64,7 @@ export function Post({ id }: { id: number }) {
                 <ul className={styles.topics} aria-label={POST.about}>
                   {post.topics.map((topic) => (
                     <li key={topic}>
-                      <To view={{ on: 'island', by: 'interests', key: topic }}>{topic}</To>
+                      <To view={{ on: 'place', by: 'interests', key: topic }}>{topic}</To>
                     </li>
                   ))}
                 </ul>
