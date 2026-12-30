@@ -1,7 +1,8 @@
 // Reporting a student's card, and what the board can do about one: hide a picture, or take the whole
-// profile down. Either is undone the same way.
+// profile down. Either is undone the same way. Reported Protoverse posts, replies and speech are listed
+// and dealt with here too (sending one is lib/verse.ts, and live/speech.ts).
 
-import type { StudentReport } from '../../shared/reports.ts'
+import type { StudentReport, VerseReport } from '../../shared/reports.ts'
 import type { ReportReason } from '../../shared/match.ts'
 import { bostonDay } from './dates.ts'
 import { ApiError } from './http.ts'
@@ -127,4 +128,89 @@ export async function hidePhoto(db: D1Database, studentId: number, hidden: boole
 export async function hideProject(db: D1Database, id: number, hidden: boolean): Promise<void> {
   const { meta } = await db.prepare('UPDATE student_projects SET hidden = ? WHERE id = ?').bind(hidden ? 1 : 0, id).run()
   if (!meta.changes) throw new ApiError(404, GONE)
+}
+
+interface VerseRow {
+  id: number
+  reason: ReportReason
+  note: string
+  created_at: string
+  closed_at: string | null
+  closed_by: string | null
+  reporter: string | null
+  reporter_email: string | null
+  what: VerseReport['what']
+  thing: number
+  text: string
+  drawing: string | null
+  hidden: number
+  removed: number
+  deleted: number
+  author_id: number
+  author: string
+  author_email: string
+  muted: number
+}
+
+/** Where each kind is kept. Speech was gone from the world in seconds, so it has nothing to hide or remove. */
+const TABLES = { post: 'protoverse_posts', reply: 'protoverse_replies', speech: 'protoverse_speech' } as const
+
+const verseRows = (what: VerseReport['what'], drawing: string) =>
+  `SELECT r.id, r.reason, r.note, r.created_at, r.closed_at, r.closed_by, f.name AS reporter, f.email AS reporter_email,
+     '${what}' AS what, x.id AS thing, x.text, ${drawing} AS drawing, ${what === 'speech' ? '0 AS hidden, 0 AS removed, 0 AS deleted' : 'x.hidden_at IS NOT NULL AS hidden, x.removed_at IS NOT NULL AS removed, x.deleted_at IS NOT NULL AS deleted'},
+     s.id AS author_id, s.name AS author, s.email AS author_email, s.muted_at IS NOT NULL AS muted
+   FROM protoverse_reports r JOIN ${TABLES[what]} x ON x.id = r.${what}_id
+   JOIN students s ON s.id = x.student_id LEFT JOIN students f ON f.id = r.reporter_id`
+
+/** Every reported post, reply and spoken line once, the ones still open first, then by the newest report. */
+export async function verseReports(db: D1Database): Promise<VerseReport[]> {
+  const { results } = await db
+    .prepare(`SELECT * FROM (${verseRows('post', 'x.drawing')} UNION ALL ${verseRows('reply', 'NULL')} UNION ALL ${verseRows('speech', 'NULL')}) ORDER BY closed_at IS NOT NULL, id DESC LIMIT 400`)
+    .all<VerseRow>()
+  const things = new Map<string, VerseReport>()
+  for (const row of results) {
+    const key = `${row.what} ${row.thing}`
+    const item: VerseReport = things.get(key) ?? {
+      what: row.what,
+      id: row.thing,
+      text: row.text,
+      drawing: row.drawing,
+      author: { id: row.author_id, name: row.author, email: row.author_email, muted: row.muted === 1 },
+      hidden: row.hidden === 1,
+      removed: row.removed === 1,
+      deleted: row.deleted === 1,
+      // Open ones come first, so the first row says whether anything is still open.
+      closedBy: row.closed_at === null ? null : row.closed_by,
+      reports: [],
+    }
+    item.reports.push({
+      id: row.id,
+      reason: row.reason,
+      note: row.note,
+      day: bostonDay(row.created_at),
+      reporter: row.reporter_email ? { name: row.reporter ?? '', email: row.reporter_email } : null,
+    })
+    things.set(key, item)
+  }
+  return [...things.values()]
+}
+
+/** Take a post or reply down, or keep it, which also undoes either way it was out of sight. For speech, only mark its reports done. */
+export async function moderateVerse(db: D1Database, what: VerseReport['what'], id: number, removed: boolean, by: string): Promise<void> {
+  // Their reports first, and both at once: one that comes in after counts from nothing, and can't hide what's just been kept.
+  const close = db.prepare(`UPDATE protoverse_reports SET closed_at = ${NOW}, closed_by = ? WHERE ${what}_id = ? AND closed_at IS NULL`).bind(by, id)
+  if (what === 'speech') return void (await close.run())
+  const [, { meta }] = await db.batch([
+    close,
+    removed
+      ? db.prepare(`UPDATE ${TABLES[what]} SET removed_at = COALESCE(removed_at, ${NOW}), removed_by = ? WHERE id = ?`).bind(by, id)
+      : db.prepare(`UPDATE ${TABLES[what]} SET hidden_at = NULL, removed_at = NULL, removed_by = NULL WHERE id = ?`).bind(id),
+  ])
+  if (!meta.changes) throw new ApiError(404, what === 'post' ? 'That post isn’t there any more.' : 'That reply isn’t there any more.')
+}
+
+/** Stop them posting and replying, or let them again. */
+export async function setMuted(db: D1Database, studentId: number, muted: boolean): Promise<void> {
+  const { meta } = await db.prepare(`UPDATE students SET muted_at = ${muted ? `COALESCE(muted_at, ${NOW})` : 'NULL'} WHERE id = ?`).bind(studentId).run()
+  if (!meta.changes) throw new ApiError(404, 'That student has deleted their account.')
 }

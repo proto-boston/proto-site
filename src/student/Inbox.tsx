@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLoaderData } from 'react-router'
-import type { HomeData, IncomingRequest } from '../../shared/home'
+import type { IncomingRequest } from '../../shared/home'
 import { yearName } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { INBOX, NEWS } from '../content/studentHome'
 import { api } from '../lib/api'
 import { formatDay, formatRange } from '../lib/dates'
-import { hackathonPath, useAct, useFreshOnReturn } from './data'
+import { hackathonPath, type MailData, useAct, useFreshOnReturn } from './data'
 import { NewsList } from './News'
 import look from './inbox.module.css'
 import { Facts, PaceMark, Problem, Tile } from './parts'
 import { Shell } from './Shell'
 import styles from './student.module.css'
+import { VerseList } from './VerseList'
 
 /** /home/inbox: the invites other people have sent you, to accept or pass on, then what Proto has announced. */
 export function Inbox() {
-  const data = useLoaderData<HomeData>()
+  const data = useLoaderData<MailData>()
   const act = useAct()
   /** Answered here, so gone at once; the page catches up a moment later. */
   const [done, setDone] = useState<number[]>([])
@@ -94,6 +95,7 @@ export function Inbox() {
           })}
         </ul>
       </section>
+      {data.news.length > 0 && <VerseList items={data.news} />}
       <section className={look.part} aria-labelledby="news">
         <h2 id="news">{NEWS.title}</h2>
         {data.announcements.length ? <NewsList items={data.announcements} /> : <p className={styles.note}>{NEWS.none}</p>}

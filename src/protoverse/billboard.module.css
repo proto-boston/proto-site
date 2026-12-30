@@ -1,0 +1,160 @@
+/* Behind the canvas. engine.ts slants it into its place and sizes it: one of these pixels to one of the world's. */
+.behind {
+  position: absolute;
+  inset: 0;
+}
+
+/* One large at the left with what it is, and the names of all of them beside it. */
+.board {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 63% minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--harbor);
+  color: var(--ink);
+  transform-origin: 0 0;
+  visibility: hidden;
+}
+
+.now {
+  position: relative;
+  grid-row: 1 / 3;
+  overflow: hidden;
+}
+
+.shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.about {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 36px 16px 14px;
+  background: linear-gradient(transparent, rgb(var(--harbor-rgb) / 0.78) 45%, rgb(var(--harbor-rgb) / 0.94));
+}
+
+.about p,
+.about span {
+  display: block;
+  overflow: hidden;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about span {
+  padding-top: 3px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.head {
+  margin: 0;
+  padding: 18px 14px 8px;
+  color: var(--sun);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+}
+
+.list li {
+  overflow: hidden;
+  padding: 4px 10px 0 14px;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list li[data-on] {
+  background: var(--sun);
+  color: var(--harbor);
+}
+
+/* Over the plane: which hackathon, how long until it, and who's coming. */
+.departures {
+  grid-template: auto auto auto / 1fr;
+  align-content: center;
+  padding: 0 14px;
+}
+
+.departures p {
+  overflow: hidden;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.departures .left,
+.departures .coming {
+  display: flex;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.departures .left {
+  color: var(--sun);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.left small {
+  font-size: 14px;
+}
+
+.departures .coming {
+  gap: 14px;
+}
+
+/* The way in lies over them both, in front of the canvas. */
+.gate {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  transform-origin: 0 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.gate a {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.gate a:focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .now {
+    animation: in 500ms ease-out both;
+  }
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+  }
+}

@@ -453,7 +453,9 @@ app.get('/api/admin/stats', async (c) => {
            (SELECT COUNT(*) FROM role_applications) AS applicationsTotal,
            (SELECT COUNT(*) FROM founder_applications WHERE status = 'new') AS foundersNew,
            (SELECT COUNT(*) FROM founder_applications) AS foundersTotal,
-           (SELECT COUNT(*) FROM student_reports WHERE closed_at IS NULL) AS reportsOpen,
+           (SELECT COUNT(*) FROM student_reports WHERE closed_at IS NULL)
+             -- A reported post, reply or spoken line counts once, however many reported it.
+             + (SELECT COUNT(DISTINCT post_id) + COUNT(DISTINCT reply_id) + COUNT(DISTINCT speech_id) FROM protoverse_reports WHERE closed_at IS NULL) AS reportsOpen,
            (SELECT COUNT(*) FROM mail_threads WHERE unread > 0 AND status != 'done') AS inboxUnread,
            (SELECT COUNT(*) FROM wins WHERE published = 1 AND placeholder = 0) AS wins,
            (SELECT COUNT(*) FROM wins WHERE published = 1 AND placeholder = 1) AS sampleWins,

@@ -151,3 +151,8 @@
   margin: 0;
   white-space: pre-line;
 }
+
+.drawing {
+  width: min(288px, 100%);
+  border-radius: 8px;
+}

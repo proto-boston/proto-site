@@ -1,0 +1,328 @@
+/* The character editor (You.tsx), in the board beside the world. */
+
+.you {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.you h2,
+.none h2 {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+/* The name, then keeping it. */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.head h2 {
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+.head span {
+  color: var(--ink-soft);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.head span[data-changed] {
+  color: var(--amber);
+}
+
+.head button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 18px;
+}
+
+.none {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.none p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* ---- You, close up ---- */
+
+.stage {
+  position: relative;
+  height: 200px;
+  overflow: clip;
+  border-radius: var(--radius-media);
+  background: var(--harbor);
+}
+
+/* Legs and shoes are only colours, so their tab gives the room to all of you instead. */
+.you[data-tab='bottom'] .stage {
+  height: 340px;
+}
+
+.you[data-tab='bottom'] .options {
+  min-height: 142px;
+}
+
+/* Reaches past the bottom, so their middle sits below the stage's and hats have room. It takes no
+   pointer: the layer over it does. */
+.frame {
+  position: absolute;
+  inset: 0 0 -76px;
+  pointer-events: none;
+}
+
+.turn {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.turn:active {
+  cursor: grabbing;
+}
+
+.turn:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: -2px;
+}
+
+.surprise,
+.undo {
+  position: absolute;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.surprise {
+  left: 8px;
+}
+
+.undo {
+  right: 8px;
+}
+
+.undo:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.surprise svg,
+.undo svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.surprise:not(:disabled):active,
+.undo:not(:disabled):active {
+  scale: var(--press, 1);
+}
+
+/* ---- Which part of you ---- */
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+
+.tabs label {
+  position: relative;
+  display: grid;
+  flex: auto;
+  place-items: center;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabs label:has(:checked) {
+  background: rgb(var(--frost-rgb) / 0.14);
+  color: var(--ink);
+}
+
+.tabs input,
+.pictures input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  appearance: none;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.tabs input:focus-visible,
+.pictures input:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+/* Tall enough for the fullest tab, so nothing below moves from one to another. */
+.options {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 282px;
+}
+
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.group legend span {
+  margin-left: 6px;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+/* Each choice is you, drawn in the world's squares and doubled. */
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.pictures[data-part='outfit'] {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.pictures label {
+  position: relative;
+  display: grid;
+  justify-content: center;
+  overflow: clip;
+  border-radius: var(--radius-sm);
+  background: var(--harbor);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.pictures canvas {
+  width: 52px;
+  height: 52px;
+  image-rendering: pixelated;
+}
+
+.pictures[data-part='outfit'] canvas {
+  width: 64px;
+  height: 56px;
+}
+
+/* Over the picture, which would cover a border of its own. */
+.pictures label:has(:checked)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--sun);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.pictures label:has(:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.swatches input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(var(--frost-rgb) / 0.28);
+  cursor: pointer;
+}
+
+.swatches input:checked {
+  outline: 2px solid var(--sun);
+  outline-offset: 1px;
+}
+
+.swatches input:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+/* ---- Who sees you ---- */
+
+.foot {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.error {
+  margin: 0;
+  color: var(--coral);
+  font-size: 14px;
+}
+
+@media (hover: hover) {
+  .surprise:hover,
+  .undo:not(:disabled):hover,
+  .tabs label:hover,
+  .pictures label:hover {
+    background-color: rgb(var(--frost-rgb) / 0.1);
+    color: var(--ink);
+  }
+
+  .swatches input:hover {
+    scale: 1.12;
+  }
+}
+
+.surprise:focus-visible,
+.undo:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}

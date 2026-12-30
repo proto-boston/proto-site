@@ -5,6 +5,7 @@ import { errorBody } from './lib/http'
 import { runImports } from './lib/importers'
 import { requireAdmin, sameOrigin } from './lib/session'
 import { requireStudent } from './lib/student'
+import live from './live/routes'
 import activity from './routes/activity'
 import admins from './routes/admins'
 import announcements from './routes/announcements'
@@ -24,6 +25,7 @@ import pages from './routes/pages'
 import people from './routes/people'
 import pictures from './routes/pictures'
 import pipeline from './routes/pipeline'
+import protoverse from './routes/protoverse'
 import publicForms from './routes/public'
 import relationships from './routes/relationships'
 import reports from './routes/reports'
@@ -54,7 +56,10 @@ app.route('/', auth) //         /api/auth/*
 app.route('/', admins) //       /api/admin/me, /api/admin/admins
 app.route('/', content) //      /api/content/*, /api/admin/content/*, RSVP admin
 app.route('/', publicForms) //  /api/join, /api/fund-interest, /api/founders/apply, /api/roles/:id/apply, /api/events/:id/rsvp
+// Ahead of home, protoverse and reports: it tells the live room when one of their routes changes who may be in it.
+app.route('/', live) //         /api/protoverse/live (a WebSocket), /api/home/speech/:id/report, /api/admin/student-speech
 app.route('/', home) //         /api/home/* (the student home: profile, hackathon cards, asks, teams)
+app.route('/', protoverse) //   /api/protoverse (open to all), /api/home/posts*, replies*, look, public, news; /api/admin/student-posts, -replies, -posting
 app.route('/', announcements) // /api/admin/announcements* (the board, to students on their home)
 app.route('/', reports) //      /api/admin/student-reports*, /student-profiles, /student-projects, /student-photos (reported cards)
 app.route('/', people) //       /api/admin/members, /api/admin/fund, /api/admin/applications, /api/admin/founders, /api/admin/stats
@@ -83,6 +88,9 @@ app.onError((error, c) => {
   const { status, body } = errorBody(error)
   return c.json(body, status as 400)
 })
+
+// The live Protoverse's Durable Object. The Worker has to export its class by the name in wrangler.jsonc.
+export { LiveRoom } from './live/room'
 
 // The daily Cron Trigger (wrangler.jsonc) imports upcoming hackathons from MLH and Devpost, and
 // drafts a follow-up for each ask that's gone unanswered past its day (drafted, never sent).

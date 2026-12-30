@@ -7,7 +7,7 @@
 import type { PageIntro } from './types'
 
 export const CONTACT_EMAIL = 'hello@proto.boston'
-export const EFFECTIVE_DATE = 'December 29, 2026'
+export const EFFECTIVE_DATE = 'December 30, 2026'
 
 /** A link inside legal copy. `/…` routes inside the site; anything else opens as a plain link. */
 export interface LegalLink {
@@ -79,7 +79,7 @@ export const PRIVACY: LegalDoc = {
             [{ strong: 'Event RSVPs.' }, ' Your name and an email address (any address works, not just BU).'],
             [
               { strong: 'The student home.' },
-              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address and Google account ID. We don’t keep your Google picture. On your profile you add the name you go by, a photo of yourself, your year and major, an introduction, up to three skills and your interests and, if you want, your pronouns, what you hope to get out of Proto, up to five projects (a link, a name and a picture each), prizes you’ve won, your Devpost profile, and your Discord, Instagram, X, LinkedIn and GitHub. Only people signed in to the student home can open your pictures. Until you publish it, your profile is a draft that other students can’t see. If you’d already joined Proto, we fill in the year you gave then.',
+              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address and Google account ID. We don’t keep your Google picture. On your profile you add the name you go by, a photo of yourself, your year and major, an introduction, up to three skills and your interests and, if you want, your pronouns, what you hope to get out of Proto, up to five projects (a link, a name and a picture each), prizes you’ve won, your Devpost profile, and your Discord, Instagram, X, LinkedIn and GitHub. Only people signed in to the student home can open your pictures, except your project pictures, which visitors can see in the Protoverse unless you turn that off. Until you publish it, your profile is a draft that other students can’t see. If you’d already joined Proto, we fill in the year you gave then.',
             ],
             [
               { strong: 'Hackathon cards and teams.' },
@@ -145,6 +145,12 @@ export const PRIVACY: LegalDoc = {
             ],
           ],
         },
+        [
+          { strong: 'Anyone, in the Protoverse.' },
+          ' proto.boston/protoverse is open to people who aren’t signed in. Once you publish your profile, they can see your first name, your pixel person, your projects and their pictures, your posts, replies and drawings there, and your interests. While you’re in the Protoverse they can also see you move, react and speak. They can’t see your last name, photo, year, major, contacts, pace, team or the hackathons you’re going to. What you say in a speech bubble is kept for ten minutes, and longer only if someone reports it. To turn this off, open ',
+          { label: 'your person in the Protoverse', href: '/protoverse?at=you' },
+          ' and switch off Show Me to Visitors. Then only signed-in students see you there.',
+        ],
         'Beyond that, we’d only share information if the law requires it, or with your OK. If a BU office takes Proto on officially one day, the records would move with it, and we’d update this page first.',
       ],
     },
@@ -165,7 +171,7 @@ export const PRIVACY: LegalDoc = {
             ],
             [
               { strong: 'Sharing.' },
-              ' We don’t sell Google user data. In the student home, other signed-in students see the name on your profile, and your teammates see your email address, as described above. Resend receives your name and email address to send you our emails. It’s stored in our own database on Cloudflare, which hosts the site for us.',
+              ' We don’t sell Google user data. In the student home, other signed-in students see the name on your profile, and your teammates see your email address, as described above. The first name on your profile also shows to visitors in the Protoverse unless you turn that off. Resend receives your name and email address to send you our emails. It’s stored in our own database on Cloudflare, which hosts the site for us.',
             ],
             [
               { strong: 'Storage and retention.' },

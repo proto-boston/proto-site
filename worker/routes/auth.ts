@@ -5,6 +5,7 @@ import { randomToken, sha256Base64url } from '../lib/crypto'
 import { ApiError } from '../lib/http'
 import { createSession, destroySession, isAllowed, isLocalDev, LOCAL_EMAIL } from '../lib/session'
 import { createStudentSession, destroyStudentSession, localStudent, mayUseHome } from '../lib/student'
+import { tellRoom } from '../live/tell'
 import type { AppEnv } from '../types'
 
 // Google sign-in (OpenID Connect, authorization code flow with PKCE). Google only proves who
@@ -22,11 +23,11 @@ const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com'])
 
-/** Only paths inside the portal or the student home, so `next` can't send anyone off-site (no `//host`, no `\`). */
-const NEXT_PATH = /^\/(?:admin|home)(?:[/?#][^\s\\]*)?$/
+/** Only paths inside the portal, the student home or the Protoverse, so `next` can't send anyone off-site (no `//host`, no `\`). */
+const NEXT_PATH = /^\/(?:admin|home|protoverse)(?:[/?#][^\s\\]*)?$/
 
 /** Which door a sign-in came through, which is where its errors are shown too. */
-const doorOf = (next: string) => (next.startsWith('/home') ? '/home' : '/admin')
+const doorOf = (next: string) => (next.startsWith('/admin') ? '/admin' : '/home')
 
 function safeNext(next: string | undefined): string | null {
   if (next === undefined || next === '') return '/admin'
@@ -63,7 +64,7 @@ function finish(c: Context<AppEnv>, popup: boolean, to: string): Response {
 
 app.get('/api/auth/google', async (c) => {
   const next = safeNext(c.req.query('next'))
-  if (!next) throw new ApiError(400, 'next must be a path under /admin or /home.')
+  if (!next) throw new ApiError(400, 'next must be a path under /admin, /home or /protoverse.')
   const popup = c.req.query('popup') === '1'
 
   // Local sign-in: under `npm run dev` the button signs you straight in, without Google. The
@@ -223,7 +224,9 @@ app.get('/api/auth/callback', async (c) => {
 })
 
 app.post('/api/auth/student-logout', async (c) => {
-  await destroyStudentSession(c)
+  const student = await destroyStudentSession(c)
+  // A page of theirs still open in the Protoverse would go on being them.
+  if (student !== null) await tellRoom(c, student)
   return c.body(null, 204)
 })
 

@@ -50,7 +50,7 @@ const WRITE_GATES: readonly [RegExp, Gate | ((match: RegExpExecArray) => Gate)][
   [/^\/api\/admin\/email\/send$/, 'community'],
   [/^\/api\/admin\/email\/.+$/, 'shared'],
   // Reported cards on the student home, and what's done about them.
-  [/^\/api\/admin\/student-(?:reports|profiles|projects)\/[^/]+$/, 'community'],
+  [/^\/api\/admin\/student-(?:reports|profiles|projects|posts|replies|speech|posting)\/[^/]+$/, 'community'],
   // Announcements go to every student with a home, by email too when that's ticked.
   [/^\/api\/admin\/announcements(?:\/[^/]+)?$/, 'community'],
   [/^\/api\/admin\/hackathon-imports\/.+$/, 'community'],

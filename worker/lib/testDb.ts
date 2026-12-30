@@ -44,10 +44,10 @@ class Statement {
   }
 
   /** What batch() runs: every statement as a query, the way D1 answers a batch. */
-  allSync(): { results: unknown[] } {
+  allSync(): { results: unknown[]; meta: { changes?: number } } {
     const statement = this.db.prepare(this.sql)
     // A statement that returns no columns (an UPDATE without RETURNING) can't be read with all().
-    return statement.columns().length ? { results: statement.all(...this.params) } : (statement.run(...this.params), { results: [] })
+    return statement.columns().length ? { results: statement.all(...this.params), meta: {} } : { results: [], meta: { changes: Number(statement.run(...this.params).changes) } }
   }
 }
 

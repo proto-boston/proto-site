@@ -1,0 +1,680 @@
+/* The Protoverse (Protoverse.tsx): the world fills the page, and everything else floats over its edges. */
+
+.page {
+  --press: 0.96;
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  background: var(--harbor);
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+}
+
+.canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* Kept over someone's head by engine.ts, from the middle of the page. */
+.anchor,
+.here,
+.label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.anchor:has(.full) {
+  z-index: 2;
+}
+
+/* A scrap of the print's cream paper, with its corners cut in squares like everything else here. */
+.bubble {
+  --cut: 4px;
+  position: relative;
+  width: max-content;
+  max-width: 232px;
+  margin-bottom: 10px;
+  padding: 9px 12px 10px;
+  background: var(--paper);
+  color: var(--harbor);
+  font-size: 14px;
+  line-height: 1.35;
+  text-wrap: pretty;
+  clip-path: polygon(
+    0 var(--cut), var(--cut) var(--cut), var(--cut) 0,
+    calc(100% - var(--cut)) 0, calc(100% - var(--cut)) var(--cut), 100% var(--cut),
+    100% calc(100% - var(--cut)), calc(100% - var(--cut)) calc(100% - var(--cut)), calc(100% - var(--cut)) 100%,
+    var(--cut) 100%, var(--cut) calc(100% - var(--cut)), 0 calc(100% - var(--cut))
+  );
+}
+
+/* A project popping up: its picture in a cream frame, with its name and what people think of it on the picture. */
+.card {
+  width: 220px;
+  max-width: none;
+  padding: 5px;
+  color: var(--ink);
+  pointer-events: auto;
+}
+
+.card a {
+  position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* What's gaining this week is framed in the colour of its lights. */
+.card[data-hot] {
+  background: var(--sun);
+}
+
+/* What's written on the picture is written on the dark. */
+.card a::after {
+  content: '';
+  position: absolute;
+  inset: 25% 0 0;
+  background: linear-gradient(transparent, rgb(var(--harbor-rgb) / 0.8) 48%, rgb(var(--harbor-rgb) / 0.95));
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
+}
+
+.titled {
+  position: absolute;
+  inset: auto 10px 37px;
+  z-index: 1;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.counts {
+  position: absolute;
+  inset: auto 9px 9px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.counts > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.counts button {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.counts button[aria-pressed='true'] {
+  background: var(--sun);
+  color: var(--harbor);
+}
+
+.counts button:active {
+  scale: var(--press);
+}
+
+.card :is(a, button):focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .card a:hover .titled {
+    text-decoration: underline;
+  }
+
+  .counts button[aria-pressed='false']:hover {
+    background: rgb(255 255 255 / 0.16);
+  }
+}
+
+/* Its tail, two squares going down to whoever is speaking. */
+.anchor::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 4px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 -2px var(--paper);
+}
+
+.anchor::before {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 4px;
+  background: var(--paper);
+}
+
+/* Said out loud, just now: it goes over everything else. */
+.anchor:has(.spoken) {
+  z-index: 3;
+}
+
+.spoken {
+  max-width: 260px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+/* Its time is up. */
+.anchor[data-going] {
+  opacity: 0;
+}
+
+/* It would be under the bar along the top. */
+:is(.anchor, .here, .label)[data-under] {
+  opacity: 0;
+}
+
+/* The name of someone who's here themselves. Residents don't have one. */
+.here {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(var(--iris-deep-rgb));
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.who {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.who span {
+  color: var(--sun-deep);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* A post can be long: what's overhead is its beginning, and the board has the rest. */
+.line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+.full .line {
+  -webkit-line-clamp: 6;
+}
+
+.drawn {
+  width: 144px;
+  height: 96px;
+  margin-top: 6px;
+}
+
+.full {
+  min-width: 200px;
+  max-width: 264px;
+  font-size: 15px;
+}
+
+.bubble .making {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgb(var(--harbor-rgb) / 0.16);
+  font-weight: 500;
+}
+
+.picture {
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.label {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--harbor-rgb) / 0.82);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* A question over the people round it, on as many as two lines. */
+.label[data-role='question'] {
+  display: -webkit-box;
+  width: max-content;
+  max-width: 220px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  background: var(--paper);
+  color: var(--harbor);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.signpost span {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The way to a place that's past the edge of the page. */
+.signpost {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--navy);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.signpost[data-out] {
+  display: flex;
+}
+
+.signpost::before {
+  content: '';
+  width: 8px;
+  height: 10px;
+  background: var(--sky);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  rotate: var(--turn);
+}
+
+.signpost[data-ink='2']::before {
+  background: var(--sun);
+}
+
+.signpost[data-ink='3']::before {
+  background: var(--iris);
+}
+
+.signpost[data-ink='4']::before {
+  background: var(--rose);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bubble {
+    transform-origin: 50% 100%;
+    animation: open 180ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .card {
+    animation-duration: 260ms;
+  }
+
+  .anchor {
+    transition: opacity 160ms ease-out;
+  }
+
+  .label {
+    animation: arrive 400ms 1.7s ease-out both;
+  }
+
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Over the edges ---- */
+
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 20px 24px 44px;
+  /* The world goes dark behind them, so the words read over anything. */
+  background: linear-gradient(rgb(var(--harbor-rgb) / 0.92), rgb(var(--harbor-rgb) / 0.62) 55%, rgb(var(--harbor-rgb) / 0));
+  pointer-events: none;
+}
+
+.top > *,
+.foot > * {
+  pointer-events: auto;
+}
+
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.name h1 {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.name a {
+  order: 1;
+  color: var(--iris);
+  text-underline-offset: 4px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ways {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--navy);
+}
+
+.ways button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ways button[aria-pressed='true'] {
+  background: rgb(var(--frost-rgb) / 0.14);
+  color: var(--ink);
+}
+
+.search {
+  position: relative;
+}
+
+.search input {
+  /* It gives way first, so the bar stays on one line. */
+  width: clamp(148px, 100vw - 826px, 248px);
+  height: 46px;
+  padding: 0 44px 0 16px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--navy);
+  color: var(--ink);
+  font: inherit;
+}
+
+.search input::placeholder {
+  color: var(--ink-soft);
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.search button {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+}
+
+.search button svg {
+  width: 12px;
+  height: 12px;
+}
+
+.found {
+  position: absolute;
+  top: 88px;
+  right: 24px;
+  margin: 0;
+  font-weight: 500;
+}
+
+.foot {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 44px 24px 20px;
+  background: linear-gradient(rgb(var(--harbor-rgb) / 0), rgb(var(--harbor-rgb) / 0.62) 45%, rgb(var(--harbor-rgb) / 0.92));
+  pointer-events: none;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.keys span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.keys kbd {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--navy);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.keys kbd:last-of-type {
+  margin-inline-end: 6px;
+}
+
+.zoom {
+  display: flex;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--navy);
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.zoom button:disabled {
+  color: var(--ink-soft);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.zoom svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+/* Their project's own picture, where it has one. */
+.bubble .making img {
+  flex: none;
+  width: 36px;
+  height: 30px;
+  object-fit: cover;
+}
+
+/* What your person can do, each with its number key. */
+.reactions {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--navy);
+}
+
+.reactions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.reactions kbd {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: rgb(var(--frost-rgb) / 0.1);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* A red dot when someone has answered you. */
+.forum {
+  position: relative;
+}
+
+.forum[data-waiting]::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rose);
+}
+
+/* With the board open the keys make way for it. */
+.page[data-board] .foot {
+  right: 440px;
+}
+
+.page[data-board] .keys {
+  display: none;
+}
+
+@media (hover: hover) {
+  :is(.ways button, .search button, .reactions button, .zoom button:not(:disabled), .signpost):hover {
+    color: var(--ink);
+    background: rgb(var(--frost-rgb) / 0.08);
+  }
+}
+
+:is(.ways button, .reactions button, .search button, .search input, .zoom button, .name a, .signpost):focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}

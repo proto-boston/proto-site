@@ -321,6 +321,8 @@ export interface OpenResult {
 
 export interface HomeData {
   me: Student
+  /** Whether the Protoverse shows them to people who haven't signed in. */
+  shown: boolean
   /** The latest one they haven't said how it went, or null. */
   result: OpenResult | null
   /** What the board has told them, newest first. */

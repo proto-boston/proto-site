@@ -174,3 +174,61 @@ Not sure which to pick? If it’s your first, start with one close to Boston.', 
 -- A report for the portal's list, so there's one to look at.
 INSERT INTO student_reports (student_id, reporter_id, reason, note)
 SELECT a.id, b.id, 'spam', 'Sample report. A project’s link goes to a shop.' FROM students a JOIN students b ON b.email = 'priya@bu.edu' WHERE a.email = 'sam@bu.edu';
+
+-- The Protoverse. Deleting the students above took their posts, replies, likes and reports with them.
+
+-- A few have changed their person. Felix only shows to signed-in students.
+UPDATE students SET look = '{"hair":1,"outfit":2,"skin":1,"locks":0,"top":3,"trim":0,"legs":1,"shoes":0}' WHERE email = 'maya@bu.edu';
+UPDATE students SET look = '{"hair":3,"outfit":0,"skin":2,"locks":1,"top":1,"trim":0,"legs":0,"shoes":0}' WHERE email = 'omar@bu.edu';
+UPDATE students SET look = '{"hair":2,"outfit":1,"skin":0,"locks":1,"top":2,"trim":0,"legs":1,"shoes":0}' WHERE email = 'lucia@bu.edu';
+UPDATE students SET public = 0 WHERE email = 'felix@bu.edu';
+
+-- One of each kind, a solved question, and one that reports have hidden. All over an hour old, so
+-- nobody starts at their limit.
+WITH x (email, kind, text, project, topics, ago) AS (VALUES
+  ('maya@bu.edu', 'update', 'The plant sent its first text. It was not polite about being dry.', 'Plant That Texts You', '["Hardware"]', '-2 hours'),
+  ('omar@bu.edu', 'help', 'The arm drops the box halfway up. More motor, or a lighter arm?', 'Cereal Arm', '["Hardware"]', '-5 hours'),
+  ('priya@bu.edu', 'help', 'How do you clean a column that has three kinds of dates in it?', NULL, '["Data Science"]', '-1 day'),
+  ('lucia@bu.edu', 'talk', 'Anyone want to walk over to the prep night together?', NULL, '[]', '-2 days'),
+  ('sam@bu.edu', 'talk', 'Selling my old keyboard, link in my profile.', NULL, '[]', '-3 days')
+)
+INSERT INTO protoverse_posts (student_id, kind, text, project_id, topics, created_at)
+SELECT s.id, x.kind, x.text, (SELECT id FROM student_projects WHERE student_id = s.id AND title = x.project), x.topics, datetime('now', x.ago)
+FROM x JOIN students s ON s.email = x.email ORDER BY datetime('now', x.ago);
+
+-- A drawing: a sun over the sea.
+WITH RECURSIVE n (i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 1535),
+  square (ink) AS (SELECT CASE
+    WHEN (i % 48 - 24) * (i % 48 - 24) + (i / 48 - 20) * (i / 48 - 20) < 90 AND i / 48 < 21 THEN '5'
+    WHEN i / 48 >= 21 THEN CASE WHEN (i % 48 + i / 48 * 3) % 11 < 3 THEN '3' ELSE '2' END
+    ELSE '0' END FROM n ORDER BY i)
+INSERT INTO protoverse_posts (student_id, kind, text, drawing, created_at)
+SELECT s.id, 'drawing', 'From the river this morning', (SELECT group_concat(ink, '') FROM square), datetime('now', '-90 minutes') FROM students s WHERE s.email = 'hana@bu.edu';
+
+WITH x (asker, start, email, text) AS (VALUES
+  ('omar@bu.edu', 'The arm drops%', 'maya@bu.edu', 'Lighter arm first. Cardboard will tell you in an hour.'),
+  ('omar@bu.edu', 'The arm drops%', 'sam@bu.edu', 'Or a counterweight at the back.'),
+  ('priya@bu.edu', 'How do you clean%', 'noor@bu.edu', 'Parse each kind on its own, then check what is left over.'),
+  ('maya@bu.edu', 'The plant sent%', 'theo@bu.edu', 'I would pay for a rude plant.')
+)
+INSERT INTO protoverse_replies (post_id, student_id, text, created_at)
+SELECT p.id, s.id, x.text, datetime('now', '-70 minutes') FROM x JOIN students a ON a.email = x.asker JOIN protoverse_posts p ON p.student_id = a.id AND p.text LIKE x.start JOIN students s ON s.email = x.email;
+
+UPDATE protoverse_posts SET solved_at = datetime('now', '-1 hour'), helper_id = (SELECT id FROM students WHERE email = 'noor@bu.edu')
+WHERE student_id = (SELECT id FROM students WHERE email = 'priya@bu.edu') AND kind = 'help';
+
+INSERT INTO protoverse_news (student_id, kind, post_id, from_id, reply_id)
+SELECT p.student_id, 'reply', p.id, r.student_id, r.id FROM protoverse_replies r JOIN protoverse_posts p ON p.id = r.post_id;
+INSERT INTO protoverse_news (student_id, kind, post_id, from_id)
+SELECT helper_id, 'thanks', id, student_id FROM protoverse_posts WHERE helper_id IS NOT NULL;
+
+-- Three people reported the keyboard, so it's hidden until the board looks.
+INSERT INTO protoverse_reports (post_id, reporter_id, reason, note)
+SELECT p.id, s.id, 'spam', 'Sample report.' FROM protoverse_posts p JOIN students s ON s.email IN ('maya@bu.edu', 'theo@bu.edu', 'priya@bu.edu') WHERE p.text LIKE 'Selling my old%';
+UPDATE protoverse_posts SET hidden_at = datetime('now') WHERE text LIKE 'Selling my old%';
+
+-- Enough likes on the plant for the world to show it, and one on the arm.
+INSERT INTO protoverse_likes (project_id, student_id)
+SELECT p.id, s.id FROM student_projects p JOIN students s ON s.email IN ('theo@bu.edu', 'sam@bu.edu', 'hana@bu.edu', 'omar@bu.edu') WHERE p.title = 'Plant That Texts You';
+INSERT INTO protoverse_likes (project_id, student_id)
+SELECT p.id, s.id FROM student_projects p JOIN students s ON s.email = 'maya@bu.edu' WHERE p.title = 'Cereal Arm';

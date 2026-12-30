@@ -23,7 +23,7 @@ import styles from './student.module.css'
 /** The lines for skills in their own words, by index. */
 const LINES = Array.from({ length: MAX_SKILLS }, (_, index) => index)
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
+export function Part({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
   return (
     <section className={styles.part} aria-labelledby={id}>
@@ -56,7 +56,7 @@ const atField = (error: unknown) => {
  * Everything about you, and the card it makes. Before it's published it can be saved as a draft with
  * any of it missing, or looked at as others will see it; after that there's one button, and it's live.
  */
-export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise<void> | void }) {
+export function ProfileForm({ me, onDone, children }: { me: Student; onDone: () => Promise<void> | void; /** A last part of its own, in setting up. */ children?: ReactNode }) {
   const [brings, setBrings] = useState(me.brings)
   const [major, setMajor] = useState(me.major)
   const [year, setYear] = useState(me.year as (typeof YEARS)[number] | '')
@@ -211,6 +211,7 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
                 </div>
               ))}
             </Part>
+            {children}
           </Form>
         </div>
         <ProfilePreview me={draft} />

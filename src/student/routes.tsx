@@ -1,7 +1,9 @@
 import { redirect, type RouteObject, type ShouldRevalidateFunction } from 'react-router'
+import type { Verse } from '../../shared/protoverse'
 import { LoadError, PageLoading } from '../components/RouteStates'
 import { DIRECTORY_PATH } from '../content/studentHome'
-import { loadHackathon, loadHome } from './data'
+import { api } from '../lib/api'
+import { loadHackathon, loadHome, loadMail } from './data'
 import { StudentHome } from './StudentHome'
 
 // The student home. Signing in is one of the site's pages, inside its Layout; everything after it
@@ -12,6 +14,20 @@ export const signInRoute: RouteObject = {
   path: 'home/sign-in',
   lazy: { Component: async () => (await import('./SignIn')).SignIn },
   HydrateFallback: PageLoading,
+}
+
+/** Everyone's projects as a crowd to walk through. Anyone can look, so it's outside the signed-in pages. */
+export const protoverseRoute: RouteObject = {
+  path: 'protoverse',
+  loader: ({ request }) => {
+    const post = /^post:(\d+)$/.exec(new URL(request.url).searchParams.get('at') ?? '')?.[1]
+    return api<Verse>(post ? `/protoverse?post=${post}` : '/protoverse', { signal: request.signal })
+  },
+  // What's open and how they're grouped is in the address too, and none of it needs new data.
+  shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) => (currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate),
+  lazy: { Component: async () => (import.meta.env.DEV && window.location.search.includes('stage=') ? (await import('../protoverse/Stage')).Stage : (await import('../protoverse/Protoverse')).Protoverse) },
+  HydrateFallback: PageLoading,
+  ErrorBoundary: LoadError,
 }
 
 const page = { HydrateFallback: PageLoading, ErrorBoundary: LoadError }
@@ -26,7 +42,7 @@ export const studentRoute: RouteObject = {
   children: [
     {
       index: true,
-      loader: ({ request }) => loadHome(request),
+      loader: ({ request }) => loadMail(request),
       shouldRevalidate: unlessOnlySearch,
       lazy: { Component: async () => (await import('./Dashboard')).Dashboard },
       ...page,
@@ -62,7 +78,7 @@ export const studentRoute: RouteObject = {
     },
     {
       path: 'inbox',
-      loader: ({ request }) => loadHome(request),
+      loader: ({ request }) => loadMail(request),
       lazy: { Component: async () => (await import('./Inbox')).Inbox },
       ...page,
     },

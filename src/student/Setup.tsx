@@ -4,13 +4,15 @@ import type { HomeData, Student } from '../../shared/home'
 import { SETUP_STEPS, setupLeft, type SetupStep, type Social } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { BRAND, PROTO_DISCORD } from '../content/site'
+import { VISITORS } from '../content/protoverseYou'
 import { HOME_PATH, PACE_PAGE, PACE_PATH, PROFILE_PATH, SELECT_PATH, SETUP, SETUP_PATH, SOCIAL_PATH } from '../content/studentHome'
 import { api } from '../lib/api'
 import { useAct } from './data'
 import { CheckIcon, DiscordIcon } from './icons'
 import { Problem } from './parts'
 import { PaceForm } from './PaceForm'
-import { ProfileForm } from './ProfileForm'
+import { Part, ProfileForm } from './ProfileForm'
+import { ShowSwitch } from './ShowSwitch'
 import { Account, Head, Logo, Shell } from './Shell'
 import look from './setup.module.css'
 import styles from './student.module.css'
@@ -78,12 +80,16 @@ const after = (me: Student, done: SetupStep) => {
 
 /** /home/setup: your profile, the first step. */
 export function SetupProfile() {
-  const { me } = useLoaderData<HomeData>()
+  const { me, shown } = useLoaderData<HomeData>()
   const navigate = useNavigate()
   if (setupLeft(me).length === 0) return <Navigate to={`${PROFILE_PATH}?edit`} replace />
   return (
     <SetupShell me={me} step="profile" {...SETUP.profile}>
-      <ProfileForm me={me} onDone={() => navigate(after(me, 'profile'))} />
+      <ProfileForm me={me} onDone={() => navigate(after(me, 'profile'))}>
+        <Part title={VISITORS.part}>
+          <ShowSwitch shown={shown} label={VISITORS.setup} />
+        </Part>
+      </ProfileForm>
     </SetupShell>
   )
 }

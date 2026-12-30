@@ -55,10 +55,12 @@ export async function createStudentSession(c: Context<AppEnv>, { sub, name, ...a
   setCookie(c, COOKIE, token, { path: '/', httpOnly: true, secure: true, sameSite: 'Lax', expires })
 }
 
-export async function destroyStudentSession(c: Context<AppEnv>): Promise<void> {
+/** Answers with whose it was, or null. */
+export async function destroyStudentSession(c: Context<AppEnv>): Promise<number | null> {
   const token = getCookie(c, COOKIE)
-  if (token) await c.env.DB.prepare('DELETE FROM student_sessions WHERE token_hash = ?').bind(await sha256(token)).run()
+  const was = token ? await c.env.DB.prepare('DELETE FROM student_sessions WHERE token_hash = ? RETURNING student_id').bind(await sha256(token)).first<{ student_id: number }>() : null
   deleteCookie(c, COOKIE, { path: '/', secure: true })
+  return was?.student_id ?? null
 }
 
 interface StudentRow extends ProfileRow {

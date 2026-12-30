@@ -1,0 +1,110 @@
+/* What's been said nearby, and the box to say something back. It sits over the keys, at the left. */
+.together {
+  position: absolute;
+  bottom: 72px;
+  left: 24px;
+  display: grid;
+  gap: 8px;
+  width: 340px;
+  pointer-events: auto;
+}
+
+.heard {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--navy);
+  list-style: none;
+}
+
+.heard p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.heard strong {
+  font-weight: 600;
+}
+
+.heard p > button {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--iris);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.problem {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--navy);
+  color: var(--rose);
+  font-size: 15px;
+}
+
+.say {
+  display: flex;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--navy);
+}
+
+.say:focus-within {
+  border-color: var(--iris);
+}
+
+.say input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.say input::placeholder {
+  color: var(--ink-soft);
+}
+
+.say button {
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .say button:hover {
+    background: rgb(var(--frost-rgb) / 0.1);
+  }
+}
+
+.together :is(button):focus-visible {
+  outline: 2px solid var(--iris);
+  outline-offset: 2px;
+}

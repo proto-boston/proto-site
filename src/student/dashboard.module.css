@@ -780,3 +780,11 @@ a.news {
     padding-block: 20px;
   }
 }
+
+/* The date, and beside it the way into the Protoverse. */
+.lede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
+}
