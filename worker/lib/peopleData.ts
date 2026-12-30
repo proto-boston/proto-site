@@ -61,6 +61,7 @@ interface ContactRow {
   notes: string
   link: string
   owner_email: string | null
+  member_id: number | null
   created_by: string
   created_at: string
 }
@@ -85,7 +86,7 @@ const MEMBER_COLUMNS = 'id, name, email, school, field, year, track, building, s
 // Someone found before we knew how to reach them has no email. It reads as '' here, and every match on
 // an email below has to leave '' out.
 const CONTACT_SELECT = `SELECT c.id, c.name, COALESCE(c.email, '') AS email, c.kind, c.org_id, o.name AS org_name, c.title, c.notes, c.link,
-  c.owner_email, c.created_by, c.created_at FROM contacts c LEFT JOIN orgs o ON o.id = c.org_id`
+  c.owner_email, c.member_id, c.created_by, c.created_at FROM contacts c LEFT JOIN orgs o ON o.id = c.org_id`
 
 /** What a touch's raw label (an interaction's kind, or a source) reads as. */
 function touchLabel(label: string): string {
@@ -172,7 +173,9 @@ export async function loadPeople(db: D1Database): Promise<PeopleIndex> {
     const extra = foldedInto.get(member.id) ?? []
     // A member who's also a contact at an org (a student who works at a startup) keeps that org.
     const atOrg = extra.find((contact) => contact.org_id !== null)
-    const keys = [`m:${member.id}`, `e:${emailKey(member.email)}`, ...extra.map((contact) => `c:${contact.id}`)]
+    // Linked by hand, a contact can have another address than the one they signed up with.
+    const emails = new Set([member.email, ...extra.map((contact) => contact.email)].filter(Boolean).map(emailKey))
+    const keys = [`m:${member.id}`, ...[...emails].map((email) => `e:${email}`), ...extra.map((contact) => `c:${contact.id}`)]
     summaries.push({
       key: personKey({ type: 'member', id: member.id }),
       type: 'member',
@@ -395,34 +398,35 @@ export async function loadPersonDetail(db: D1Database, ref: PersonRef, index?: P
     ? [...people.fold].filter(([, folded]) => folded === member.id).map(([contactId]) => contactId)
     : [ref.id]
   const ids = inList(contactIds)
-  const email = self.email
+  // Every address they have: a contact linked to a member can come with a second one.
+  const emails = JSON.stringify([...new Set([self.email, ...contactIds.map((id) => people.contacts.get(id)?.email ?? '')].filter(Boolean).map(emailKey))])
   const mid = member?.id ?? null
   const link = linker(people)
 
   const results = await db.batch([
     db
       .prepare(
-        `SELECT r.id, r.event_id, r.created_at, e.title, e.date FROM rsvps r JOIN events e ON e.id = r.event_id WHERE r.email = ?`,
+        `SELECT r.id, r.event_id, r.created_at, e.title, e.date FROM rsvps r JOIN events e ON e.id = r.event_id WHERE r.email IN (SELECT value FROM json_each(?))`,
       )
-      .bind(email),
-    db.prepare('SELECT id, target, spend, amount, status, created_at FROM fund_interest WHERE email = ?').bind(email),
-    db.prepare('SELECT id, role_title, status, created_at FROM role_applications WHERE email = ?').bind(email),
-    db.prepare('SELECT id, role, note, created_at FROM board_interest WHERE email = ?').bind(email),
-    db.prepare('SELECT id, company, stage, status, created_at FROM founder_applications WHERE email = ?').bind(email),
+      .bind(emails),
+    db.prepare('SELECT id, target, spend, amount, status, created_at FROM fund_interest WHERE email IN (SELECT value FROM json_each(?))').bind(emails),
+    db.prepare('SELECT id, role_title, status, created_at FROM role_applications WHERE email IN (SELECT value FROM json_each(?))').bind(emails),
+    db.prepare('SELECT id, role, note, created_at FROM board_interest WHERE email IN (SELECT value FROM json_each(?))').bind(emails),
+    db.prepare('SELECT id, company, stage, status, created_at FROM founder_applications WHERE email IN (SELECT value FROM json_each(?))').bind(emails),
     db
       .prepare(
         `SELECT id, request, subject, status, owner_email, sent_at, created_at FROM asks
-         WHERE contact_id IN ${ids} OR lower(to_email) = lower(?)`,
+         WHERE contact_id IN ${ids} OR lower(to_email) IN (SELECT value FROM json_each(?))`,
       )
-      .bind(...contactIds, email),
+      .bind(...contactIds, emails),
     db
       .prepare(
         `SELECT t.id, t.subject, t.status, t.last_message_at, (SELECT COUNT(*) FROM mail_messages m WHERE m.thread_id = t.id) AS count
          FROM mail_threads t
          WHERE t.ask_id IS NULL AND (t.contact_id IN ${ids}
-           OR (? <> '' AND t.id IN (SELECT thread_id FROM mail_messages WHERE from_email = ? OR to_addrs LIKE ?)))`,
+           OR t.id IN (SELECT m.thread_id FROM mail_messages m JOIN json_each(?) e ON m.from_email = e.value OR instr(lower(m.to_addrs), e.value) > 0))`,
       )
-      .bind(...contactIds, email, email, `%${email.replace(/[%_]/g, '')}%`),
+      .bind(...contactIds, emails),
     db
       .prepare(
         `SELECT i.id, i.kind, i.happened_on, i.summary, i.deal_id, i.created_by, o.name AS org_name, d.title AS deal_title

@@ -156,17 +156,42 @@ export function consentGone(db: D1Database, which: string, gate = '1'): D1Prepar
   ]
 }
 
+/** Someone being removed: their contacts, and the member they are when it isn't one of those that says so. */
+export interface Leaving {
+  contacts: number[]
+  member?: number
+}
+
+/**
+ * Which consents (`c`, on a win or on content) are theirs, as a condition on `c`: the ones tied to them, and
+ * the ones only typed under their name, which is how the Wins page records them. A name someone else in
+ * People has too could be either of them, so those are left for a person to look at. The lookup sits in a
+ * FROM because D1 refuses conditions nested over 100 deep, and one in a FROM doesn't count towards that.
+ */
+export function consentIsTheirs(table: 'win_consents' | 'content_consents', { contacts, member }: Leaving): string {
+  const ids = contacts.map(Math.trunc).join(', ')
+  const members = `SELECT m.id FROM members m WHERE m.id = ${member === undefined ? 'NULL' : Math.trunc(member)}
+    OR EXISTS (SELECT 1 FROM contacts x WHERE x.id IN (${ids}) AND (x.member_id = m.id OR (x.member_id IS NULL AND x.email = m.email)))`
+  const people = `SELECT x.id FROM contacts x WHERE x.id IN (${ids}) OR x.member_id IN (${members}) OR x.email IN (SELECT email FROM members WHERE id IN (${members}))`
+  const named = SAME('o.name', 'c.person_name')
+  return `c.rowid IN (SELECT id FROM (SELECT c.rowid AS id FROM ${table} c WHERE c.contact_id IN (${people}) OR (c.contact_id IS NULL
+    AND (EXISTS (SELECT 1 FROM contacts o WHERE o.id IN (${people}) AND ${named}) OR EXISTS (SELECT 1 FROM members o WHERE o.id IN (${members}) AND ${named}))
+    AND NOT EXISTS (SELECT 1 FROM contacts o WHERE o.id NOT IN (${people}) AND ${named})
+    AND NOT EXISTS (SELECT 1 FROM members o WHERE o.id NOT IN (${members}) AND ${named}))))`
+}
+
 /** Someone erased comes off every win they agreed to be on, drafts too. The others' answers stand; the approvals don't. */
-export function leaveWins(db: D1Database, contactId: number, gate = '1'): D1PreparedStatement[] {
-  const mine = `SELECT win_id FROM win_consents WHERE contact_id = ${Math.trunc(contactId)}`
+export function leaveWins(db: D1Database, who: Leaving, gate = '1'): D1PreparedStatement[] {
+  const theirs = consentIsTheirs('win_consents', who)
+  const mine = `SELECT c.win_id FROM win_consents c WHERE ${theirs}`
   return [
     db.prepare(
       `UPDATE wins SET published = 0, updated_at = datetime('now'), team = (SELECT COALESCE(json_group_array(json(p.value)), '[]') FROM json_each(wins.team) p
-         WHERE NOT EXISTS (SELECT 1 FROM win_consents c WHERE c.win_id = wins.id AND c.contact_id = ${Math.trunc(contactId)} AND ${SAME('c.person_name', "json_extract(p.value, '$.name')")}))
+         WHERE NOT EXISTS (SELECT 1 FROM win_consents c WHERE c.win_id = wins.id AND ${theirs} AND ${SAME('c.person_name', "json_extract(p.value, '$.name')")}))
        WHERE id IN (${mine}) AND ${gate}`,
     ),
     db.prepare(`UPDATE win_reviews SET scout_by = NULL, scout_at = NULL, admin_by = NULL, admin_at = NULL WHERE win_id IN (${mine}) AND ${gate}`),
-    db.prepare(`DELETE FROM win_consents WHERE contact_id = ${Math.trunc(contactId)} AND ${gate}`),
+    db.prepare(`DELETE FROM win_consents AS c WHERE ${theirs} AND ${gate}`),
   ]
 }
 

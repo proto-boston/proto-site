@@ -139,8 +139,17 @@ app.delete('/api/admin/content/:resource/:id', async (c) => {
   const id = idParam(c)
   if (spec.resource === 'roles') await guardRoleChange(c, id, null)
   if (spec.resource === 'events') {
-    const kept = await c.env.DB.prepare('SELECT 1 FROM event_checkins WHERE event_id = ? UNION SELECT 1 FROM event_participation WHERE event_id = ? UNION SELECT 1 FROM event_attendance_totals WHERE event_id = ?').bind(id, id, id).first()
-    if (kept) throw new ApiError(409, 'Attendance is recorded for this event, so it can’t be deleted. Unpublish it instead.')
+    // A check-in opened by mistake, with nobody and no headcount on it, goes with the event.
+    const kept = `(EXISTS (SELECT 1 FROM event_checkins WHERE event_id = ?1 AND headcount IS NOT NULL) OR EXISTS (SELECT 1 FROM event_import_rows WHERE event_id = ?1)
+      OR EXISTS (SELECT 1 FROM event_participation WHERE event_id = ?1) OR EXISTS (SELECT 1 FROM event_attendance_totals WHERE event_id = ?1))`
+    const [, gone, there] = await c.env.DB.batch([
+      c.env.DB.prepare(`DELETE FROM event_checkins WHERE event_id = ?1 AND NOT ${kept}`).bind(id),
+      c.env.DB.prepare(`DELETE FROM events WHERE id = ?1 AND NOT ${kept} RETURNING id`).bind(id),
+      c.env.DB.prepare('SELECT 1 FROM events WHERE id = ?').bind(id),
+    ])
+    if (there.results.length) throw new ApiError(409, 'Attendance is recorded for this event, so it can’t be deleted. Unpublish it instead.')
+    if (!gone.results.length) throw new ApiError(404, 'Not found.')
+    return c.body(null, 204)
   }
   const { meta } = await c.env.DB.prepare(`DELETE FROM ${spec.table} WHERE id = ?`).bind(id).run()
   if (!meta.changes) throw new ApiError(404, 'Not found.')

@@ -190,10 +190,10 @@ app.delete('/api/admin/members/:id', async (c) => {
   // For good, and an admin's call. Anything Scouting has on them goes first.
   requireGate(c, 'admin')
   const id = idParam(c)
-  await removeMemberScouting(c.env.DB, id)
-  const member = await c.env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(id).first<{ email: string }>()
+  const member = await c.env.DB.prepare('SELECT id, email FROM members WHERE id = ?').bind(id).first<{ id: number; email: string }>()
   if (!member) throw new ApiError(404, 'No such member.')
   await c.env.DB.batch([
+    ...(await removeMemberScouting(c.env.DB, member)),
     c.env.DB.prepare('DELETE FROM rsvps WHERE email = ?').bind(member.email),
     c.env.DB.prepare('DELETE FROM fund_interest WHERE email = ?').bind(member.email),
     c.env.DB.prepare('DELETE FROM role_applications WHERE email = ?').bind(member.email),
