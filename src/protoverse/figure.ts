@@ -115,7 +115,7 @@ const BUILD = {
   ankle: [0, 2.6, -0.6] as Vec,
   stance: 2.9,
   tail: [0, -7, -11] as Vec,
-  hem: [0, -8, 0] as Vec,
+  hem: [0, -2.6, 0] as Vec,
 }
 
 // ---- Shapes ------------------------------------------------------------------------------------
@@ -164,26 +164,27 @@ const mark = (x: number, y: number, w: number, h: number, ink: number, ...faces:
   faces: faces.reduce((bits, face) => bits | (1 << FACES.indexOf(face)), 0),
 })
 
-/** Every face from fourteen marks: the open eyes first, then what the other faces swap in. */
+/** Every face from fifteen marks: the open eyes first, then what the other faces swap in. Set high and wide, because we look down on them. */
 const FACE: readonly Part[] = [
-  mark(3.5, -0.6, 2, 2, EYE, 'calm', 'happy', 'thinking', 'focused'),
-  mark(-3.5, -0.6, 2, 2, EYE, 'calm', 'happy', 'thinking', 'focused'),
-  mark(0, -4.4, 3, 1, SKIN_SHADE, 'calm', 'focused', 'thinking'),
+  mark(4.2, 0.8, 2, 2, EYE, 'calm', 'happy', 'thinking', 'focused'),
+  mark(-4.2, 0.8, 2, 2, EYE, 'calm', 'happy', 'thinking', 'focused'),
+  mark(0, -3, 3, 1, SKIN_SHADE, 'calm', 'focused', 'thinking'),
   // A smile is a line with its corners turned up.
-  mark(0, -4.8, 4, 1, EYE, 'happy'),
-  mark(2.6, -3.9, 1, 1, EYE, 'happy', 'laughing'),
-  mark(-2.6, -3.9, 1, 1, EYE, 'happy', 'laughing'),
+  mark(0, -3.4, 4, 1, EYE, 'happy'),
+  mark(2.7, -2.5, 1, 1, EYE, 'happy', 'laughing'),
+  mark(-2.7, -2.5, 1, 1, EYE, 'happy', 'laughing'),
   // Eyes shut: creased with laughing, or just shut.
-  mark(3.5, -0.4, 3, 1, EYE, 'laughing', 'sleepy'),
-  mark(-3.5, -0.4, 3, 1, EYE, 'laughing', 'sleepy'),
-  mark(0, -5, 4, 2, EYE, 'laughing'),
-  mark(3.5, -0.2, 2, 3, EYE, 'surprised'),
-  mark(-3.5, -0.2, 2, 3, EYE, 'surprised'),
-  mark(0, -4.8, 2, 2, EYE, 'surprised', 'sleepy'),
-  // Brows down on the eyes: working at something.
-  mark(3.4, 1.2, 3, 1, HAIR, 'focused'),
-  // And one alone, cocked: wondering.
-  mark(-3.4, 1.6, 3, 1, HAIR, 'focused', 'thinking'),
+  mark(4.2, 1, 3, 1, EYE, 'laughing', 'sleepy'),
+  mark(-4.2, 1, 3, 1, EYE, 'laughing', 'sleepy'),
+  mark(4.2, 1.2, 2, 3, EYE, 'surprised'),
+  mark(-4.2, 1.2, 2, 3, EYE, 'surprised'),
+  // A mouth open: laughing, gasping, yawning.
+  mark(0, -3.6, 3, 2, EYE, 'laughing', 'surprised', 'sleepy'),
+  // Brows at rest, and brows down on the eyes for working at something. One of each is wondering.
+  mark(4.3, 3.6, 3, 1, HAIR, 'calm', 'happy', 'surprised', 'sleepy', 'thinking'),
+  mark(-4.3, 3.6, 3, 1, HAIR, 'calm', 'happy', 'surprised', 'sleepy'),
+  mark(4.1, 2.6, 3, 1, HAIR, 'focused'),
+  mark(-4.1, 2.6, 3, 1, HAIR, 'focused', 'thinking'),
 ]
 
 type Cloth = readonly [radius: number, mark: number, pattern?: number, second?: number]
@@ -198,27 +199,34 @@ interface Outfit {
   extra: readonly Part[]
 }
 
-const hem = (radius: number, ink: number) => cone('pelvis', [0, -1.8, 0], 'pelvis', [0, -0.4, 0], radius, radius, ink)
+const hem = (radius: number, ink: number) => cone('pelvis', [0, 0.2, 0], 'pelvis', [0, 1.4, 0], radius - 0.3, radius - 0.3, ink)
 const collar = (ink: number, radius = 4.6) => cone('chest', [0, 4.4, 0.4], 'chest', [0, 5.4, 0.2], radius, radius - 0.6, ink)
 const cuffs = (ink: number, radius = 2.5): Part[] => [cone('handL', [0, 2.2, 0], 'handL', [0, 3, 0], radius, radius, ink), cone('handR', [0, 2.2, 0], 'handR', [0, 3, 0], radius, radius, ink)]
 
 const WARDROBE: readonly Outfit[] = [
-  { name: 'tee', torso: [6, 6.3, TOP], upper: [2.7, TOP], fore: [2, SKIN], extra: [hem(6.5, TOP_SHADE), collar(TOP_SHADE), ball('chest', [2.6, 0.6, 5.6], [1.5, 1.5, 0.9], TRIM)] },
+  {
+    name: 'tee',
+    torso: [6, 6.3, TOP],
+    upper: [2.7, TOP],
+    fore: [2, SKIN],
+    // With a backpack: its straps come over the shoulders.
+    extra: [ball('chest', [0, -1.6, -6.8], [4.9, 5.4, 3.2], LEGS_SHADE), cone('chest', [3.6, 3.6, -3], 'chest', [3.4, -1, 5.8], 1.1, 1.1, TRIM), cone('chest', [-3.6, 3.6, -3], 'chest', [-3.4, -1, 5.8], 1.1, 1.1, TRIM), collar(TOP_SHADE)],
+  },
   {
     name: 'hoodie',
     torso: [6.5, 6.7, TOP],
     upper: [2.8, TOP],
     fore: [2.7, TOP],
     // The hood lies on the back, the pocket stands off the belly, and the hem and the neck are ribbed.
-    extra: [ball('chest', [0, 4.4, -5.2], [6.2, 4.2, 3.8], TOP_SHADE), ball('pelvis', [0, 2.4, 5.4], [4.6, 2.5, 2.1], TOP_SHADE), hem(7.1, TOP_SHADE), cone('chest', [0, 4.2, 1.4], 'chest', [0, 5.6, 0.8], 5.4, 4.8, TOP_SHADE)],
+    extra: [ball('chest', [0, 2.6, -6], [5.8, 4.8, 3.4], TOP_SHADE), ball('pelvis', [0, 2.4, 5.4], [4.6, 2.5, 2.1], TOP_SHADE), hem(7.1, TOP_SHADE), cone('chest', [0, 4.2, 1.4], 'chest', [0, 5.6, 0.8], 5.4, 4.8, TOP_SHADE)],
   },
   {
     name: 'jacket',
-    torso: [6.7, 6.9, TOP],
+    torso: [6, 6.2, TRIM],
     upper: [2.9, TOP],
     fore: [2.7, TOP],
-    // Worn open: the shirt under it stands a little proud down the middle, between two lapels.
-    extra: [cone('pelvis', [0, 0.2, 1], 'chest', [0, -1, 1], 6, 6.2, TRIM), ball('chest', [3.4, 3.6, 4.4], [2.4, 2.6, 2], TOP_SHADE), ball('chest', [-3.4, 3.6, 4.4], [2.4, 2.6, 2], TOP_SHADE), hem(7.1, TOP_SHADE)],
+    // Worn open over a shirt: a back and two fronts, each its own thickness, that don't meet in the middle.
+    extra: [ball('chest', [0, -2.6, -1.2], [7, 6.6, 6.1], TOP), ball('chest', [4.2, -2.6, 1.6], [3.4, 6.5, 5.4], TOP), ball('chest', [-4.2, -2.6, 1.6], [3.4, 6.5, 5.4], TOP), collar(TOP_SHADE, 5.4)],
   },
   { name: 'stripes', torso: [6.2, 6.5, TOP, BANDS, TRIM], upper: [2.7, TOP, BANDS, TRIM], fore: [2.5, TOP, BANDS, TRIM], extra: [hem(6.7, TRIM), collar(TRIM), ...cuffs(TRIM)] },
   {
@@ -226,7 +234,8 @@ const WARDROBE: readonly Outfit[] = [
     torso: [5.6, 6.1, TOP],
     upper: [2.7, TOP],
     fore: [2, SKIN],
-    extra: [cone('pelvis', [0, 1.5, 0], 'hem', [0, 1.4, 0], 6, 9.2, TOP), cone('hem', [0, 0.2, 0], 'hem', [0, 1.1, 0], 9.7, 9.5, TRIM), collar(TRIM, 5), cone('pelvis', [0, 2.8, 0], 'pelvis', [0, 3.6, 0], 6.1, 6.1, TRIM)],
+    // The skirt is a bell that swings a beat behind the hips, with a band round its edge.
+    extra: [ball('hem', [0, 0.6, 0], [8.8, 5.6, 8.4], TOP), ball('hem', [0, -2.6, 0], [8.5, 1.7, 8.1], TRIM), collar(TRIM, 5), cone('pelvis', [0, 2.8, 0], 'pelvis', [0, 3.6, 0], 6.1, 6.1, TRIM)],
   },
   {
     name: 'overalls',
@@ -261,16 +270,17 @@ function body(outfit: Outfit): Part[] {
     ball(`hand${side}`, O, [2.7, 2.7, 2.7], SKIN),
     cone(`hip${side}`, O, `knee${side}`, O, 3.2, 2.9, LEGS),
     cone(`knee${side}`, O, `foot${side}`, BUILD.ankle, 2.9, 2.7, LEGS),
-    ball(`foot${side}`, [0, 2.3, 1.7], [3.3, 2.5, 4.9], SHOES),
+    // The sole is the lower half, in white.
+    ball(`foot${side}`, [0, 2.3, 1.7], [3.3, 2.5, 4.9], WHITE, BANDS, SHOES),
   ]
-  return [...FACE, ball('head', O, HEAD, SKIN), ball('head', [0, -2.2, 8.5], [1.1, 1, 1.1], SKIN), cone('pelvis', [0, 0.4, 0], 'chest', [0, -1.2, 0], from, end, torso, pattern, second), ...limb('L'), ...limb('R'), ...PROPS, ...outfit.extra]
+  return [...FACE, ball('head', O, HEAD, SKIN), cone('pelvis', [0, 1.8, 0], 'chest', [0, -1.2, 0], from, end, torso, pattern, second), ...limb('L'), ...limb('R'), ...PROPS, ...outfit.extra]
 }
 
 export const BODIES: readonly (readonly Part[])[] = WARDROBE.map(body)
 
 /** Hair that every cropped style starts from: a shell a little bigger than the skull, set back and up so the face is left bare. */
-const cap = (ink = HAIR, grow = 0, pattern = PLAIN, second = 0) => ball('head', [0, 1.8, -1.6], [9.5 + grow, 8.6 + grow, 8.9 + grow], ink, pattern, second)
-const fringe = (x: number, ink = HAIR) => ball('head', [x, 5.6, 4.6], [6.4, 3.2, 4.6], ink)
+const cap = (ink = HAIR, grow = 0, pattern = PLAIN, second = 0) => ball('head', [0, 2.2, -2.2], [9.5 + grow, 8.6 + grow, 8.9 + grow], ink, pattern, second)
+const fringe = (x: number, ink = HAIR) => ball('head', [x, 6.6, 3.8], [6.4, 3, 4.8], ink)
 const lock = (x: number, z: number, length: number, ink = HAIR, tip = 1.5) => cone('head', [x, -1, z], 'head', [x * 1.04, -1 - length, z * 1.04], 2, tip, ink)
 const round = (degrees: number, far: number): [number, number] => [far * Math.sin((degrees * Math.PI) / 180), far * Math.cos((degrees * Math.PI) / 180)]
 
@@ -297,7 +307,7 @@ const STYLES: readonly (readonly [string, readonly Part[]])[] = [
   ],
   ['hijab', [ball('head', [0, 1.4, -1.5], [9.9, 9.2, 9.3], TRIM), ball('head', [0, -6.4, 0.6], [7.8, 4.2, 8], TRIM), cone('head', [0, -5, -1], 'chest', [0, 1, -0.6], 8.2, 8.8, TRIM)]],
   ['turban', [ball('head', [0, 4.4, -0.8], [9.9, 7.4, 9.6], TRIM), ball('head', [0, 8.2, 1.4], [6.4, 4.6, 6], TRIM), ball('head', [0, 5.2, 7.4], [2.2, 2.6, 1.6], HAIR_LIGHT), ball('head', [0, -5.6, 3.2], [6.6, 3.6, 5.4], HAIR)]],
-  ['beanie', [ball('head', [0, 3.6, -0.8], [9.7, 7.6, 9.4], TRIM), cone('head', [0, 2.4, -0.6], 'head', [0, 3.6, -0.6], 9.9, 9.8, WHITE), ball('head', [0, 11.6, -1], [2.4, 2.4, 2.4], WHITE), ball('head', [0, -0.6, -2.6], [9.2, 5.6, 7.6], HAIR)]],
+  ['beanie', [ball('head', [0, 3.6, -0.8], [9.7, 7.6, 9.4], TRIM), ball('head', [0, 1.4, -0.6], [10.1, 1.9, 9.8], WHITE), ball('head', [0, 11.6, -1], [2.4, 2.4, 2.4], WHITE), ball('head', [0, -0.6, -2.6], [9.2, 5.6, 7.6], HAIR)]],
   ['cap', [ball('head', [0, 3.4, -0.8], [9.6, 7, 9.3], TRIM), ball('head', [0, 3.2, 9.4], [6.6, 0.9, 5.4], TRIM), ball('head', [0, 10, -0.8], [1.2, 0.8, 1.2], WHITE), ball('head', [0, -0.6, -2.6], [9.2, 5.6, 7.6], HAIR)]],
   [
     'pigtails',
@@ -531,7 +541,7 @@ const POINT = [
 
 // Sat cross-legged: the knees out to the sides and the feet drawn in.
 const FLAT: Turn = [-Math.PI / 2, 0, 0]
-const SEAT: Key = key({ pelvis: [0, 6.2, -1], hips: [-0.06, 0, 0], chest: [0.16, 0, 0], splay: 1.5, feet: [[-1.4, 0.3, 4.4], [1.4, 0.3, 3.2]], toes: [0.5, 0.5] })
+const SEAT: Key = key({ pelvis: [0, 6.2, -1], hips: [-0.06, 0, 0], chest: [0.16, 0, 0], splay: 1.5, feet: [[-1.6, 0.3, 7.4], [1.6, 0.3, 6.2]], toes: [0.6, 0.6] })
 const LAPTOP: Partial<Record<Prop, Held>> = { sign: { on: 'pelvis', at: [0, 1.6, 9], turn: FLAT, scale: 1.5 }, laptop: { on: 'pelvis', at: [0, 6.6, 14.6], turn: [-0.2, Math.PI, 0], scale: 1.5 } }
 
 /** The first frame of sitting that loops: the ones before it are the sitting down. */
@@ -562,7 +572,7 @@ const SKETCH = keys(14, (at) => {
     chest: [judging ? -0.06 : 0.14, 0.08, 0],
     head: [judging ? 0.12 : 0.36, judging ? 0.1 : 0.14, judging ? (at === 10 || at === 11 ? 0.22 : 0.1) : 0],
     arms: [to(4.6, -3, 5.8, [1, -0.6, -0.2]), pen],
-    props: { sign: { on: 'handL', at: [-3.4, 2.2, 1.4], turn: [-0.95, Math.PI - 0.25, 0], scale: 1.15 }, stick: { on: 'handR', at: [0.4, -0.6, 1], turn: [-0.5, 0, 0.5], scale: 0.6 } },
+    props: { sign: { on: 'handL', at: [-3.2, 2.4, 1.6], turn: [-1.15, 0.2, 0], scale: 1.45 }, stick: { on: 'handR', at: [0.4, -0.6, 1], turn: [-0.5, 0, 0.5], scale: 0.6 } },
   })
 })
 
@@ -575,8 +585,8 @@ const TINKER = keys(14, (at) => {
     chest: [0.3 + 0.2 * close - 0.5 * flinch, 0.05, 0],
     head: [0.42 + 0.12 * close - 0.5 * flinch, at === 10 ? -0.2 : 0.05, at === 10 ? 0.12 : 0],
     shrug: flinch * 1.4,
-    arms: [to(3.4, -5.6 + flinch * 3, 8.4), to(-2.2, -5 + poke + flinch * 4.4, 8.8 - flinch * 2.6)],
-    props: { sign: { on: 'ground', at: [0.6, 1.6, 9.6], turn: [-Math.PI / 2, 0.2, 0], scale: 1.05 }, stick: { on: 'handR', at: [0.3, -1, 0.8], turn: [2.5, 0, 0.2], scale: 0.75 } },
+    arms: [to(3.6, -6.4 + flinch * 3, 10), to(-2.2, -6 + poke + flinch * 5, 10.4 - flinch * 3)],
+    props: { sign: { on: 'ground', at: [0.6, 0.8, 14], turn: [-Math.PI / 2, 0.2, 0], scale: 1.4 }, stick: { on: 'handR', at: [0.3, -1, 0.8], turn: [2.5, 0, 0.2], scale: 0.75 } },
   }, SEAT)
 })
 
@@ -590,14 +600,14 @@ const PLAY = keys(12, (at, phase) => {
     head: [0.16, 0, -0.2 * steer],
     shrug: jolt * 0.9 + 0.2 * wave(phase * 3),
     arms: [to(2.6 + steer, -2.6 + jolt, 7.2), to(-2.6 + steer, -2.6 + jolt, 7.2)],
-    props: { sign: { on: 'hands', at: [0, 0.6, 1.4], turn: [-0.5, Math.PI, Math.PI / 2 - 0.3 * steer], scale: 0.62 } },
+    props: { sign: { on: 'hands', at: [0, 0.6, 1.4], turn: [-1, 0, Math.PI / 2 - 0.3 * steer], scale: 0.7 } },
   }, SEAT)
 })
 
 /** Reading a book held open in both hands. The right hand turns a page. */
 const READ = keys(12, (at, phase) => {
   const turning = at === 7 ? 0.5 : at === 8 ? 1 : at === 9 ? 0.4 : 0
-  const book = (side: number): Held => ({ on: 'hands', at: [side * 2.6, 1.6, 0.6 + (side < 0 ? turning * 0.4 : 0)], turn: [-0.55, Math.PI + side * (0.3 + (side < 0 ? turning * 0.5 : 0)), 0], scale: 0.85 })
+  const book = (side: number): Held => ({ on: 'hands', at: [side * 3.1, 1.6, 0.6 + (side < 0 ? turning * 0.4 : 0)], turn: [-1.05, -side * (0.3 + (side < 0 ? turning * 0.5 : 0)), 0], scale: 1.05 })
   return key({
     pelvis: [0.6, BUILD.pelvis - 0.2 + 0.1 * wave(phase), 0],
     hips: [0, 0, 0.04],
@@ -618,7 +628,7 @@ const PHONE = keys(12, (at, phase) => {
     head: [0.4 + 0.02 * wave(phase), 0.1, at >= 9 ? 0.08 : 0],
     shrug: at === 10 ? 0.6 : 0,
     arms: [to(2.6, -0.6, 7.2, [1, -0.8, 0]), flick || at === 4 || at === 8 ? to(-0.2, -1.8 + flick * 1.2, 7.8) : arm(0.1, 0.1, 0.5)],
-    props: { sign: { on: 'handL', at: [-1.2, 2.6, 1.2], turn: [-0.5, Math.PI - 0.2, 0], scale: 0.55 } },
+    props: { sign: { on: 'handL', at: [-1.2, 2.8, 1.2], turn: [-1, 0.2, 0], scale: 0.62 } },
   })
 })
 
@@ -647,7 +657,7 @@ const TALK = keys(14, (at, phase) => {
     chest: [0.03, -0.1 * shift, -0.03 * shift],
     head: [0.04 - 0.1 * beat, 0.1 * wave(phase, 0.15), 0.07 * (beat - other)],
     shrug: 0.4 * Math.max(beat, other),
-    arms: [to(5 + other * 2.4, -4.4 + other * 4, 5.4 + other * 2.6, [1, -1, 0]), to(-5 - beat * 2.6, -4.4 + beat * 4.6, 5.4 + beat * 3, [-1, -1, 0])],
+    arms: [to(5 + other * 4, -4.4 + other * 7, 5.4 + other * 3, [1, -1, 0]), to(-5 - beat * 4.4, -4.4 + beat * 8, 5.4 + beat * 3.4, [-1, -1, 0])],
   })
 })
 
@@ -758,11 +768,11 @@ const CLAP = keys(8, (at) => {
 /** Shoulders up to the ears, palms out and up, the head on one side, and down. */
 const SHRUG = [
   key({ arms: both(arm(0.2, 0.3, 0.6)) }),
-  key({ shrug: 1.6, arms: pair(8.6, -3.4, 4.4, [1, -1, -0.4]), head: [0.04, 0, 0.1] }),
-  key({ shrug: 2.6, arms: pair(10, -1.6, 4.6, [1, -1, -0.4]), head: [0.02, 0, 0.2], pelvis: up(0.2) }),
-  key({ shrug: 2.7, arms: pair(10.2, -1.4, 4.6, [1, -1, -0.4]), head: [0.02, 0, 0.22], pelvis: up(0.2) }),
-  key({ shrug: 2.6, arms: pair(10, -1.6, 4.6, [1, -1, -0.4]), head: [0.02, 0, 0.2], pelvis: up(0.2) }),
-  key({ shrug: 1, arms: pair(8, -4.4, 3.6, [1, -1, -0.4]), head: [0, 0, 0.08] }),
+  key({ shrug: 1.6, arms: pair(10, -1.6, 4, [1, -1, -0.4]), head: [0.04, 0, 0.1] }),
+  key({ shrug: 2.6, arms: pair(12, 1.4, 3.6, [1, -1, -0.4]), head: [0.02, 0, 0.2], pelvis: up(0.2) }),
+  key({ shrug: 2.7, arms: pair(12.2, 1.8, 3.6, [1, -1, -0.4]), head: [0.02, 0, 0.22], pelvis: up(0.2) }),
+  key({ shrug: 2.6, arms: pair(12, 1.4, 3.6, [1, -1, -0.4]), head: [0.02, 0, 0.2], pelvis: up(0.2) }),
+  key({ shrug: 1, arms: pair(9.6, -3, 3.6, [1, -1, -0.4]), head: [0, 0, 0.08] }),
   key({ shrug: -0.3, arms: both(arm(0.1, 0.2, 0.4)), pelvis: up(-0.3) }),
   key({}),
 ]
@@ -870,6 +880,7 @@ export const CLIPS = Object.fromEntries(REEL.map(([clip, frames, fps, loop], at)
 export const FRAMES = REEL.reduce((sum, [, frames]) => sum + frames.length, 0)
 
 const WIDTH = 8
+const TILT = 0.3
 const PROP_NAMES: readonly Prop[] = ['sign', 'laptop', 'stick', 'stick2', 'cup']
 
 /** Every joint of one frame: x, y, z, scale, pitch, yaw, roll, 0. `before` is the frame the trailing joints are still catching up with. */
@@ -887,7 +898,8 @@ function solve(pose: Key, before: Key, out: Float32Array, start: number) {
   const facing: Turn = [0, pose.chest[1], 0]
   put('pelvis', pose.pelvis, pose.hips)
   put('chest', chest, pose.chest)
-  put('head', head, pose.head)
+  // Heads are carried tipped back a little, because we look down on them and a level face would be lost under its hair.
+  put('head', head, [pose.head[0] - TILT, pose.head[1], pose.head[2]])
 
   ;(['L', 'R'] as const).forEach((side, at) => {
     const sign = at ? -1 : 1

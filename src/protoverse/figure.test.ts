@@ -36,8 +36,8 @@ test('the first parts of every body are its open eyes, the ones that blink', () 
 test('every face has two eyes and a mouth of its own, and no two faces are the same', () => {
   const shown = FACES.map((_, face) => BODIES[0].filter((part) => part.kind === 'dot' && part.joint === JOINTS.indexOf('head') && ((part.faces ?? 0) >> face) & 1))
   for (const marks of shown) {
-    assert.equal(marks.filter((part) => part.at[1] > -2 && MARKS[part.mark] === 'eye').length, 2)
-    assert.ok(marks.some((part) => part.at[1] < -3))
+    assert.equal(marks.filter((part) => part.at[1] > -1 && MARKS[part.mark] === 'eye').length, 2)
+    assert.ok(marks.some((part) => part.at[1] < -2))
   }
   assert.equal(new Set(shown.map((marks) => JSON.stringify(marks.map((part) => [part.at, part.size])))).size, FACES.length)
   for (const face of Object.values(FACE_OF)) assert.ok(FACES.includes(face))
