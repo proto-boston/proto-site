@@ -111,12 +111,12 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
     db
       .prepare(
         `SELECT p.id, p.title, p.link, p.key, p.cover, p.student_id,
-           (SELECT COUNT(*) FROM protoverse_likes l WHERE l.project_id = p.id) >= ${BRIGHT_AT} AS bright,
+           (SELECT COUNT(*) FROM protoverse_likes l WHERE l.project_id = p.id) AS likes,
            EXISTS (SELECT 1 FROM protoverse_likes l WHERE l.project_id = p.id AND l.student_id = ?1) AS liked
          FROM student_projects p JOIN students s ON s.id = p.student_id WHERE ${visible} AND NOT p.hidden ORDER BY p.id`,
       )
       .bind(me)
-      .all<{ id: number; title: string; link: string; key: string | null; cover: string; student_id: number; bright: number; liked: number }>(),
+      .all<{ id: number; title: string; link: string; key: string | null; cover: string; student_id: number; likes: number; liked: number }>(),
     db
       .prepare(`SELECT p.* FROM protoverse_posts p JOIN students s ON s.id = p.student_id WHERE ${visible} AND ${up('p', '?1')} ORDER BY p.id DESC LIMIT 100`)
       .bind(me)
@@ -171,7 +171,8 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
       link: project.link,
       picture: project.key ? pictures + project.key : project.cover,
       person: project.student_id,
-      bright: project.bright === 1,
+      likes: project.likes,
+      bright: project.likes >= BRIGHT_AT,
       liked: project.liked === 1,
     })),
     posts: posts.results.map((post) =>

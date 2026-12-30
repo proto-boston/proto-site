@@ -35,6 +35,12 @@ export const PROTOVERSE = {
   error: 'That didn’t go through. Try again.',
 } as const
 
+/** On the billboard in the skyline. */
+export const BILLBOARD = {
+  newest: 'Newest Projects',
+  by: (names: readonly string[]) => (names.length > 2 ? `${names[0]}, ${names[1]} and ${names.length - 2} more` : names.join(' and ')),
+} as const
+
 /** Being there at the same time as other people. */
 export const TOGETHER = {
   heard: 'Just said nearby',

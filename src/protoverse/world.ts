@@ -6,20 +6,18 @@
 // (`lit`), the pools that throws, the glow round what shines, and the lights adrift in the air.
 
 import { BODIES, BODY_PARTS, FRAMES, HAIR_PARTS, HAIRDOS, JOINTS, MARKS, type Part, poses } from './figure.ts'
-import { readablePicture } from '../../shared/pictures.ts'
 import { seeded } from '../student/skyline.ts'
-import { AIR, BLOBS, COPY, FIGURE_MARKS, FIGURE_SHAPES, FIGURES, GLOW, GLOW_DOWN, GLOW_SPREAD, GROUND, LIGHT, POOL, POOLS, SHADES, TILES } from './shaders.ts'
-import { across, down, type Ground, placeAt, SIDE, TOWER } from './space.ts'
-import { printed, TILE, TILE_INKS } from './tiles.ts'
+import { AIR, BILLBOARD, BLOBS, COPY, FIGURE_MARKS, FIGURE_SHAPES, FIGURES, GLOW, GLOW_DOWN, GLOW_SPREAD, GROUND, LIGHT, POOL, POOLS, SHADES } from './shaders.ts'
+import { across, type Board, down, type Ground, placeAt, SIDE } from './space.ts'
 
 /** Numbers that go with each person in a frame: where, how high, the two frames they're between and how far, which way they face, and set back. */
 export const PERSON_SIZE = 8
-/** And with each tile: where, how high, which picture, how far it's faded in, how bright. */
-export const TILE_SIZE = 6
+/** Numbers for one box of the billboard: where, how big, and whether it's the board itself and not a post. */
+const BOX_SIZE = 7
 
 const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
 
-/** The inks a place's rim and tower are lit in: none for the open floor, then sky, sun, iris, rose, and a quiet one for those set back. */
+/** The inks a bench is lit in: none for the open floor, then sky, sun, iris, rose, and a quiet one for those set back. */
 export const PLACE_INKS = ['#133cdc', '#2cdaf5', '#fbf989', '#8fa5ff', '#ff6b5e', '#25475a', '#fbf989', '#ffffff'] as const
 
 type Three = readonly [number, number, number]
@@ -44,7 +42,7 @@ const SWING_SPEED = 0.09
 /** The most squares across the shadows' picture, and the most of them to a texel of the world. */
 const SHADOW = 1536
 const SHADOW_FINE = 1
-/** The most lights adrift between the towers, how many places each one's trail remembers, and how far apart in blocks it leaves them. */
+/** The most lights adrift over the field, how many places each one's trail remembers, and how far apart in blocks it leaves them. */
 const LIGHTS = 40
 const TRAIL = 10
 const TRAIL_EVERY = 0.42
@@ -85,37 +83,20 @@ export interface Lit {
   ink: number
 }
 
-/**
- * What the floor the ground is going to has on it that's lit: every block of a place's rim, every
- * open spot, and every tower, once each, at the middle of its four blocks.
- */
-export function lit(cells: Float32Array): { rims: Lit[]; spots: Lit[]; towers: Lit[] } {
-  const [rims, spots, towers]: Lit[][] = [[], [], []]
+/** What the floor the ground is going to has on it that's lit: every block of a bench or a rim, and every open spot. */
+export function lit(cells: Float32Array): { rims: Lit[]; spots: Lit[] } {
+  const [rims, spots]: Lit[][] = [[], []]
   for (let at = 0; at < SIDE * SIDE; at++) {
     const ink = cells[at * 4 + 3]
     if (ink < 1) continue
-    const [i, j] = [at % SIDE, Math.floor(at / SIDE)]
-    const one = { x: i - SIDE / 2 + 0.5, z: j - SIDE / 2 + 0.5, height: cells[at * 4 + 1], ink: Math.floor(ink) }
-    if (ink >= TOWER) {
-      // Only the first of its four blocks speaks for it.
-      const tower = (di: number, dj: number) => i + di >= 0 && j + dj >= 0 && cells[((j + dj) * SIDE + i + di) * 4 + 3] === ink
-      if (!tower(-1, 0) && !tower(0, -1)) towers.push({ ...one, x: one.x + 0.5, z: one.z + 0.5, ink: ink - TOWER })
-    } else if (ink === 6) spots.push(one)
+    const one = { x: (at % SIDE) - SIDE / 2 + 0.5, z: Math.floor(at / SIDE) - SIDE / 2 + 0.5, height: cells[at * 4 + 1], ink: Math.floor(ink) }
+    if (ink === 6) spots.push(one)
     else if (ink < 5 && ink === one.ink) rims.push(one)
   }
-  return { rims, spots, towers }
+  return { rims, spots }
 }
 
-export interface Lamp {
-  /** In the world, and how high in texels. */
-  x: number
-  z: number
-  height: number
-  reach: number
-  color: readonly number[]
-}
-
-type Pass = 'ground' | 'shades' | 'figures' | 'tiles' | 'copy' | 'pools' | 'blobs' | 'down' | 'spread' | 'light' | 'air'
+type Pass = 'ground' | 'shades' | 'figures' | 'billboard' | 'copy' | 'pools' | 'blobs' | 'down' | 'spread' | 'light' | 'air'
 type Uniform = (name: string) => WebGLUniformLocation | null
 
 export class World {
@@ -131,11 +112,10 @@ export class World {
   cards = false
   /** Who's being looked at, and which one is you. */
   marked: readonly [number, number] = [-1, -1]
-  lamps: readonly Lamp[] = []
   readonly people: Float32Array<ArrayBuffer>
-  tiles = new Float32Array(0)
-  tileCount = 0
-  /** How many lights drift between the towers: one for each person watching, and a few always. */
+  private board: Board | null = null
+  private boxes = 0
+  /** How many lights drift over the field: one for each person watching, and a few always. */
   lights = 6
   /**
    * How much to leave out when the machine can't keep up: 0 nothing, 1 the shadows and the mirror in
@@ -157,10 +137,9 @@ export class World {
   private readonly programs: Record<Pass, { program: WebGLProgram; at: Map<string, WebGLUniformLocation | null>; array: WebGLVertexArrayObject }>
   private readonly cells: WebGLTexture
   private readonly looks: WebGLTexture
-  private readonly art: WebGLTexture
   private readonly peopleData: WebGLBuffer
   private readonly kitData: WebGLBuffer
-  private readonly tileData: WebGLBuffer
+  private readonly boxData: WebGLBuffer
   private readonly poolData: WebGLBuffer
   private readonly airData: WebGLBuffer
   /** What the second pass draws into, made again when the page changes size. */
@@ -173,7 +152,7 @@ export class World {
   /** The glow goes back and forth between two small pictures as it's spread. */
   private readonly glows: { frame: WebGLFramebuffer; picture: WebGLTexture }[]
   private glowSize = [1, 1]
-  private on: ReturnType<typeof lit> = { rims: [], spots: [], towers: [] }
+  private on: ReturnType<typeof lit> = { rims: [], spots: [] }
   /** Each light's own numbers, where it is and how fast it's going, and the places it's just been. */
   private readonly drift: { seed: readonly number[]; x: number; z: number; vx: number; vz: number; trail: Float32Array; left: number }[]
   private last = 0
@@ -185,7 +164,7 @@ export class World {
   private readonly room = new Map<WebGLBuffer, number>()
 
   /** `kit` is each person's hair and outfit, and `looks` their colours, four bytes a mark. */
-  constructor(canvas: HTMLCanvasElement, ground: Ground, kit: Float32Array<ArrayBuffer>, looks: Uint8Array<ArrayBuffer>, art: readonly Uint8Array[]) {
+  constructor(canvas: HTMLCanvasElement, ground: Ground, kit: Float32Array<ArrayBuffer>, looks: Uint8Array<ArrayBuffer>) {
     const began = performance.now()
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, depth: false, powerPreference: 'high-performance' })
     if (!gl) throw new Error('This browser can’t draw it.')
@@ -216,7 +195,7 @@ export class World {
     const foot = ([x, z]: readonly [number, number]) => [x, z, 0] as const
     const block = this.buffer(new Float32Array([...face([top(a), top(b), top(c), top(d)], 0), ...face([top(c), top(d), foot(c), foot(d)], 1), ...face([top(d), top(b), foot(d), foot(b)], 2)]))
     this.peopleData = this.buffer(this.people, gl.DYNAMIC_DRAW)
-    this.tileData = this.buffer(this.tiles, gl.DYNAMIC_DRAW)
+    this.boxData = this.buffer(new Float32Array(BOX_SIZE), gl.DYNAMIC_DRAW)
     this.kitData = this.buffer(kit, gl.DYNAMIC_DRAW)
     this.poolData = this.buffer(new Float32Array(POOL_SIZE), gl.DYNAMIC_DRAW)
     this.airData = this.buffer(this.airNumbers, gl.DYNAMIC_DRAW)
@@ -242,7 +221,7 @@ export class World {
       ground: this.program(GROUND, corners(block, 4), points(3)),
       shades: this.program(SHADES, ...people),
       figures: this.program(FIGURES, ...people),
-      tiles: this.program(TILES, whole, each(this.tileData, TILE_SIZE, [[1, 3], [2, 3]])),
+      billboard: this.program(BILLBOARD, corners(block, 4), each(this.boxData, BOX_SIZE, [[1, 3], [2, 3], [3, 1]]), points(3)),
       copy: this.program(COPY, whole),
       pools: this.program(POOLS, whole, each(this.poolData, POOL_SIZE, [[1, 3], [2, 4]])),
       blobs: this.program(BLOBS, whole, each(this.peopleData, PERSON_SIZE, [[1, 3]])),
@@ -262,11 +241,6 @@ export class World {
     this.texture(2, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, JOINTS.length * 2, FRAMES, 0, gl.RGBA, gl.FLOAT, poses()))
     const parts = partsPicture()
     this.texture(3, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, parts.width, parts.height, 0, gl.RGBA, gl.FLOAT, parts.data))
-    this.art = this.texture(4, () => {
-      const all = new Uint8Array(TILE.w * TILE.h * Math.max(1, art.length))
-      for (const [index, cells] of art.entries()) all.set(cells, index * TILE.w * TILE.h)
-      gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.R8UI, TILE.w, TILE.h, Math.max(1, art.length), 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, all)
-    }, gl.TEXTURE_2D_ARRAY)
     const pictures = [5, 6, 7].map((unit_) => this.texture(unit_, () => {}))
     const shade = this.texture(8, () => {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW, SHADOW, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
@@ -292,18 +266,17 @@ export class World {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0)
       return { frame, picture }
     }
-    // What stands still (towers, rims, spots) is drawn once into `fixed`, and each frame starts from a copy of it.
+    // What stands still (the billboard's light, benches, spots) is drawn once into `fixed`, and each frame starts from a copy of it.
     this.fixed = target(10, SIDE * POOL).frame
     this.pools = target(11, SIDE * POOL).frame
     this.glows = [target(12, null), target(13, null)]
 
     const units: Record<Pass, Record<string, number>> = {
-      ground: { cells: 0 }, shades: { looks: 1, poses: 2, parts: 3 }, figures: { looks: 1, poses: 2, parts: 3 }, tiles: { art: 4 },
+      ground: { cells: 0 }, shades: { looks: 1, poses: 2, parts: 3 }, figures: { looks: 1, poses: 2, parts: 3 }, billboard: {},
       copy: { from: 10 }, pools: {}, blobs: {}, down: { what: 5 }, spread: {}, light: { what: 5, shape: 6, depth: 7, shadows: 8, pools: 11, glow: 12 }, air: { depth: 7 },
     }
     for (const [pass, names] of Object.entries(units)) this.set(pass as Pass, (at) => Object.entries(names).forEach(([name, unit_]) => gl.uniform1i(at(name), unit_)))
     this.set('ground', (at) => gl.uniform3fv(at('inks[0]'), PLACE_INKS.flatMap(rgb)))
-    this.set('tiles', (at) => gl.uniform3fv(at('artInks[0]'), TILE_INKS.flatMap(rgb)))
     this.set('light', (at) => gl.uniformMatrix3fv(at('view'), false, columns(OURS)))
     this.set('air', (at) => gl.uniformMatrix3fv(at('view'), false, columns(OURS)))
     this.took = performance.now() - began
@@ -364,38 +337,20 @@ export class World {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MARKS.length, kit.length / 2, gl.RGBA, gl.UNSIGNED_BYTE, looks)
   }
 
-  /**
-   * Print a project's own picture on its tile, in place of the cover it was made with. `index` is the
-   * tile's place among the pictures the world was made with, and `url` anything a page can show. It
-   * answers with the tile's new squares (for the colour its lamp throws), or null if the picture
-   * couldn't be read, when the cover stays as it was.
-   */
-  async picture(index: number, url: string): Promise<Uint8Array | null> {
-    try {
-      const image = new Image()
-      image.decoding = 'async'
-      image.src = readablePicture(url)
-      await image.decode()
-      // Fill the frame and lose what hangs over, as a cover would.
-      const [w, h] = [TILE.w - 2, TILE.h - 2]
-      const fit = Math.min(image.naturalWidth / w, image.naturalHeight / h)
-      const [cw, ch] = [w * fit, h * fit]
-      const small = await createImageBitmap(image, Math.floor((image.naturalWidth - cw) / 2), Math.floor((image.naturalHeight - ch) / 2), Math.floor(cw), Math.floor(ch), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' })
-      const paper = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!
-      paper.drawImage(small, 0, 0)
-      small.close()
-      const cells = printed(paper.getImageData(0, 0, w, h).data)
-      if (this.gone || this.closed) return null
-      const { gl } = this
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
-      gl.activeTexture(gl.TEXTURE4)
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.art)
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, index, TILE.w, TILE.h, 1, gl.RED_INTEGER, gl.UNSIGNED_BYTE, cells)
-      return cells
-    } catch {
-      // A picture that's gone, or one its server won't let a page read: the printed cover is still there.
-      return null
+  /** Put the billboard up, or take it down. */
+  raise(board: Board | null): void {
+    const { gl } = this
+    this.board = board
+    this.fixedDone = false
+    const boxes: number[] = []
+    if (board) {
+      const from = board.z - board.long / 2
+      for (const post of [2, board.long / 3, (board.long * 2) / 3 - 1, board.long - 3]) boxes.push(board.x - 1, from + post, -6, 0.8, 1, board.height + 6, 0)
+      boxes.push(board.x - 1, from, board.height, 1, board.long, board.tall, 1)
     }
+    this.boxes = boxes.length / BOX_SIZE
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.boxData)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(boxes), gl.STATIC_DRAW)
   }
 
   /** CSS pixels to one texel: a whole number of the screen's own. */
@@ -494,39 +449,34 @@ export class World {
     return at + numbers.length
   }
 
-  /** The pools of light from what stands still: every tower, lit rim and open spot. `risen` is how far they've come on. */
+  /** The pools of light from what stands still: the billboard, every bench and open spot. `risen` is how far they've come on. */
   private fixedPools(risen: number): number {
     const { on } = this
     let at = 0
     // Every other block of a rim is enough to light the floor beside it.
     for (let index = 0; index < on.rims.length; index += 2) {
       const [rim, ink] = [on.rims[index], INKS[on.rims[index].ink]]
-      at = this.row('poolNumbers', at, rim.x, rim.z, 3.2, ink[0] * 0.11 * risen, ink[1] * 0.11 * risen, ink[2] * 0.11 * risen, 0)
+      at = this.row('poolNumbers', at, rim.x, rim.z, 3.2, ink[0] * 0.07 * risen, ink[1] * 0.07 * risen, ink[2] * 0.07 * risen, 0)
     }
-    // A tower's light falls forward, onto the people it stands behind, and further the taller it is.
-    for (const tower of on.towers) {
-      const ink = INKS[tower.ink]
-      at = this.row('poolNumbers', at, tower.x + 1.6, tower.z + 1.6, 5 + tower.height / 9, ink[0] * 0.42 * risen, ink[1] * 0.42 * risen, ink[2] * 0.42 * risen, 0)
-    }
+    // The billboard's light falls forward along the whole of it, over the rim and the word.
+    if (this.board) for (let part = -2; part <= 2; part++) at = this.row('poolNumbers', at, this.board.x + 14, this.board.z + part * 11, 19, 0.065 * risen, 0.1 * risen, 0.15 * risen, 0)
     for (const spot of on.spots) at = this.row('poolNumbers', at, spot.x, spot.z, 2.3, SUN_INK[0] * 0.27 * risen, SUN_INK[1] * 0.27 * risen, SUN_INK[2] * 0.27 * risen, 0)
     return at
   }
 
-  /** This frame's pools from what moves: each tile's lamp and the dark under it, the drifting lights, and you. */
+  /** This frame's pools from what moves: the drifting lights, and you. */
   private poolsNow(): number {
-    const { people, tiles } = this
+    const { people } = this
     let at = 0
-    for (const lamp of this.lamps) at = this.row('poolNumbers', at, lamp.x + 1.2, lamp.z + 1.2, (lamp.reach / 16) * 0.8, lamp.color[0] * 0.22, lamp.color[1] * 0.22, lamp.color[2] * 0.22, 0)
     for (let index = 0; index < Math.min(this.lights, LIGHTS); index++) at = this.row('poolNumbers', at, this.drift[index].x, this.drift[index].z, 3.4, 0.1, 0.3, 0.36, 0)
     const mine = this.marked[1] * PERSON_SIZE
     if (mine >= 0 && mine < people.length) at = this.row('poolNumbers', at, people[mine], people[mine + 1], 2.8, 0.14, 0.14, 0.12, 0)
-    for (let tile = 0; tile < this.tileCount * TILE_SIZE; tile += TILE_SIZE) at = this.row('poolNumbers', at, tiles[tile] + 0.5, tiles[tile + 1] + 0.5, 1.5, 0, 0, 0, 0.3 * tiles[tile + 4])
     return at
   }
 
   /** And what hangs in the air. */
   private airNow(time: number): number {
-    const { ground, tiles, on } = this
+    const { ground, on } = this
     let at = 0
     for (let index = 0; index < Math.min(this.lights, LIGHTS); index++) {
       const light = this.drift[index]
@@ -541,11 +491,6 @@ export class World {
     }
     const risen = ground.still ? 1 : Math.min(1, Math.max(0, (time - ground.since - 1.6) / 1))
     for (const spot of on.spots) at = this.row('airNumbers', at, spot.x, spot.z, spot.height, 16, 44, 1, SUN_INK[0], SUN_INK[1], SUN_INK[2], risen)
-    for (let tile = 0; tile < this.tileCount * TILE_SIZE; tile += TILE_SIZE) {
-      if (tiles[tile + 5] < 0.5) continue
-      const floor = ground.heightAt(tiles[tile], tiles[tile + 1], time)
-      at = this.row('airNumbers', at, tiles[tile], tiles[tile + 1], floor, TILE.w + 10, Math.max(4, tiles[tile + 2] - floor - 4), 2, SUN_INK[0], SUN_INK[1], SUN_INK[2], 0.5 * tiles[tile + 4])
-    }
     return at / AIR_SIZE
   }
 
@@ -591,7 +536,6 @@ export class World {
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.peopleData)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.people)
-    this.fresh(this.tileData, this.tiles)
     this.fresh(this.airData, this.airNumbers, air * AIR_SIZE)
     const count = this.people.length / PERSON_SIZE
     const clock = ground.still ? 0.5 : time
@@ -663,11 +607,14 @@ export class World {
     gl.bindVertexArray(programs.ground.array)
     gl.drawElementsInstanced(gl.TRIANGLES, 18, gl.UNSIGNED_SHORT, 0, shown[2] * shown[3])
     figures('figures', OURS, middle, half, true)
-    this.set('tiles', ours)
-    gl.bindVertexArray(programs.tiles.array)
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.tileCount)
+    this.set('billboard', (at) => {
+      ours(at)
+      gl.uniform1f(at('time'), clock)
+    })
+    gl.bindVertexArray(programs.billboard.array)
+    gl.drawElementsInstanced(gl.TRIANGLES, 18, gl.UNSIGNED_SHORT, 0, this.boxes)
 
-    // The world from above: what the towers and the lit rims throw on it, and where the crowd keeps the light off.
+    // The world from above: what the billboard and the benches throw on it, and where the crowd keeps the light off.
     gl.disable(gl.DEPTH_TEST)
     gl.viewport(0, 0, SIDE * POOL, SIDE * POOL)
     gl.blendFunc(gl.ONE, gl.ONE)

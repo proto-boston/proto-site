@@ -65,7 +65,9 @@ export interface VerseProject {
   picture: string
   /** Who has it on their card. */
   person: number
-  /** Enough people like it for the world to show it: never how many. */
+  /** How many people have upvoted it. */
+  likes: number
+  /** Enough of them for people to gather round it. */
   bright: boolean
   /** Whether you do. */
   liked: boolean

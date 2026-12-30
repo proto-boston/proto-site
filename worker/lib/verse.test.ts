@@ -238,12 +238,12 @@ test('they delete their own, and replies on their own post; a reported one keeps
   assert.equal((await verseReports(db.d1))[0].deleted, true)
 })
 
-test('likes go on and off, and three make a project bright without saying how many', async () => {
+test('upvotes go on and off, are counted, and three make a project bright', async () => {
   const db = world()
   await assert.rejects(like(db.d1, member(1), 11, true), says(/yours/))
   for (const id of [2, 2, 4]) await like(db.d1, member(id), 11, true)
   const plant = async (id: number) => (await db.see(id)).projects[0]
-  assert.deepEqual([(await plant(2)).bright, (await plant(2)).liked, (await plant(5)).liked], [false, true, false])
+  assert.deepEqual([(await plant(2)).likes, (await plant(2)).bright, (await plant(2)).liked, (await plant(5)).liked], [2, false, true, false])
   await like(db.d1, member(5), 11, true)
   assert.equal((await plant(5)).bright, true)
   await like(db.d1, member(5), 11, false)

@@ -65,6 +65,7 @@ const centre = (engine: Engine) => {
 /** The ground under them: a small round to stand on, or for a picture a floor to the edges, so dark hair shows against it. */
 const floor = (engine: Engine, radius: number) => {
   const spot = placeAt(0, 16)
+  engine.ground.floor = null
   engine.ground.raise([{ x: spot.x, z: spot.z, radius, height: 8, ink: 1 }], -50)
 }
 
@@ -98,7 +99,7 @@ function useClose(person: Member, look: Look) {
     const still = reducedMotion()
     const spot = placeAt(0, 16)
     engine.staged = [{ clip: 'idle', heading: 0, frame: 0 }]
-    engine.gather([{ key: 'you', label: '', people: [0] }], () => -1)
+    engine.gather([{ key: 'you', label: '', people: [0], loose: true }])
     engine.crowd.still = true
     engine.crowd.place([spot.x], [spot.z])
     floor(engine, ROUND)

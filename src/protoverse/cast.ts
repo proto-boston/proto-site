@@ -25,6 +25,8 @@ export interface Made {
   /** The same thing on each teammate's card. A like goes on them all. */
   ids: number[]
   people: number[]
+  /** How many people have upvoted it. */
+  likes: number
   bright: boolean
   liked: boolean
   /** What its people are into, the one most of them share first. */
@@ -58,7 +60,10 @@ export interface RoomGroup extends Group {
 export const OPEN = 'open'
 /** Questions with a place of their own at once. More than this and nobody would read them. */
 const QUESTIONS = 6
-const BACK = 5
+/** The most people who stand at one bench. The rest of them walk about near it. */
+const GATHERED = 8
+/** How many somebody searched for stand together. More than this and they'd only be a crowd. */
+const FOUND = 12
 
 const byCount = (items: readonly string[]) => {
   const counts = new Map<string, number>()
@@ -77,11 +82,13 @@ export function castOf(verse: Verse, order?: readonly number[]): Cast {
     const person = at.get(project.person)
     if (person === undefined) continue
     const key = projectKey(project)
-    const one = made.get(key) ?? { key, title: project.title, link: project.link, picture: '', ids: [], people: [], bright: false, liked: false, topics: [] }
+    const one = made.get(key) ?? { key, title: project.title, link: project.link, picture: '', ids: [], people: [], likes: 0, bright: false, liked: false, topics: [] }
     made.set(key, one)
     one.picture ||= project.picture
     one.ids.push(project.id)
     if (!one.people.includes(person)) one.people.push(person)
+    // On two teammates' cards, an upvote is on both.
+    one.likes = Math.max(one.likes, project.likes)
     one.bright ||= project.bright
     one.liked ||= project.liked
   }
@@ -94,32 +101,55 @@ export function castOf(verse: Verse, order?: readonly number[]): Cast {
   return { people, made: all, posts, hackathons: verse.hackathons, teams: verse.teams, at, mine: verse.me?.can ? (at.get(verse.me.id) ?? -1) : -1 }
 }
 
-/**
- * How tall the tower behind some projects stands: a storey for being there, one for each time somebody
- * posted about them, and two when plenty of people like one. Many projects together grow more slowly,
- * so a crowded place is tall but doesn't dwarf the rest.
- */
-export function grownBy(cast: Cast, projects: readonly number[]): number {
-  if (!projects.length) return 0
-  const ids = new Set(projects.flatMap((place) => cast.made[place].ids))
-  const said = cast.posts.filter((post) => post.project !== null && ids.has(post.project)).length
-  const storeys = projects.length + said + projects.filter((place) => cast.made[place].bright).length * 2
-  return projects.length === 1 ? storeys : Math.ceil(Math.log2(1 + storeys))
+/** How much has been said about a project: every post and every answer to one. */
+export function talkOf(cast: Cast, made: Made): number {
+  return cast.posts.reduce((sum, post) => sum + (post.project !== null && made.ids.includes(post.project) ? 1 + post.replies.length : 0), 0)
 }
 
-/** Everyone, one way or another. `other` is for people who fit nowhere. */
-export function groupsBy(cast: Cast, by: By, other: string): RoomGroup[] {
-  const { people, made, hackathons } = cast
+/** The last thing anyone said about a project, and who. */
+export function saidOf(cast: Cast, made: Made): { name: string; post: VersePost } | undefined {
+  const post = cast.posts.find((one) => one.project !== null && made.ids.includes(one.project) && one.text)
+  const by = post && cast.at.get(post.person)
+  return post && by !== undefined ? { name: cast.people[by].name, post } : undefined
+}
+
+/** Whether a project brings people together: more than one of them makes it, or plenty like it. Anyone else carries theirs about with them. */
+export const gathers = (made: Made) => made.people.length > 1 || made.bright
+
+/**
+ * Everyone, one way or another. People stand together only for a reason: they make the same project,
+ * or one that plenty of people like; they've asked or answered something about the same subject; they
+ * go to a hackathon as a team. The rest walk about, near what they belong to when there is one.
+ */
+export function groupsBy(cast: Cast, by: By): RoomGroup[] {
+  const { people, made, hackathons, posts, at } = cast
   const role: Role = by === 'projects' ? 'project' : by === 'interests' ? 'building' : 'looking'
+  /** Who has a hand in an open question on each subject. */
+  const asked = new Map<string, Set<number>>()
+  if (by === 'interests') {
+    for (const post of posts) {
+      if (post.kind !== 'help' || post.solved) continue
+      for (const topic of post.topics) asked.set(topic, new Set([...(asked.get(topic) ?? []), ...[post.person, ...post.replies.map((reply) => reply.person)].flatMap((id) => at.get(id) ?? [])]))
+    }
+  }
+  const stands = (person: number, key: string) =>
+    by === 'projects' || (by === 'hackathons' ? people[person].going.some(({ hackathon, team }) => String(hackathon) === key && team !== null) : (asked.get(key)?.has(person) ?? false) || people[person].making.some((place) => gathers(made[place]) && made[place].topics[0] === key))
   const keysOf = {
     // Someone with several stands with the one the most people share, then their first.
-    projects: (person: Member) => person.making.toSorted((a, b) => made[b].people.length - made[a].people.length).slice(0, 1).map((place) => made[place].key),
+    projects: (person: Member) => person.making.filter((place) => gathers(made[place])).toSorted((a, b) => made[b].people.length - made[a].people.length).slice(0, 1).map((place) => made[place].key),
     interests: (person: Member) => person.interests,
     hackathons: (person: Member) => person.going.map(({ hackathon }) => String(hackathon)),
   }[by]
-  const labelOf = (key: string) => (by === 'projects' ? made.find((one) => one.key === key)?.title : by === 'hackathons' ? hackathons.find(({ id }) => String(id) === key)?.name : key) ?? other
-  return share(people.length, (person) => keysOf(people[person]), OPEN).map((group) => ({ ...group, label: group.key === OPEN ? other : labelOf(group.key), role: group.key === OPEN ? 'open' : role, last: group.key === OPEN, grown: group.key === OPEN ? 0 : grownBy(cast, by === 'projects' ? [made.findIndex((one) => one.key === group.key)] : [...new Set(group.people.flatMap((person) => people[person].making))]) }))
+  const labelOf = (key: string) => (by === 'projects' ? made.find((one) => one.key === key)?.title : by === 'hackathons' ? hackathons.find(({ id }) => String(id) === key)?.name : key) ?? ''
+  return share(people.length, (person) => keysOf(people[person]), OPEN).map((group): RoomGroup => {
+    if (group.key === OPEN) return { ...group, label: '', role: 'open', loose: true }
+    const standing = group.people.filter((person) => stands(person, group.key)).slice(0, GATHERED)
+    return { ...group, people: standing, round: group.people.filter((person) => !standing.includes(person)), label: labelOf(group.key), role }
+  })
 }
+
+/** The projects that came last, the newest first. */
+export const newest = (cast: Cast, count: number): Made[] => cast.made.toSorted((a, b) => Math.max(...b.ids) - Math.max(...a.ids)).slice(0, count)
 
 /** Whether everything they typed is somewhere in what this person is about. */
 export function matches(cast: Cast, person: number, words: string): boolean {
@@ -140,14 +170,12 @@ export function matches(cast: Cast, person: number, words: string): boolean {
 
 export interface RoomNames {
   building: string
-  open: string
-  looking: string
   gave: string
   /** A team that hasn't picked a name, by the first name of someone on it. */
   team: (name: string) => string
 }
 
-/** Who comes to a place when you step onto it, and how they sort themselves there. Everyone else stands back. */
+/** Who comes when you ask about one thing, and how they sort themselves. Those it's about walk in the middle of the field, and everyone else further out, dimmed. */
 export function roomOf(cast: Cast, place: Place, names: RoomNames): RoomGroup[] {
   const { people, posts, at, made, teams } = cast
   const everyone = people.map((_, index) => index)
@@ -165,8 +193,9 @@ export function roomOf(cast: Cast, place: Place, names: RoomNames): RoomGroup[] 
     for (const post of questionsOn(cast, place.key).slice(0, QUESTIONS)) {
       add({ key: `post-${post.id}`, label: post.text, role: 'question', about: post.id }, [at.get(post.person)!, ...post.replies.flatMap((reply) => at.get(reply.person) ?? [])])
     }
-    add({ key: 'building', label: names.building, role: 'building' }, here.filter((person) => people[person].making.length > 0))
-    add({ key: OPEN, label: names.open, role: 'open' }, here)
+    // Those with the most to show for it stand together, and the others who are into it walk about near them.
+    add({ key: 'building', label: names.building, role: 'building' }, here.filter((person) => people[person].making.length > 0).toSorted((a, b) => Number(people[b].making.some((one) => gathers(made[one]))) - Number(people[a].making.some((one) => gathers(made[one])))).slice(0, GATHERED))
+    add({ key: OPEN, label: '', role: 'open', loose: true }, here)
   } else if (place.by === 'hackathons') {
     const id = Number(place.key)
     const here = everyone.filter((person) => people[person].going.some(({ hackathon }) => hackathon === id))
@@ -174,19 +203,20 @@ export function roomOf(cast: Cast, place: Place, names: RoomNames): RoomGroup[] 
     for (const team of teams.filter(({ hackathon }) => hackathon === id).toSorted((a, b) => Number(b.room > 0) - Number(a.room > 0))) {
       add({ key: `team-${team.id}`, label: team.name || names.team(people[at.get(team.people[0]) ?? -1]?.name.split(' ')[0] ?? ''), role: 'team', about: team.id, spots: Math.max(0, team.room) }, team.people.flatMap((person) => at.get(person) ?? []))
     }
-    add({ key: 'looking', label: names.looking, role: 'looking' }, here)
+    add({ key: 'looking', label: '', role: 'looking', loose: true }, here)
   } else if (place.by === 'projects') {
     const one = made.findIndex(({ key }) => key === place.key)
     if (one >= 0) {
       const ids = new Set(made[one].ids)
       add({ key: made[one].key, label: made[one].title, role: 'project' }, made[one].people)
       add({ key: 'gave', label: names.gave, role: 'open' }, posts.filter((post) => post.project !== null && ids.has(post.project)).flatMap((post) => post.replies.flatMap((reply) => at.get(reply.person) ?? [])))
-    } else add({ key: OPEN, label: names.open, role: 'open' }, everyone.filter((person) => people[person].making.length === 0))
-  } else add({ key: 'found', label: place.key, role: 'found' }, everyone.filter((person) => matches(cast, person, place.key)))
-  // The rest stand back in a few smaller groups, so what you asked for is plainly the middle of it.
-  const rest = everyone.filter((person) => !taken.has(person))
-  const parts = Math.min(BACK, Math.ceil(rest.length / 6))
-  for (let part = 0; part < parts; part++) groups.push({ key: `rest-${part}`, label: '', role: 'rest', dim: true, people: rest.filter((_, index) => index % parts === part) })
+    } else add({ key: OPEN, label: '', role: 'open', loose: true }, everyone.filter((person) => people[person].making.length === 0))
+  } else {
+    const found = everyone.filter((person) => matches(cast, person, place.key))
+    add({ key: 'found', label: place.key, role: 'found' }, found.slice(0, FOUND))
+    add({ key: OPEN, label: '', role: 'open', loose: true }, found)
+  }
+  add({ key: 'rest', label: '', role: 'rest', loose: true, dim: true }, everyone)
   return groups
 }
 

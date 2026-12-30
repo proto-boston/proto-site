@@ -10,6 +10,8 @@ import { useChange, useLook, useSome } from './boardContext'
 import { newestUpdate, POST_MAX, postsAbout } from './logic'
 import { Body, Face, JoinIn, Missing, More, Name, PostRow, Problem, To, Words } from './pieces'
 import { ProjectPicture } from '../pictures'
+import { Arrow } from '../Upvote'
+import { useUpvote } from '../useUpvote'
 
 /** One project: open it, like it, say something useful about it. */
 export function Project({ id }: { id: string }) {
@@ -79,29 +81,17 @@ export function Project({ id }: { id: string }) {
   )
 }
 
-/** Shows at once, and goes back if it didn't take. The people who made it are glad of it. */
 function Like({ made }: { made: Made }) {
-  const { me, world } = useVerse()
-  const [wish, setWish] = useState<boolean | null>(null)
-  const { run, problem } = useChange()
-  if (!me?.can) return null
-  const liked = wish ?? made.liked
-  const press = async () => {
-    setWish(!liked)
-    if (!liked) world()?.hail(made.people, 'cheer')
-    // The same project on each teammate's card.
-    await run('like', () => Promise.all(made.ids.map((id) => api(`/home/projects/${id}/like`, { body: { liked: !liked } }))))
-    setWish(null)
-  }
+  const { can, on, count, press, problem } = useUpvote(made)
+  if (!can) return count > 0 && <p className={styles.soft}>{PROJECT.upvotes(count)}</p>
   return (
     <>
-      <button type="button" className={`${ui.secondary} ${styles.like}`} aria-pressed={liked} onClick={press}>
-        <svg viewBox="0 0 11 10" shapeRendering="crispEdges" aria-hidden="true">
-          <path d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1z" />
-        </svg>
-        {liked ? PROJECT.liked : PROJECT.like}
+      <button type="button" className={`${ui.secondary} ${styles.like}`} aria-pressed={on} onClick={press}>
+        <Arrow />
+        {on ? PROJECT.liked : PROJECT.like}
+        <span>{count}</span>
       </button>
-      <Problem>{problem('like')}</Problem>
+      <Problem>{problem}</Problem>
     </>
   )
 }

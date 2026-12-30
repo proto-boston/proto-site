@@ -28,16 +28,26 @@ export interface Patch {
   ink: number
 }
 
-/** What stands behind a place: two blocks a side, and as tall as what its people have made has grown. */
-export interface Tower {
+/** The billboard, on its posts out in the skyline. Its face looks along +x, back over the field, so it slants up to the right as we see it. */
+export interface Board {
+  /** The middle of its face. */
+  x: number
+  z: number
+  /** How long it is in blocks, how tall in texels, and how high its lower edge hangs. */
+  long: number
+  tall: number
+  height: number
+}
+/** How far past the rim it stands. */
+export const BOARD_OUT = 9
+
+/** What a team stands round: a table lit from inside, two blocks long, by the block it ends in. */
+export interface Bench {
   x: number
   z: number
   height: number
   ink: number
 }
-/** Added to a tower's ink in `cells`, so it's told from the floor. */
-export const TOWER = 8
-
 /** How long a block takes to rise or sink, and how long the change takes to spread across the ground, in seconds. */
 const RISE = 0.9
 const SPREAD = 1.5
@@ -78,6 +88,8 @@ export class Ground {
   /** Set when `cells` has something new for the graphics card. */
   changed = true
   still = false
+  /** What the open floor is, when it's more than flat (floor.ts). */
+  floor: { height: Float32Array; ink: Float32Array } | null = null
   /** Four numbers a ripple: where it began, when, and how high it lifts the ground, in texels. */
   readonly ripples = new Float32Array(RIPPLES * 4)
   private nextRipple = 0
@@ -113,8 +125,8 @@ export class Ground {
   }
 
   /** Raise these and let the rest sink. Every block starts from wherever it is now. Each of `spots` is one block lit up. */
-  raise(patches: readonly Patch[], time: number, from = { x: 0, z: 0 }, spots: readonly { x: number; z: number }[] = [], towers: readonly Tower[] = []): void {
-    const { cells } = this
+  raise(patches: readonly Patch[], time: number, from = { x: 0, z: 0 }, spots: readonly { x: number; z: number }[] = [], benches: readonly Bench[] = []): void {
+    const { cells, floor } = this
     for (let j = 0; j < SIDE; j++) {
       for (let i = 0; i < SIDE; i++) {
         const at = (j * SIDE + i) * 4
@@ -122,8 +134,8 @@ export class Ground {
         const done = this.progress(x, z, time)
         cells[at] += (cells[at + 1] - cells[at]) * done
         if (done > 0.5) cells[at + 2] = cells[at + 3]
-        cells[at + 1] = looseAt(i, j)
-        cells[at + 3] = 0
+        cells[at + 1] = floor ? floor.height[at / 4] : looseAt(i, j)
+        cells[at + 3] = floor ? floor.ink[at / 4] : 0
       }
     }
     // Only the blocks round each place, since the floor is large and most of it is open.
@@ -141,12 +153,11 @@ export class Ground {
         }
       }
     }
-    for (const tower of towers) {
-      for (const [i, j] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
-        const at = ((Math.round(tower.z) + j + HALF) * SIDE + Math.round(tower.x) + i + HALF) * 4
-        if (at < 0 || at >= cells.length) continue
-        cells[at + 1] = tower.height
-        cells[at + 3] = TOWER + tower.ink
+    for (const { x, z, height, ink } of benches) {
+      for (const i of [-1, 0]) {
+        const at = ((z + HALF) * SIDE + x + i + HALF) * 4
+        cells[at + 1] = height
+        cells[at + 3] = ink
       }
     }
     for (const { x, z } of spots) {

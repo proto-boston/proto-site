@@ -3,7 +3,7 @@
 // and whose it is) without lighting any of it. The last lights every pixel once, from that.
 //
 // Between the second and the last, two small pictures are made for the last to read. One is the
-// world from straight above (POOLS): the colour every tower, lit rim and open spot throws on the
+// world from straight above (POOLS): the colour the billboard and every bench and open spot throws on the
 // floor, and how much the people standing there keep off it. The other is the glow round whatever
 // shines (BLOOM), a quarter the size. After the last, what hangs in the air is added (AIR).
 //
@@ -15,8 +15,7 @@
 // is that seen from above: (right, up the screen, nearness).
 
 import { BODIES, BODY_PARTS, EYES, HAIR_PARTS, MARKS, OUTFITS } from './figure.ts'
-import { HEIGHT_GLSL, SIDE } from './space.ts'
-import { TILE, TILE_INKS } from './tiles.ts'
+import { BOARD_OUT, HEIGHT_GLSL, SIDE } from './space.ts'
 
 /** How many squares of the from-above picture go to a block, and so how fine a pool of light can be. */
 export const POOL = 4
@@ -55,11 +54,12 @@ void leave(vec3 color, float how, vec3 facing, int who) {
   shape = vec4(flat_ * 0.5 + 0.5, float(who & 255) / 255.0, float(who >> 8) / 255.0);
 }`
 
-/** A tower's foot and each of its storeys, in texels (FOOT and STOREY in groups.ts). */
-const FOOT = 14
+/** A tower of the skyline: its foot and each of its storeys, in texels, and its ink's number, which isn't in `cells` at all. */
+const FOOT = 18
 const STOREY = 6
-/** The ink number of a tower in the skyline, which isn't in \`cells\` at all. */
 const SKYLINE = 20
+/** Whose a pixel is when it's the face of the billboard: nobody's. It's left empty, and the page shows through it (Billboard.tsx). */
+const HOLE = 65534
 
 export const GROUND = [
   `${COMMON}
@@ -77,12 +77,7 @@ flat out float face;
 flat out float ink;
 flat out float level;
 flat out float lift;
-flat out vec4 bare;
 out float below;
-float towerAt(ivec2 cell) {
-  vec4 data = texelFetch(cells, clamp(cell, ivec2(0), ivec2(${SIDE - 1})), 0);
-  return max(data.z, data.w) > 7.5 ? 0.0 : 1.0;
-}
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   // Only the blocks the picture can show: rows straight across the screen, and the bottom row first,
@@ -100,25 +95,21 @@ void main() {
   vec4 data = texelFetch(cells, cell, 0);
   float grown = progressAt(place);
   float height = floor(heightOf(data, place) + 0.5);
-  // A tower looks like one for as long as it stands, rising or sinking, and not only for half of it.
   ink = grown > 0.5 ? data.w : data.z;
-  if (data.w > 7.5 && grown > 0.03) ink = data.w;
-  else if (data.z > 7.5 && grown < 0.97) ink = data.z;
   if (far > reach + 5.0 && ink < 0.5) {
     // The skyline: past where anyone walks, pairs of blocks stand tall and unlit, more of them and
     // taller the further out, so the field seems to go on into a city nobody has reached.
     vec2 pair = floor(vec2(cell) / 2.0);
     float pick = fract(sin(dot(pair, vec2(12.9898, 78.233))) * 43758.5453);
     float out_ = smoothstep(reach + 5.0, reach + 56.0, far);
-    if (pick < 0.06 + 0.12 * out_) {
+    // None in front of the billboard.
+    bool clear_ = place.x < 0.0 && place.x > -reach - ${BOARD_OUT + 5}.0 && place.y > -38.0 && place.y < 54.0;
+    if (!clear_ && pick < 0.06 + 0.12 * out_) {
       float storeys = 3.0 + floor(fract(pick * 977.0) * (6.0 + 12.0 * out_));
       height = floor((${FOOT}.0 + storeys * ${STOREY}.0) * smoothstep(reach + 5.0, reach + 12.0, far));
       ink = ${SKYLINE}.0;
     }
   }
-  // A tower's corner posts stand only where no more of it is alongside.
-  bare = vec4(1.0);
-  if (ink > 7.5 && ink < ${SKYLINE}.0) bare = vec4(towerAt(cell - ivec2(1, 0)), towerAt(cell + ivec2(1, 0)), towerAt(cell - ivec2(0, 1)), towerAt(cell + ivec2(0, 1)));
   vec3 at = vec3(low + corner.xy, corner.z > 0.5 ? height : min(height - 10.0, -6.0));
   lift = liftAt(place);
   level = height - lift;
@@ -144,7 +135,6 @@ flat in float face;
 flat in float ink;
 flat in float level;
 flat in float lift;
-flat in vec4 bare;
 in float below;
 const vec3 HARBOR = vec3(12.0, 29.0, 39.0) / 255.0;
 const vec3 NAVY = vec3(24.0, 48.0, 62.0) / 255.0;
@@ -152,6 +142,7 @@ const vec3 EDGE = vec3(35.0, 66.0, 84.0) / 255.0;
 const vec3 BLUE = vec3(18.0, 128.0, 205.0) / 255.0;
 const vec3 CREAM = vec3(246.0, 247.0, 233.0) / 255.0;
 const vec3 DEEP = vec3(14.0, 40.0, 104.0) / 255.0;
+const vec3 PALE = vec3(78.0, 122.0, 150.0) / 255.0;
 const vec3 FOG = vec3(0.07, 0.135, 0.215);
 const vec3 HAZE = vec3(0.115, 0.225, 0.36);
 void main() {
@@ -182,37 +173,14 @@ void main() {
     float thick = deep * 0.6 + max(0.0, 1.0 - up / 44.0) * (0.3 + 0.35 * deep);
     if (thick > grain + 0.04) color = deep > grain * 0.8 + 0.45 ? HAZE : FOG;
     leave(color, 0.25, facing, 0);
-  } else if (kind > 7.5) {
-    vec3 light = inks[int(kind - 8.0)];
-    bool post = face < 1.5 ? (along < 0.13 && bare.x > 0.5) || (along > 0.87 && bare.y > 0.5) : (along < 0.13 && bare.z > 0.5) || (along > 0.87 && bare.w > 0.5);
-    if (face < 0.5) {
-      // Its top is a lit lid.
-      vec3 color = inset < 0.1 ? mix(light, vec3(1.0), 0.45) : light * 0.85;
-      leave(color, 0.0, facing, 0);
-    } else if (up < ${FOOT}.0) {
-      // The foot is solid, so nobody is seen through it at head height.
-      vec3 color = mix(NAVY, light, 0.16) * (0.55 + 0.6 * side);
-      if (up > ${FOOT - 1}.0 || post) color = light * side * 0.8;
-      leave(color, 0.25, facing, 0);
-    } else {
-      // Then a storey to every cube: bright along each edge, and between them glass you can see
-      // through, with a glow that climbs inside it.
-      float storey = fract((up - ${FOOT}.0) / ${STOREY}.0);
-      float rise = 0.5 + 0.5 * sin(up * 0.2 - clock * 1.5 + place.x * 0.7 + place.y * 0.4);
-      if (storey < ${(1 / STOREY).toFixed(3)} || post) leave(mix(light, vec3(1.0), 0.45) * (0.5 + 0.5 * side), 0.0, facing, 0);
-      else {
-        // One square in four of the glass is left out, so whoever is behind it shows through.
-        if (grain > 0.74) discard;
-        leave(mix(light * 0.3 + DEEP * 0.3, mix(light, vec3(1.0), 0.15), rise * rise) * (0.66 + 0.34 * side), 0.0, facing, 0);
-      }
-    }
   } else if (face > 0.5) {
-    // The side of a cube: dark glass on the open floor, and a place's own ink round its edge.
+    // The side of a cube: dark glass, with a lit lip wherever the floor steps down.
     vec3 color = mix(HARBOR, NAVY, side * 0.9);
-    if (below < 1.0) color = EDGE;
+    if (below < 1.0) color = mix(EDGE, BLUE, 0.35);
+    else if (below < 2.0) color = mix(NAVY, EDGE, 0.5 * side);
     if (kind > 0.5 && kind < 4.5) {
       vec3 light = inks[int(kind)];
-      color = below < 1.0 ? mix(light, vec3(1.0), 0.35) : light * side * (below < 4.0 ? 0.8 : 0.4);
+      color = below < 1.0 ? mix(light, vec3(1.0), 0.45) : light * side * (below < 7.0 ? 0.85 : 0.45);
     }
     if (fogged) color = FOG;
     leave(color, 0.25, facing, 0);
@@ -246,19 +214,50 @@ void main() {
     if (grain < lift * 0.09) color = light;
     leave(color, 0.5, facing, 0);
   } else {
-    // The open floor: dark glass cubes, a few a shade bluer, each with a bevel that catches the
-    // light along its far edges and loses it along its near ones.
+    // The open floor, and what this block of it is (floor.ts).
+    int what_ = int(ink * 20.0 + 0.5);
     float tone = fract(sin(dot(place, vec2(12.9898, 78.233))) * 43758.5453);
-    vec3 color = mix(HARBOR, NAVY, 0.4 + 0.25 * tone);
-    if (tone > 0.9) color = mix(color, DEEP, 0.3);
-    if (level > 1.5) color = mix(color, EDGE, 0.45);
-    // Quiet bevels, so the places and not the floor are what draws the eye.
-    if (inBlock.x < 0.09 || inBlock.y < 0.09) color = mix(color, EDGE, 0.16);
-    else if (inBlock.x > 0.91 || inBlock.y > 0.91) color = mix(color, HARBOR, 0.55);
-    else {
-      // A slow wide sheen over the glass, a few dots at a time.
-      float swell = sin(where.x * 0.11 + clock * 0.35) + sin(where.y * 0.09 - clock * 0.28 + where.x * 0.05);
-      if ((swell - 1.2) * 0.5 > grain) color = mix(color, DEEP, 0.4);
+    bool far_ = inBlock.x < 0.09 || inBlock.y < 0.09;
+    bool near_ = inBlock.x > 0.91 || inBlock.y > 0.91;
+    vec3 color;
+    if (what_ == 8) {
+      // The word in the middle, lit from inside, with a slow light passing along it.
+      float pass_ = sin(-where.y * 0.24 - clock * 0.7);
+      color = mix(mix(DEEP, BLUE, 0.75), CREAM, pass_ > 0.86 - 0.3 * grain ? 0.75 : 0.42);
+      if (near_) color *= 0.8;
+      if (!fogged) {
+        leave(color, 0.25, facing, 0);
+        return;
+      }
+    } else if (what_ >= 4) {
+      // A path: paler glass, and a light that runs along it now and then toward whatever it leads to.
+      bool square_ = what_ == 5;
+      color = mix(EDGE, PALE, square_ ? 0.62 : 0.48);
+      if (far_) color = mix(color, PALE, 0.4);
+      else if (near_) color = mix(color, EDGE, 0.6);
+      if (!square_ && still < 0.5) {
+        float run = what_ == 4 ? where.x : where.y;
+        float lane = what_ == 4 ? place.y : place.x;
+        float side_ = what_ == 4 ? c.y : c.x;
+        float head = fract((run * (mod(floor(lane), 2.0) < 0.5 ? 1.0 : -1.0) - clock * 5.0) / 38.0);
+        if (abs(side_) < 0.1 && head > 0.86 && (head - 0.86) * 7.0 > grain) color = mix(BLUE, vec3(0.17, 0.85, 0.96), head > 0.97 ? 0.9 : 0.35);
+      }
+    } else if (what_ == 2) {
+      // A sunken court: deeper and bluer, with a slow sheen.
+      color = mix(HARBOR, DEEP, 0.55 + 0.15 * tone);
+      float swell = sin(where.x * 0.31 + clock * 0.35) + sin(where.y * 0.27 - clock * 0.28 + where.x * 0.12);
+      if (far_) color = mix(color, BLUE, 0.12);
+      else if ((swell - 1.0) * 0.55 > grain) color = mix(color, BLUE, 0.3);
+    } else {
+      // Paving, laid in slabs of four by four, and lighter the higher it stands.
+      vec2 slab = mod(floor(place), 4.0);
+      float tile_ = fract(sin(dot(floor(place / 4.0), vec2(41.3, 289.1))) * 43758.5453);
+      color = mix(NAVY, EDGE, 0.1 + 0.3 * tile_);
+      color = mix(color, EDGE, clamp((level - 4.0) / 9.0, 0.0, 1.0) * 0.7);
+      if (tone > 0.965) color = mix(color, DEEP, 0.5);
+      if ((slab.x < 0.5 && inBlock.x < 0.12) || (slab.y < 0.5 && inBlock.y < 0.12)) color = mix(color, HARBOR, 0.6);
+      else if (far_) color = mix(color, EDGE, 0.13);
+      else if (near_) color = mix(color, HARBOR, 0.22);
     }
     // A landing runs out through the floor as a ring.
     if (lift * 0.16 > grain + 0.12) color = BLUE;
@@ -441,57 +440,60 @@ export const FIGURE_SHAPES = PARTS
 export const FIGURE_MARKS = Math.min(...BODIES.map((body) => body.findIndex((part) => part.kind !== 'dot')))
 
 
-/** How many texels thick a tile is, seen from above as a lit top edge. */
-const SLAB = 3
-
-export const TILES = [
+/**
+ * The billboard and its posts, as boxes. Its face is left empty but for the lamps round it: the page
+ * puts the newest projects behind the world there, slanted the same way, so they're as sharp as the
+ * page is.
+ */
+export const BILLBOARD = [
   `${COMMON}
-layout(location = 0) in vec2 corner;
-layout(location = 1) in vec3 at;
-layout(location = 2) in vec3 state; // picture, how far in, how bright
-out vec2 cell;
-flat out vec3 how;
+layout(location = 0) in vec4 corner; // as in the ground: across it, into it, 1 at the top, and which face
+layout(location = 1) in vec3 at; // its near corner: x, z and how high
+layout(location = 2) in vec3 size;
+layout(location = 3) in float board; // 0 for a post
+out vec2 on;
+out float high;
+flat out vec2 whole;
+flat out float face;
+flat out float lamps;
 void main() {
-  vec2 box = vec2(${TILE.w + 2}.0, ${TILE.h + 2 + SLAB}.0);
-  vec3 seen = view * groundOf(at);
-  seen.xy = floor(seen.xy + 0.5) + vec2((corner.x - 0.5) * box.x, (1.0 - corner.y) * box.y - ${SLAB}.0);
-  cell = corner * box - vec2(1.0, ${SLAB + 1}.0);
-  how = state;
-  gl_Position = clipOf(seen);
+  face = corner.w;
+  lamps = board;
+  whole = vec2(face > 1.5 ? size.y * 8.0 : size.x * 8.0, size.z);
+  on = vec2(face > 1.5 ? (1.0 - corner.y) * whole.x : corner.x * whole.x, corner.z * size.z);
+  high = at.z + corner.z * size.z;
+  gl_Position = clipOf(view * groundOf(vec3(at.xy + corner.xy * size.xy, high)));
 }`,
   `${COMMON}
 ${LEAVES}
-uniform usampler2DArray art;
-uniform vec3 artInks[${TILE_INKS.length}];
-in vec2 cell;
-flat in vec3 how;
-int inkAt(ivec2 p) {
-  if (p.x < 0 || p.y < 0 || p.x >= ${TILE.w} || p.y >= ${TILE.h}) return 0;
-  return int(texelFetch(art, ivec3(p, int(how.x)), 0).r);
-}
-/** The picture, or the top of the slab it's printed on. */
-bool solidAt(ivec2 p) {
-  return inkAt(p) + inkAt(p + ivec2(0, 1)) + inkAt(p + ivec2(0, 2)) + inkAt(p + ivec2(0, 3)) > 0;
-}
+uniform float time;
+in vec2 on;
+in float high;
+flat in vec2 whole;
+flat in float face;
+flat in float lamps;
+const vec3 HARBOR = vec3(12.0, 29.0, 39.0) / 255.0;
+const vec3 EDGE = vec3(35.0, 66.0, 84.0) / 255.0;
+const vec3 LAMP = vec3(0.984, 0.976, 0.537);
 void main() {
-  if (ditherAt(cell + 16.0) > how.y) discard;
-  ivec2 p = ivec2(floor(cell));
-  int ink = inkAt(p);
-  if (ink != 0) {
-    leave(artInks[ink], 0.0, vec3(0, 0, 1), 65535);
-    return;
+  vec3 facing = face < 0.5 ? vec3(0.0, 1.0, 0.0) : face > 1.5 ? vec3(0.7071, 0.0, 0.7071) : vec3(-0.7071, 0.0, 0.7071);
+  if (lamps < 0.5) leave(mix(HARBOR, EDGE, face > 1.5 ? 1.0 : 0.45), 0.25, facing, 0);
+  else if (face < 0.5) leave(vec3(0.93, 0.95, 0.8), 0.0, facing, 0);
+  else if (face < 1.5) leave(EDGE, 0.25, facing, 0);
+  else {
+    vec2 at = floor(on);
+    vec2 back = floor(whole - on);
+    float inset = min(min(at.x, back.x), min(at.y, back.y));
+    if (inset >= 7.0) leave(vec3(0.05, 0.11, 0.22), 0.0, facing, ${HOLE});
+    else {
+      // Lamps round it, lit in turn.
+      float round_ = min(at.y, back.y) < 7.0 && min(at.x, back.x) >= 7.0 ? on.x : on.y;
+      bool lamp = inset > 1.5 && inset < 4.5 && mod(floor(round_), 8.0) < 3.0;
+      float beat = mod(floor(round_ / 8.0) + floor(time * 3.0), 3.0);
+      if (lamp) leave(beat < 0.5 ? vec3(1.0, 0.99, 0.86) : LAMP * 0.66, 0.0, facing, 0);
+      else leave(inset > 5.5 ? EDGE : HARBOR, 0.25, facing, 0);
+    }
   }
-  if (solidAt(p)) {
-    // Its top catches the light: cool beside the warm frame, and the colour of the sun on one people like.
-    vec3 top = how.z > 0.5 ? vec3(1.0, 0.99, 0.72) : vec3(0.72, 0.86, 1.0);
-    if (inkAt(p + ivec2(0, 1)) == 0) top *= 0.82;
-    leave(top, 0.0, vec3(0, 0, 1), 65535);
-    return;
-  }
-  if (!(solidAt(p + ivec2(1, 0)) || solidAt(p - ivec2(1, 0)) || solidAt(p + ivec2(0, 1)) || solidAt(p - ivec2(0, 1)))) discard;
-  // One people like is lit all round.
-  vec3 round_ = how.z > 0.5 ? vec3(0.984, 0.976, 0.537) : vec3(0.024, 0.063, 0.094);
-  leave(round_, 0.0, vec3(0, 0, 1), 65535);
 }`,
 ] as const
 
@@ -640,7 +642,7 @@ vec3 placeOf(ivec2 p) { return transpose(view) * vec3(vec2(p) + 0.5 - half_ + mi
 /** Light for one pixel, in steps and not in slopes, the way a painter of small pictures would. */
 vec3 lit(ivec2 p, vec4 it, int who, float grain, vec3 at, vec4 pool) {
   vec3 facing = facingAt(p);
-  bool figure = who > 0 && who < 65535;
+  bool figure = who > 0 && who < ${HOLE};
   vec3 toward = vec3(lightView[0].z, lightView[1].z, lightView[2].z);
   vec3 fromLight = lightView * (at + facing * 1.6 * shadeSoft);
   vec2 spot = (fromLight.xy - lightMiddle) / lightHalf * 0.5 + 0.5;
@@ -707,18 +709,23 @@ void main() {
   float grain = ditherAt(grid);
   float d = texelFetch(depth, p, 0).r;
   int who = whoAt(p);
+  if (who == ${HOLE} && d < 1.0) {
+    // Nothing at all, for the page to show through.
+    color = vec4(0.0);
+    return;
+  }
   float clock = still > 0.5 ? 0.0 : time;
   vec3 shine = kept.z <= 0.0 ? vec3(0.0) : kept.z * textureLod(glow, (vec2(p) + 0.5 + glowShift) / ${GLOW.toFixed(1)} / vec2(textureSize(glow, 0)), 0.0).rgb;
   if (d < 1.0) {
     vec4 it = texelFetch(what, p, 0);
     vec3 result = it.rgb;
     vec3 at = placeOf(p);
-    // What the towers, the lit rims and the open spots throw here, and how much the crowd keeps off.
+    // What the billboard, the benches and the open spots throw here, and how much the crowd keeps off.
     vec4 pool = textureLod(pools, vec2(at.z + at.x, at.z - at.x) / ${(16 * SIDE).toFixed(1)} + 0.5, 0.0);
     if (it.a >= 0.1) result = lit(p, it, who, grain, at, pool);
-    // What shines by itself stays flat and crisp: a card, a tile, a lit edge. People keep their own colours too.
+    // What shines by itself stays flat and crisp: a card, a frame, a lit edge. People keep their own colours too.
     if (it.a < 0.4) shine = vec3(0.0);
-    else if (who > 0 && who < 65535) shine *= 0.35;
+    else if (who > 0 && who < ${HOLE}) shine *= 0.35;
     // The glass floor gives back, faintly, whoever stands on it and whatever towers over it: look up
     // the screen for something as far above the floor as this pixel is below its foot. Only worth the
     // looking where somebody or some light is near.
@@ -770,7 +777,7 @@ void main() {
 }`,
 ] as const
 
-/** What hangs in the air, added last: the drifting lights, the column over an open spot, and the light under a tile people like. */
+/** What hangs in the air, added last: the drifting lights, and the column over an open spot. */
 export const AIR = [
   `${COMMON}
 layout(location = 0) in vec2 corner;

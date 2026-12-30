@@ -5,22 +5,17 @@
 import { reducedMotion } from '../lib/useInView'
 import { seeded } from '../student/skyline'
 import { anchorOf, REACTS, type Unsaid } from '../../shared/live'
-import { DOMAINS } from '../../shared/match'
 import type { Look } from '../../shared/protoverse'
 import type { Cast } from './cast'
 import { Crowd, type Doing, headingOf, STEP, turnTo } from './crowd'
 import { CLIPS, type Clip, FACE_OF, FACES, SIT_LOOP, STRIDE } from './figure'
-import { type Group, type Plan, plan, spell } from './groups'
+import { layFloor } from './floor'
+import { type Group, hereOf, type Plan, plan, spell } from './groups'
 import { dress, habitsOf } from './looks'
 import { Live } from './live'
 import { across, down, Ground } from './space'
-import { TILE, tileArt, tileLight } from './tiles'
-import { type Lamp, PERSON_SIZE, TILE_SIZE, World } from './world'
+import { PERSON_SIZE, World } from './world'
 
-/** How far off the ground a tile floats where there is no tower, in texels. */
-const FLOAT = 46
-/** How far over its tower one hangs. */
-const ABOVE = 5
 /** Frames a second under which the world draws less, and over which it can draw more. */
 const SLOW = 40
 const QUICK = 55
@@ -29,12 +24,19 @@ const BAR = 72
 /** Lights that are always there, and the most there ever are: one more for each person watching. */
 const LIGHTS = 5
 const LIGHTS_MOST = 40
-/** Bubbles that open by themselves: how many at once, and for how long each. */
-const CHATTER = 4
-const CHAT_SECONDS = 5.5
+/** Pop-ups: how much of the page each has to itself in square CSS pixels, the fewest and the most at once, and for how many seconds each is up. */
+const CARD_EACH = 250_000
+const [CARDS_LEAST, CARDS_MOST] = [2, 7]
+const CARD_SECONDS = 7
+/** How large the biggest is, in CSS pixels, and how long one takes to go, in seconds. */
+const CARD = { w: 190, h: 218 }
+const GOES = 0.18
 const ZOOMS = [1, 2, 3, 4, 5, 6] as const
 /** The furthest out the page goes by itself. Past this is for whoever asks for it. */
 const WIDEST = 2
+/** How near a bench's middle anyone comes, and how far past a gathering's edge you're still beside it, in blocks. */
+const AROUND = 1.35
+const NEARBY = 6
 
 const KEYS: Record<string, readonly [number, number]> = {
   KeyW: [-1, -1], ArrowUp: [-1, -1], KeyS: [1, 1], ArrowDown: [1, 1],
@@ -60,8 +62,12 @@ export interface Events {
   /** People whose bubbles are open by themselves. */
   onChatter: (people: number[]) => void
   onOpen: (person: number) => void
-  /** Somewhere on a place was chosen: which of the plan's groups, and whether it was an open spot. */
+  /** A gathering was chosen: which of the plan's groups, and whether it was an open spot. */
   onPatch: (group: number, spot: boolean) => void
+  /** The gathering that's pointed at, or that you've walked up to, or -1. */
+  onPoint?: (group: number) => void
+  /** A project on the billboard was chosen, by its key. */
+  onProject?: (key: string) => void
   /** People near the middle of the view, for the keyboard. */
   onNear: (people: number[]) => void
   onZoom: (step: number, steps: number) => void
@@ -102,7 +108,6 @@ export class Engine {
   private readonly changed: Float32Array
   private readonly left: Float32Array
   private readonly shown: Float32Array
-  private readonly lights: (readonly number[])[]
   /** What they do once they've spelled the word they open with. */
   private after: (() => void) | null = null
   private spelling = new Set<number>()
@@ -110,17 +115,21 @@ export class Engine {
   private readonly pointers = new Map<number, HTMLElement>()
   private readonly bubbles = new Map<string, { element: HTMLElement; person: number }>()
   private readonly labels = new Map<number, HTMLElement>()
-  private tileOf: (group: Group) => number = () => -1
+  /** What's on the billboard. */
+  private face: HTMLElement | null = null
   /** The other people here, once the world has opened, and which places on this field they can be beside. */
   private live: Live | null = null
   private here: number[] = []
   private anchors = new Map<number, number>()
   private names: number[] = []
-  private tilesSince = 0
+  /** Whether they're set out over the whole field, and not one thing's own. */
+  private spread = false
+  private pointed = -1
   private chatter: { person: number; until: number }[] = []
   private nextChat = 1.5
   private nextNear = 0
   private pointer: { x: number; y: number } | null = null
+  private overCard = false
   private drag: { x: number; y: number; moved: boolean } | null = null
   private looked = -1
   private held = -1
@@ -145,7 +154,7 @@ export class Engine {
 
   constructor(frame: HTMLElement, canvas: HTMLCanvasElement, cast: Cast, events: Events) {
     ;[this.frame, this.cast, this.events] = [frame, cast, events]
-    const { people, made, mine } = cast
+    const { people, mine } = cast
     this.crowd = new Crowd(people.length)
     this.crowd.mine = mine
     this.crowd.still = this.still
@@ -158,26 +167,14 @@ export class Engine {
     this.doing = people.map(() => 'idle')
     ;[this.changed, this.left, this.shown] = [new Float32Array(people.length).fill(-1), new Float32Array(people.length), new Float32Array(people.length)]
     const { kit, looks } = dress(people)
-    const art = [...made.map(({ title, topics }) => tileArt(title, topics[0] ?? '')), ...DOMAINS.map((topic) => tileArt(topic, topic))]
-    this.lights = art.map(tileLight)
-    this.world = new World(canvas, this.ground, kit, looks, art)
+    this.world = new World(canvas, this.ground, kit, looks)
     this.world.onLost = () => this.events.onLost?.()
-    // Their own pictures come in over the printed covers, as each arrives.
-    for (const [index, { picture }] of made.entries()) {
-      if (picture) void this.world.picture(index, picture).then((cells) => cells && (this.lights[index] = tileLight(cells)))
-    }
     this.watcher = new ResizeObserver(() => this.world.fit())
     this.watcher.observe(frame)
     this.listen()
     this.request = requestAnimationFrame(this.tick)
     // Not while everything's still loading.
     this.paced = performance.now() + 6000
-  }
-
-  /** The picture for an interest. The projects' own come first. */
-  interestTile = (interest: string) => {
-    const at = DOMAINS.findIndex((topic) => topic === interest)
-    return at < 0 ? -1 : this.cast.made.length + at
   }
 
   /** What's been said, liked or asked has changed. The people are the same ones in the same order. */
@@ -219,9 +216,10 @@ export class Engine {
     this.endsAt = 5.2
     ;[plan.x[Math.max(0, crowd.mine)], plan.z[Math.max(0, crowd.mine)]] = [8.5, 8.5]
     crowd.roams = false
-    crowd.towers = []
+    crowd.solid = []
+    world.raise(null)
     crowd.place(plan.x, plan.z)
-    world.reach = crowd.reach = plan.reach
+    crowd.reach = plan.reach
     // The ones with cards face us, and the rest watch them.
     for (let i = 0; i < crowd.count; i++) crowd.aim[i] = crowd.heading[i] = plan.spelling.has(i) || i === crowd.mine ? 0 : headingOf(-plan.x[i], -plan.z[i])
     world.cards = true
@@ -229,9 +227,13 @@ export class Engine {
     this.following = false
     this.aim = { x: 0, y: -18 }
     // The ground comes up from under them, from the middle out.
-    ground.raise(plan.groups.map(({ patch }) => patch), 0.3)
+    ground.floor = layFloor(world.reach = this.reachNow(), [], false)
+    ground.raise([], 0.3)
     this.zoomToFit()
   }
+
+  /** How far the field reaches, which only the number of people decides. */
+  private reachNow = () => plan([], this.crowd).reach
 
   private begin(): void {
     const { after } = this
@@ -305,9 +307,10 @@ export class Engine {
     if (mine < 0) return
     const [x, z] = [crowd.x[mine], crowd.z[mine]]
     let [beside, near] = [-1, Infinity]
-    for (const [index, { patch, dim }] of current.groups.entries()) {
+    // Out on the open floor they're beside nothing.
+    for (const [index, { patch, loose }] of current.groups.entries()) {
       const far = Math.hypot(patch.x - x, patch.z - z) - patch.radius
-      if (!dim && far < near) [beside, near] = [index, far]
+      if (!loose && far < Math.min(near, NEARBY)) [beside, near] = [index, far]
     }
     const middle = current.groups[beside]?.patch ?? { x: 0, z: 0 }
     live.move({ x: x - middle.x, z: z - middle.z, heading: crowd.heading[mine], doing: crowd.doing[mine], by: this.names[beside] ?? 0 }, now)
@@ -327,51 +330,76 @@ export class Engine {
   }
 
   /** Bring the crowd together another way. The first time, they're there already. */
-  gather<G extends Group>(groups: readonly G[], tileOf: (group: Group) => number, nameOf: (group: G) => string = ({ key }) => key, close = false): Plan<G> {
+  gather<G extends Group>(groups: readonly G[], nameOf: (group: G) => string = ({ key }) => key, spread = false): Plan<G> {
     const { crowd, ground, world } = this
     const first = !this.current
-    const mine = groups.map((group) => ({ ...group, people: group.people.filter((person) => person !== crowd.mine) })).filter((group) => group.people.length)
     this.cardsDown()
-    const next = plan(mine, crowd, { close })
+    const next = plan(groups, crowd, { spread })
+    const { mine } = crowd
+    // You start before the billboard, and once you're about, only the others move.
+    const stays = !first && spread && this.spread
+    const here = stays && mine >= 0 ? { x: crowd.x[mine], z: crowd.z[mine] } : hereOf(next.reach)
+    if (mine >= 0) [next.x[mine], next.z[mine]] = [here.x, here.z]
     this.current = next
-    this.tileOf = tileOf
+    this.spread = spread
     this.names = next.groups.map((group) => anchorOf(nameOf(group)))
-    this.anchors = new Map(this.names.map((name, index) => [name, index]))
+    this.anchors = new Map(this.names.flatMap((name, index) => (next.groups[index].loose ? [] : [[name, index] as const])))
     this.live?.relaid()
-    this.tilesSince = first || this.still ? -10 : crowd.time + 1.6
-    ground.raise(next.groups.map(({ patch }) => patch), first ? -50 : crowd.time, undefined, next.spots, next.towers)
+    const floor = layFloor(next.reach, next.groups.flatMap(({ patch, loose }) => (loose ? [] : [patch])))
+    ground.floor = floor
+    ground.raise([], first ? -50 : crowd.time, undefined, next.spots, next.benches)
+    world.raise(next.billboard)
     world.reach = next.reach
-    crowd.reach = next.reach + 8
+    crowd.reach = next.reach + 2
     crowd.roams = true
-    crowd.towers = next.towers
+    crowd.roam = next.roam
+    crowd.solid = next.benches.map(({ x, z }) => ({ x, z: z + 0.5, wall: AROUND }))
+    crowd.sights = next.groups.flatMap(({ patch, loose }) => (loose ? [] : [patch]))
+    crowd.ways = floor.ways
     if (first) {
       crowd.place(next.x, next.z)
-      this.show(next)
+      this.show(next, spread)
       ;[world.camera.x, world.camera.y] = [this.aim.x, this.aim.y]
-      if (next.groups.some(({ dim }) => dim)) this.following = false
+      this.following = false
     } else {
       crowd.send(next.x, next.z)
-      // Look at where they're gathering. You come along, and the camera is yours again once you move.
-      const [{ patch }] = next.groups
-      this.following = false
-      this.show(next)
-      crowd.goal = { x: patch.x + patch.radius * 0.75 + 0.6, z: patch.z + patch.radius * 0.75 + 0.6 }
+      // Look at where they're gathering. For one thing alone you come along, and the camera is yours again once you move.
+      const [{ patch, loose }] = next.groups
+      if (!stays) {
+        this.following = false
+        this.show(next, spread)
+      }
+      if (spread && !stays && mine >= 0) crowd.goal = here
+      if (!spread) crowd.goal = loose ? here : { x: patch.x + patch.radius * 0.75 + 0.6, z: patch.z + patch.radius * 0.75 + 0.6 }
     }
     this.chatter = []
-    this.nextChat = crowd.time + (this.still ? 1 : 4)
+    this.nextChat = crowd.time + (first ? 0.8 : 2)
     this.events.onChatter([])
     this.events.onPlan?.(next.groups)
     return next
   }
 
   /** Bring every place that isn't set back into view, as near as they all fit, but never so far off that nobody has a face. */
-  private show({ groups, towers }: Plan): void {
-    const seen = groups.filter(({ dim }) => !dim)
-    if (!seen.length) return
+  private show({ groups, billboard, reach }: Plan, spread = false): void {
+    const seen = groups.filter(({ loose }) => !loose)
+    if (spread || !seen.length) {
+      // The billboard at the upper left, and as much of the crowd as there's room for.
+      this.zoom(Math.ceil(window.devicePixelRatio || 1))
+      const { unit } = this.world
+      const [w, h] = [this.frame.clientWidth / 2 / unit, this.frame.clientHeight / 2 / unit]
+      const here = hereOf(reach)
+      const [x, y] = [across(here.x, here.z), down(here.x, here.z)]
+      this.aim = { x, y }
+      if (billboard) {
+        const [left, top] = [across(billboard.x, billboard.long / 2), down(billboard.x, -billboard.long / 2, billboard.height + billboard.tall)]
+        this.aim = { x: Math.min(left + w - 40 / unit, x + w * 0.75), y: Math.max(y - h * 0.6, Math.min(y, top + h - (BAR + 8) / unit)) }
+      }
+      return
+    }
     const edge = (side: 1 | -1, of: (patch: Plan['groups'][number]['patch']) => number) => Math.max(...seen.map(({ patch }) => side * of(patch)))
     const [right, left] = ([1, -1] as const).map((side) => edge(side, ({ x, z, radius }) => across(x, z) + side * radius * 11.3) * side)
     const bottom = edge(1, ({ x, z, radius }) => down(x, z) + radius * 5.7)
-    const top = Math.min(-edge(-1, ({ x, z, radius, height }) => down(x, z, height) - radius * 5.7 - TALL), ...towers.map(({ x, z, height }) => down(x, z, height + ABOVE + TILE.h)))
+    const top = Math.min(-edge(-1, ({ x, z, radius, height }) => down(x, z, height) - radius * 5.7 - TALL))
     const dots = window.devicePixelRatio || 1
     const [w, h] = [(this.frame.clientWidth - this.covered - 40) * dots, (this.frame.clientHeight - 150) * dots]
     // A few places all fit. A page full of them may run a little over its edges.
@@ -425,7 +453,7 @@ export class Engine {
   beside(width: number): void {
     if (width === this.covered) return
     this.covered = width
-    if (this.current && !this.following && !this.after && this.held < 0) this.show(this.current)
+    if (this.current && !this.following && !this.after && this.held < 0) this.show(this.current, this.spread)
   }
 
   private over = (person: number) => ({ x: across(this.crowd.x[person], this.crowd.z[person]), y: down(this.crowd.x[person], this.crowd.z[person], this.heights[person]) - 14 })
@@ -434,6 +462,11 @@ export class Engine {
   bubble = (key: string, person: number, element: HTMLElement | null) => {
     if (element) this.bubbles.set(key, { element, person })
     else this.bubbles.delete(key)
+  }
+
+  /** What's on the billboard. */
+  screen = (element: HTMLElement | null) => {
+    this.face = element
   }
 
   label = (group: number, element: HTMLElement | null) => {
@@ -481,15 +514,18 @@ export class Engine {
       this.last = 0
       if (!document.hidden) this.request = requestAnimationFrame(this.tick)
     }, { signal })
+    // A card takes the pointer for itself, or whoever stands under it would be looked at.
+    const onCard = (event: Event) => event.target instanceof Element && event.target.closest('[data-card]') !== null
     frame.addEventListener('pointerdown', (event) => {
-      if (event.button) return
+      if (event.button || onCard(event)) return
       frame.setPointerCapture(event.pointerId)
       this.endsAt = 0
       this.drag = { ...middle(event), moved: false }
     }, { signal })
     frame.addEventListener('pointermove', (event) => {
       const at = middle(event)
-      this.pointer = at
+      this.overCard = !this.drag && onCard(event)
+      this.pointer = this.overCard ? null : at
       if (!this.drag) return
       const [dx, dy] = [at.x - this.drag.x, at.y - this.drag.y]
       if (!this.drag.moved && Math.hypot(dx, dy) < 5) return
@@ -500,14 +536,17 @@ export class Engine {
       this.drag = { ...at, moved: true }
     }, { signal })
     frame.addEventListener('pointerup', (event) => {
-      const dragged = this.drag?.moved
+      if (!this.drag) return
+      const dragged = this.drag.moved
       this.drag = null
       if (dragged || event.button) return
       const at = middle(event)
       const person = this.at(at)
       const patch = person < 0 ? this.patchAt(at) : null
+      const project = person < 0 && !patch ? this.advertised(at) : null
       if (person >= 0) this.events.onOpen(person)
-      else if (patch && (patch.spot || patch.group !== this.stoodOn())) this.events.onPatch(patch.group, patch.spot)
+      else if (project) this.events.onProject?.(project)
+      else if (patch) this.events.onPatch(patch.group, patch.spot)
       else if (this.crowd.mine >= 0) {
         const flat = this.world.under(at.x, at.y)
         // The ground may stand higher than the sea there, which moves the spot a little.
@@ -516,7 +555,10 @@ export class Engine {
       }
     }, { signal })
     frame.addEventListener('pointercancel', () => (this.drag = null), { signal })
-    frame.addEventListener('pointerleave', () => (this.pointer = null), { signal })
+    frame.addEventListener('pointerleave', () => {
+      this.pointer = null
+      this.overCard = false
+    }, { signal })
     let turned = 0
     frame.addEventListener('wheel', (event) => {
       event.preventDefault()
@@ -527,7 +569,7 @@ export class Engine {
     }, { signal, passive: false })
   }
 
-  /** Who's at a point on the page, the nearest to us when several are: a person, or whoever is first under a tile. */
+  /** Who's at a point on the page, the nearest to us when several are, or -1. */
   private at(point: { x: number; y: number }): number {
     const { crowd, world, heights } = this
     const x = point.x / world.unit + world.camera.x
@@ -544,16 +586,22 @@ export class Engine {
       const near = crowd.x[i] + crowd.z[i]
       if (near > nearest) [best, nearest] = [i, near]
     }
-    if (best >= 0) return best
-    for (const group of this.current?.groups ?? []) {
-      if (this.tileOf(group) < 0) continue
-      const top = this.tileAt(group)
-      if (Math.abs(x - top.x) < TILE.w / 2 && y < top.y && y > top.y - TILE.h) return group.people[0]
-    }
-    return -1
+    return best
   }
 
-  /** Which place is at a point on the page, and whether it's one of its open spots. Null for the sea, and for people set back. */
+  /** The project on the billboard at a point on the page, by its key: one of those listed, or else the one it's showing. */
+  private advertised(point: { x: number; y: number }): string | null {
+    const { world, current, face } = this
+    const board = current?.billboard
+    if (!board || !face) return null
+    const x = point.x / world.unit + world.camera.x - across(board.x, board.z + board.long / 2)
+    const y = point.y / world.unit + world.camera.y - down(board.x, board.z + board.long / 2, board.height + board.tall) + x / 2
+    if (x < 0 || y < 0 || x > board.long * 8 || y > board.tall) return null
+    const listed = [...face.querySelectorAll<HTMLElement>('li[data-made]')].find((one) => x >= one.offsetLeft && y >= one.offsetTop && x < one.offsetLeft + one.offsetWidth && y < one.offsetTop + one.offsetHeight)
+    return (listed ?? face.querySelector<HTMLElement>('[data-made]'))?.dataset.made ?? null
+  }
+
+  /** Which gathering is at a point on the page (its bench), and whether it's one of its open spots. Null for the open floor, which is for walking on. */
   private patchAt(point: { x: number; y: number }): { group: number; spot: boolean } | null {
     const { current, world, ground, crowd } = this
     if (!current) return null
@@ -561,27 +609,15 @@ export class Engine {
     const { x, z } = world.under(point.x, point.y, ground.heightAt(flat.x, flat.z, crowd.time))
     const spot = current.spots.find((place) => Math.abs(place.x - x) < 0.9 && Math.abs(place.z - z) < 0.9)
     if (spot) return { group: spot.group, spot: true }
-    const group = current.groups.findIndex(({ patch, dim }) => !dim && Math.hypot(patch.x - x, patch.z - z) < patch.radius)
+    const group = current.benches.findIndex((bench) => Math.hypot(bench.x - x, bench.z - z) < 1.6)
     return group < 0 ? null : { group, spot: false }
   }
 
-  /** The place your own person is on, or -1. */
+  /** The gathering your own person has walked up to, or -1. */
   private stoodOn(): number {
     const { crowd, current } = this
     if (crowd.mine < 0 || !current) return -1
-    return current.groups.findIndex(({ patch }) => Math.hypot(patch.x - crowd.x[crowd.mine], patch.z - crowd.z[crowd.mine]) < patch.radius)
-  }
-
-  private liked = (group: Group) => this.cast.made[this.tileOf(group)]?.bright ?? false
-
-  private tileAt(group: Plan['groups'][number]) {
-    const { patch } = group
-    const bob = this.still ? 0 : Math.round(Math.sin(this.crowd.time * 1.1 + patch.x) * 1.5)
-    const tower = this.current?.towers.find((one) => this.current!.groups[one.group] === group)
-    // On top of its tower. Without one it hangs at the back of its place, over its people.
-    const height = (tower ? tower.height + ABOVE : patch.height + FLOAT) + bob
-    const [x, z] = tower ? [tower.x, tower.z] : [patch.x - patch.radius * 0.5, patch.z - patch.radius * 0.5]
-    return { x: across(x, z), y: down(x, z, height), height, at: { x, z } }
+    return current.groups.findIndex(({ patch, loose }) => !loose && Math.hypot(patch.x - crowd.x[crowd.mine], patch.z - crowd.z[crowd.mine]) < patch.radius + 1)
   }
 
   private readonly tick = (now: number) => {
@@ -607,7 +643,10 @@ export class Engine {
     const watched = this.looked >= 0 ? this.looked : this.held
     if (watched !== crowd.watched) crowd.watched = watched
     this.events.onLook(watched)
-    this.frame.style.cursor = this.drag?.moved ? 'grabbing' : this.looked >= 0 || (this.pointer && this.patchAt(this.pointer)) ? 'pointer' : 'default'
+    const over = this.pointer && !this.drag?.moved && this.looked < 0 ? this.patchAt(this.pointer) : null
+    const pointed = this.overCard ? this.pointed : (over?.group ?? this.stoodOn())
+    if (pointed !== this.pointed) this.events.onPoint?.((this.pointed = pointed))
+    this.frame.style.cursor = this.drag?.moved ? 'grabbing' : this.looked >= 0 || over || (this.pointer && this.advertised(this.pointer)) ? 'pointer' : 'default'
 
     if (this.after && crowd.time > this.endsAt) this.begin()
     for (this.spare += since; this.spare >= STEP; this.spare -= STEP) crowd.step()
@@ -623,6 +662,7 @@ export class Engine {
     world.draw(time)
     this.hang(between)
     this.point()
+    this.slant()
     this.chat()
     const { stats } = this
     stats.work += (performance.now() - began - stats.work) * 0.05
@@ -686,18 +726,6 @@ export class Engine {
       people[at + 7] = (current?.groups[current.of[i]]?.dim ? 1 : 0) + 2 * Math.max(0, (FACES as readonly string[]).indexOf(face))
     }
     world.marked = [crowd.watched, crowd.mine]
-    const shown = (current?.groups ?? []).filter((group) => this.tileOf(group) >= 0)
-    if (world.tiles.length !== shown.length * TILE_SIZE) world.tiles = new Float32Array(shown.length * TILE_SIZE)
-    world.tileCount = shown.length
-    const lamps: Lamp[] = []
-    for (const [index, group] of shown.entries()) {
-      // They come up one after another once people are under them.
-      const inside = Math.min(1, Math.max(0, (crowd.time - this.tilesSince - index * 0.03) / 0.5))
-      const { at, height } = this.tileAt(group)
-      world.tiles.set([at.x, at.z, height - (1 - inside) * 14, this.tileOf(group), inside, this.liked(group) ? 1 : 0], index * TILE_SIZE)
-      lamps.push({ x: at.x + 0.6, z: at.z + 0.6, height: height + 8, reach: this.liked(group) ? 105 : 78, color: this.lights[this.tileOf(group)].map((value) => value * inside * 0.8) })
-    }
-    world.lamps = lamps
   }
 
   /** What someone is doing right now, and how many frames into it they are. */
@@ -752,13 +780,27 @@ export class Engine {
       const group = current?.groups[index]
       if (!group) continue
       const { patch } = group
-      const tile = this.tileOf(group) >= 0
-      const over = this.tileAt(group)
-      const at = tile ? world.shown(over.at.x, over.at.z, over.height + TILE.h + 3) : world.shown(patch.x - patch.radius * 0.7, patch.z - patch.radius * 0.7, patch.height + TALL + 12)
+      const at = world.shown(patch.x - patch.radius * 0.6, patch.z - patch.radius * 0.6, patch.height + TALL + 12)
       element.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
       element.toggleAttribute('data-under', at.y < top + 26)
       this.written.push({ x: at.x, y: at.y + 40 })
     }
+  }
+
+  /** Keep the newest projects on the billboard: sheared up to the right as the world is seen, behind the hole that's left for them. */
+  private slant(): void {
+    const { world, current, frame, face } = this
+    const board = current?.billboard
+    if (!face) return
+    const at = board && world.shown(board.x, board.z + board.long / 2, board.height + board.tall)
+    const [wide, high] = board ? [board.long * 8, board.tall] : [0, 0]
+    const { unit } = world
+    const seen = at && at.x < frame.clientWidth / 2 && at.x + wide * unit > -frame.clientWidth / 2 && at.y - (wide / 2) * unit < frame.clientHeight / 2 && at.y + high * unit > -frame.clientHeight / 2
+    face.style.visibility = seen ? 'visible' : 'hidden'
+    if (!seen) return
+    face.style.width = `${wide}px`
+    face.style.height = `${high}px`
+    face.style.transform = `matrix(${unit}, ${-unit / 2}, 0, ${unit}, ${at.x}, ${at.y})`
   }
 
   /** At the edge of the page, point the way to places past it. */
@@ -781,7 +823,41 @@ export class Engine {
     }
   }
 
-  /** Open a bubble now and then on somebody in view who's standing still, clear of the ones already open. */
+  /**
+   * Whose pop-up comes next, or -1: somebody in view and standing still who has made or said something,
+   * clear of the others that are up. What more people have upvoted comes round more often, and
+   * nothing is up twice at once.
+   */
+  private nextUp(open: readonly number[], place: (person: number) => { x: number; y: number }): number {
+    const { crowd, cast, world, current } = this
+    const [w, h] = [this.frame.clientWidth / 2, this.frame.clientHeight / 2]
+    const projectOf = (person: number) => cast.people[person].making[0] ?? -1
+    const up = new Set(open.map(projectOf))
+    if (this.pointed >= 0) for (const person of current?.groups[this.pointed]?.people ?? []) up.add(projectOf(person))
+    const taken = [...open, ...(crowd.watched >= 0 ? [crowd.watched] : [])].map(place)
+    const you = crowd.mine >= 0 ? place(crowd.mine) : null
+    const board = current?.billboard && world.shown(current.billboard.x, current.billboard.z, current.billboard.height + current.billboard.tall / 2)
+    let [best, most] = [-1, 0]
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const person = Math.floor(this.random() * crowd.count)
+      const project = projectOf(person)
+      const { said, asking } = cast.people[person]
+      if (person === crowd.mine || person === crowd.watched || crowd.doing[person] === 'walk' || crowd.doing[person] === 'run' || (project < 0 ? !said && !asking : up.has(project))) continue
+      if (current?.groups[current.of[person]]?.dim) continue
+      const { x, y } = place(person)
+      if (Math.abs(x) > w - CARD.w / 2 - 16 || y - CARD.h < BAR + 8 - h || y > h - 90) continue
+      // Never over you.
+      if (you && Math.abs(you.x - x) < CARD.w / 2 + 12 && you.y < y + 10 && you.y > y - CARD.h - TALL * world.unit) continue
+      if (taken.some((other) => Math.abs(other.x - x) < CARD.w + 14 && Math.abs(other.y - y) < CARD.h + 14)) continue
+      if (this.written.some((other) => Math.abs(other.x - x) < CARD.w * 0.8 && other.y < y + 20 && other.y > y - CARD.h - 40)) continue
+      if (board && Math.abs(board.x - x) < 200 * world.unit + CARD.w / 2 && Math.abs(board.y - (y - CARD.h / 2)) < 150 * world.unit + CARD.h / 2) continue
+      const score = this.random() * (project < 0 ? 1 : 1.4 + Math.log2(1 + cast.made[project].likes) * 0.5)
+      if (score > most) [best, most] = [person, score]
+    }
+    return best
+  }
+
+  /** Bring pop-ups up one at a time, here and there, and let each go after a while. */
   private chat(): void {
     if (this.after) return
     const { crowd, world, heights } = this
@@ -796,21 +872,22 @@ export class Engine {
       const from = ({ x, y }: { x: number; y: number }) => x * x + y * y * 3
       this.events.onNear(Array.from({ length: crowd.count }, (_, i) => i).filter((i) => i !== crowd.mine && visible(i, 40)).toSorted((a, b) => from(place(a)) - from(place(b))).slice(0, 12))
     }
-    const open = this.chatter.filter(({ person, until }) => crowd.time < until && person !== crowd.watched && visible(person, 60))
+    // One that's done fades first, unless it's being read.
+    const open = this.chatter.filter((item) => {
+      const element = this.bubbles.get(`${item.person}`)?.element
+      if (this.overCard && element?.matches(':hover')) item.until = Math.max(item.until, crowd.time + 1.2)
+      element?.toggleAttribute('data-going', crowd.time > item.until - GOES)
+      return crowd.time < item.until && item.person !== crowd.watched && visible(item.person, 30)
+    })
     let changed = open.length !== this.chatter.length
     this.chatter = open
-    if (crowd.time > this.nextChat && open.length < CHATTER && world.scale / (window.devicePixelRatio || 1) >= 1) {
-      this.nextChat = crowd.time + 0.9 + this.random() * 1.4
-      for (let attempt = 0; attempt < 12; attempt++) {
-        const person = Math.floor(this.random() * crowd.count)
-        const at = place(person)
-        // Clear of the other bubbles, and of what's written over the places.
-        const taken = [...[...open.map((item) => item.person), ...(crowd.watched >= 0 ? [crowd.watched] : [])].map(place), ...this.written]
-        if (person === crowd.mine || crowd.doing[person] === 'walk' || !visible(person, 150) || taken.some((other) => Math.abs(other.x - at.x) < (this.written.includes(other) ? 190 : 270) && Math.abs(other.y - at.y) < 130)) continue
-        if (this.current?.groups[this.current.of[person]]?.dim) continue
-        this.chatter = [...open, { person, until: crowd.time + CHAT_SECONDS + this.random() * 2 }]
+    const most = Math.min(CARDS_MOST, Math.max(CARDS_LEAST, Math.round((clientWidth * clientHeight) / CARD_EACH)))
+    if (crowd.time > this.nextChat && open.length < most) {
+      this.nextChat = crowd.time + 0.5 + this.random() * 1.1
+      const next = this.nextUp(open.map((item) => item.person), place)
+      if (next >= 0) {
+        this.chatter = [...open, { person: next, until: crowd.time + CARD_SECONDS + this.random() * 3 }]
         changed = true
-        break
       }
     }
     if (changed) this.events.onChatter(this.chatter.map(({ person }) => person))

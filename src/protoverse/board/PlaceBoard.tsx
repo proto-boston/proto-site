@@ -8,7 +8,6 @@ import { hackathonPath, listed } from '../../student/data'
 import styles from '../board.module.css'
 import { type By, OPEN, questionsOn, type Step } from '../cast'
 import { useVerse } from '../context'
-import { TilePicture } from '../pictures'
 import { useBoard, useLook, useSome } from './boardContext'
 import { askedKey, canAsk, daysOf, type Fit, fitsFor, helpersOf, peopleAt, recentAt, sideOf, stepAt, teamsAt } from './logic'
 import { Body, Face, JoinIn, Missing, More, Name, PostRow, To } from './pieces'
@@ -32,7 +31,6 @@ export function PlaceBoard({ by, id }: { by: By; id: string }) {
   return (
     <Body>
       <header className={styles.place}>
-        {by === 'interests' && id !== OPEN && <TilePicture made={EMBLEM(id)} />}
         <div>
           <h2>{title}</h2>
           <p>{line}</p>
@@ -62,9 +60,6 @@ export function PlaceBoard({ by, id }: { by: By; id: string }) {
     </Body>
   )
 }
-
-/** An interest's own tile, from the same place as a project's. */
-const EMBLEM = (topic: string) => ({ key: topic, title: topic, topics: [topic], link: '', picture: '', ids: [], people: [], bright: false, liked: false })
 
 /** The suggestion, and the button that does it. */
 function Do({ why, quote, person, children }: { why?: string; quote?: string; person?: number; children: ReactNode }) {

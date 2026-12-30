@@ -148,10 +148,10 @@ for (const [index, [question, topics, answers]] of QUESTIONS.entries()) {
   for (const [at, answer] of answers.slice(0, index % 3).entries()) if (helpers[at] !== undefined) sql.push(`INSERT INTO protoverse_replies (post_id, student_id, text, created_at) VALUES (${post}, ${student(helpers[at])}, ${text(answer)}, ${ago(0.2 + random())});`)
   if (index % 5 === 2 && helpers.length) sql.push(`UPDATE protoverse_posts SET solved_at = datetime('now'), helper_id = ${student(helpers[0])} WHERE id = ${post};`)
 }
-// A few projects are well liked.
-for (let project = 0; project < PROJECTS.length; project += 6) {
+// A few projects are well liked, and most have an upvote or two.
+for (let project = 0; project < PROJECTS.length; project++) {
   const owner = people.findIndex((person) => person.project === project)
-  if (owner >= 0) sql.push(`INSERT OR IGNORE INTO protoverse_likes (project_id, student_id) SELECT p.id, s.id FROM student_projects p, (SELECT id FROM students WHERE email LIKE '%@crowd.example' LIMIT 5) s WHERE p.student_id = ${student(owner)};`)
+  if (owner >= 0) sql.push(`INSERT OR IGNORE INTO protoverse_likes (project_id, student_id) SELECT p.id, s.id FROM student_projects p, (SELECT id FROM students WHERE email LIKE '%@crowd.example' ORDER BY (id * ${7 + project * 2}) % 211 LIMIT ${project % 6 === 0 ? 12 + ((project * 7) % 31) : project % 3}) s WHERE p.student_id = ${student(owner)};`)
 }
 // And at each hackathon a few are on teams already, most with room for more.
 for (const name of HACKATHONS) {

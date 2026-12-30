@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Verse, VersePost } from '../../shared/protoverse.ts'
-import { castOf, forYou, grownBy, groupsBy, matches, questionsOn, roomOf, stepOn, teammateFor } from './cast.ts'
+import { castOf, forYou, talkOf, groupsBy, matches, questionsOn, roomOf, stepOn, teammateFor, newest, saidOf } from './cast.ts'
 
 const NAMES = { building: 'Building', open: 'Open', looking: 'Looking', gave: 'Gave', team: (name: string) => `${name}’s` }
 const person = (id: number, interests: string[], going: Verse['people'][number]['going'] = []) => ({ id, name: `P${id}`, look: null, interests, going, skills: [] })
@@ -13,9 +13,9 @@ const verse = (): Verse => ({
   me: { id: 1, can: true, stopped: false, public: true, asked: [] },
   people: [person(1, ['AI', 'Frontend'], at(null, true)), person(2, ['AI'], at(7, true)), person(3, ['Hardware', 'Health'], at(7, true)), person(4, ['AI', 'Hardware'], at(null, true)), person(5, ['Climate']), person(6, ['AI'], at(8, false))],
   projects: [
-    { id: 10, title: 'Plant', link: 'https://www.example.com/plant/', picture: '', person: 2, bright: false, liked: false },
-    { id: 11, title: 'Plant', link: 'https://example.com/plant', picture: '/p.png', person: 3, bright: true, liked: true },
-    { id: 12, title: 'Boat', link: '', picture: '', person: 5, bright: false, liked: false },
+    { id: 10, title: 'Plant', link: 'https://www.example.com/plant/', picture: '', person: 2, likes: 0, bright: false, liked: false },
+    { id: 11, title: 'Plant', link: 'https://example.com/plant', picture: '/p.png', person: 3, likes: 4, bright: true, liked: true },
+    { id: 12, title: 'Boat', link: '', picture: '', person: 5, likes: 0, bright: false, liked: false },
   ],
   posts: [post(4, 4, { kind: 'help', topics: ['AI'], replies: [{ id: 1, person: 5, text: 'Try it', at: '' }] }), post(3, 2, { kind: 'help', topics: ['AI'] }), post(2, 5, { kind: 'update', project: 12 }), post(1, 6, { kind: 'help', topics: ['AI'], solved: true })],
   hackathons: [{ id: 1, name: 'MakeMIT', starts: '', ends: '' }],
@@ -26,20 +26,38 @@ test('one project on two cards is one place with both of them, and keeps the bes
   const cast = castOf(verse())
   assert.equal(cast.made.length, 2)
   assert.deepEqual(cast.made[0].people, [1, 2])
-  assert.deepEqual([cast.made[0].picture, cast.made[0].bright, cast.made[0].liked, cast.made[0].ids], ['/p.png', true, true, [10, 11]])
-  const groups = groupsBy(cast, 'projects', 'No Project')
-  assert.equal(groups.find(({ key }) => key === 'open')?.label, 'No Project')
-  assert.equal(groups.flatMap(({ people }) => people).length, 6)
+  assert.deepEqual([cast.made[0].picture, cast.made[0].likes, cast.made[0].bright, cast.made[0].liked, cast.made[0].ids], ['/p.png', 4, true, true, [10, 11]])
+  const groups = groupsBy(cast, 'projects')
+  assert.equal(groups.flatMap(({ people, round = [] }) => [...people, ...round]).length, 6)
 })
 
-test('a tower grows with posts about its project and when plenty like it, and nobody without a project has one', () => {
+test('people stand together over a project they share or one plenty like, and everyone else walks about', () => {
   const cast = castOf(verse())
-  // The plant is liked by plenty; the boat has a post about it.
-  assert.deepEqual([grownBy(cast, [0]), grownBy(cast, [1]), grownBy(cast, [])], [3, 2, 0])
-  const groups = groupsBy(cast, 'projects', 'No Project')
-  assert.equal(groups.find(({ label }) => label === 'Boat')?.grown, 2)
-  assert.equal(groups.find(({ key }) => key === 'open')?.grown, 0)
-  assert.ok(groupsBy(cast, 'interests', 'Other').some(({ grown }) => grown! > 0))
+  const groups = groupsBy(cast, 'projects')
+  assert.deepEqual(groups.filter(({ loose }) => !loose).map(({ label, people }) => [label, people]), [['Plant', [1, 2]]])
+  // Whoever made the boat alone is out on the floor with those who have made nothing.
+  assert.equal(groups.find(({ loose }) => loose)?.people.length, 4)
+})
+
+test('a subject gathers whoever has a question open on it, and the rest of its people stay near', () => {
+  const cast = castOf(verse())
+  const ai = groupsBy(cast, 'interests').find(({ key }) => key === 'AI')!
+  for (const person of ai.people) assert.ok([2, 4, 5].includes(cast.people[person].id) || cast.people[person].making.length > 0)
+  assert.ok((ai.round ?? []).every((person) => !ai.people.includes(person)))
+})
+
+test('what’s said about a project is counted with its answers, and the last of it is found', () => {
+  const cast = castOf(verse())
+  const boat = cast.made.find(({ title }) => title === 'Boat')!
+  assert.deepEqual([talkOf(cast, cast.made[0]), talkOf(cast, boat)], [0, 1])
+  assert.equal(saidOf(cast, boat)?.post.id, 2)
+  assert.equal(saidOf(cast, cast.made[0]), undefined)
+})
+
+test('the newest projects come last on somebody’s card first', () => {
+  const cast = castOf(verse())
+  assert.deepEqual(newest(cast, 5).map(({ title }) => title), ['Boat', 'Plant'])
+  assert.equal(newest(cast, 1).length, 1)
 })
 
 test('everyone into a subject comes to its place, whoever else they stood with, and stands once', () => {

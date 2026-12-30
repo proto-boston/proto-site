@@ -163,8 +163,11 @@ export const DRAWING_BOARD = {
 
 export const PROJECT = {
   visit: 'Open Project',
-  like: 'Like',
-  liked: 'Liked',
+  like: 'Upvote',
+  liked: 'Upvoted',
+  upvote: (title: string) => `Upvote ${title}`,
+  upvotes: (count: number) => (count === 1 ? '1 upvote' : `${count} upvotes`),
+  comments: (count: number) => (count === 1 ? '1 comment' : `${count} comments`),
   together: (name: string, more: number) => (more === 0 ? `${first(name)} is looking at this too.` : `${first(name)} and ${more === 1 ? '1 other' : `${more} others`} are looking at this too.`),
   by: 'Made By',
   posts: 'Updates and Feedback',

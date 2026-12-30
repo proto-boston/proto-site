@@ -38,9 +38,10 @@ export function Stage() {
       engine.staged = poses.map(({ clip = 'idle', heading = 0, face, frame }) => ({ clip, heading, face, frame }))
       const rows = Math.ceil(poses.length / wide)
       const spots = poses.map((_, i) => placeAt(((i % wide) - (wide - 1) / 2) * 34, (Math.floor(i / wide) - (rows - 1) / 2) * 52 + 16))
-      engine.gather([{ key: 'stage', label: '', people: poses.map((_, i) => i) }], () => -1)
+      engine.gather([{ key: 'stage', label: '', people: poses.map((_, i) => i), loose: true }])
       engine.crowd.still = true
       engine.crowd.place(spots.map(({ x }) => x), spots.map(({ z }) => z))
+      engine.ground.floor = null
       engine.ground.raise([{ x: 0, z: 0, radius: 40, height: 8, ink: 1 }], -50)
       engine.world.reach = 40
       engine.zoomBy(zoom - engine.world.scale)

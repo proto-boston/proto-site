@@ -3,16 +3,18 @@ import { Link, useLoaderData, useSearchParams } from 'react-router'
 import type { Verse } from '../../shared/protoverse'
 import { CloseIcon } from '../components/icons'
 import ui from '../components/ui.module.css'
-import { FORUM, PROTOVERSE, PROTOVERSE_PATH, TOGETHER } from '../content/protoverse'
+import { BILLBOARD, FORUM, PROTOVERSE, PROTOVERSE_PATH, TOGETHER } from '../content/protoverse'
 import { BRAND } from '../content/site'
 import { HOME_PATH } from '../content/studentHome'
 import { signInHref, useAct } from '../student/data'
 import { Board } from './Board'
-import { type By, castOf, forYou, groupsBy, matches, OPEN, type Place, type RoomGroup, roomOf } from './cast'
+import { Billboard, NEWEST } from './Billboard'
+import { type By, castOf, forYou, groupsBy, matches, newest, type Place, type RoomGroup, roomOf, saidOf } from './cast'
 import { VerseContext, type VerseApp } from './context'
 import type { Doing } from './crowd'
 import { Engine } from './engine'
 import styles from './protoverse.module.css'
+import { ProjectCard } from './ProjectCard'
 import { Reactions } from './Reactions'
 import { type Heard, Together } from './Together'
 import { paramsFor, type View, viewFrom } from './view'
@@ -47,6 +49,8 @@ export function Protoverse() {
   const [ready, setReady] = useState(false)
   const [groups, setGroups] = useState<RoomGroup[]>([])
   const [look, setLook] = useState(-1)
+  /** The gathering under the pointer, or the one you're standing at. */
+  const [pointed, setPointed] = useState(-1)
   const [chatter, setChatter] = useState<number[]>([])
   const [near, setNear] = useState<number[]>([])
   const [here, setHere] = useState<number[]>([])
@@ -64,6 +68,7 @@ export function Protoverse() {
   if (left) {
     setOrder(verse.people.map(({ id }) => id))
     setLook(-1)
+    setPointed(-1)
     for (const clear of [setChatter, setNear, setHere, setGroups, setHeard, setTogether]) clear([])
     setSpoken(new Map())
   }
@@ -83,11 +88,10 @@ export function Protoverse() {
     const world = engine.current!
     const cut = stood?.indexOf(':') ?? -1
     const at = stood ? ({ by: stood.slice(0, cut), key: stood.slice(cut + 1) } as Place) : null
-    const rooms = at ? roomOf(cast, at, PROTOVERSE.rooms) : groupsBy(cast, by, PROTOVERSE.others[by])
-    const tileOf = (group: { key: string }) => (at || by === 'projects' ? cast.made.findIndex(({ key }) => key === group.key) : by === 'interests' ? world.interestTile(group.key) : -1)
+    const rooms = at ? roomOf(cast, at, PROTOVERSE.rooms) : groupsBy(cast, by)
     // A project is itself wherever it stands; any other group only means something among the ones it's sorted with.
     const nameOf = (group: RoomGroup) => (group.role === 'project' ? `project|${group.key}` : `${stood ?? by}|${group.key}`)
-    world.gather(rooms, tileOf, nameOf, !at && by === 'projects')
+    world.gather(rooms, nameOf, !at)
   })
   useEffect(() => {
     if (ready) regroup()
@@ -97,13 +101,14 @@ export function Protoverse() {
     const group = groups[at]
     if (!group) return
     if (group.role === 'question') go({ on: 'post', id: group.about! })
-    else if (group.role === 'team') go({ on: 'person', id: cast.people[group.people[0]].id })
+    else if (group.role === 'team') go({ on: 'person', id: cast.people[group.people.find((person) => person !== cast.mine) ?? group.people[0]].id })
     else if (group.role === 'project') go({ on: 'project', key: group.key })
     else if (!stood && !spot) go({ on: 'place', by, key: group.key })
     else engine.current?.visit(at)
   })
   const open = (person: number) => go({ on: 'person', id: cast.people[person].id })
   const opened = useEffectEvent(open)
+  const project = useEffectEvent((key: string) => go({ on: 'project', key }))
 
   /** The opening is only for the first time. */
   const begun = useRef(false)
@@ -113,6 +118,8 @@ export function Protoverse() {
       onLook: setLook, onChatter: setChatter, onNear: setNear,
       onOpen: (person) => opened(person),
       onPatch: (group, spot) => chosen(group, spot),
+      onPoint: setPointed,
+      onProject: (key) => project(key),
       onZoom: (step, steps) => setZoom({ step, steps }),
       onPlan: (groups) => setGroups(groups as RoomGroup[]),
       onLost: () => {
@@ -138,7 +145,8 @@ export function Protoverse() {
     const canvas = document.createElement('canvas')
     canvas.className = styles.canvas
     canvas.setAttribute('aria-hidden', 'true')
-    frame.current!.prepend(canvas)
+    // Over what's on the billboard and under everything written over the world.
+    frame.current!.firstElementChild!.after(canvas)
     try {
       engine.current = start(canvas)
     } catch (error) {
@@ -209,8 +217,12 @@ export function Protoverse() {
   const app = useMemo((): VerseApp => ({ cast, me: verse.me, view, href, go, act, busy, error, together, alone: failed, world: () => engine.current }), [cast, verse.me, view, href, go, act, busy, error, together, failed])
   const waiting = forYou(cast).some(({ kind }) => kind === 'answers')
   const labelled = stood !== null || by !== 'projects'
+  // Pointing at a project's bench, or walking up to it, brings its card up.
+  const card = !labelled && groups[pointed]?.role === 'project' ? cast.made.find(({ key }) => key === groups[pointed].key) : undefined
   const read = view.on === 'post' ? cast.posts.find(({ id }) => id === view.id) : undefined
-  const bubbles = [...chatter.filter((at) => at !== look && !spoken.has(at)), ...(look >= 0 && look !== cast.mine && !spoken.has(look) ? [look] : [])]
+  // Not a second card for the project somebody's pointing at, or somebody of.
+  const shown = card ? cast.made.indexOf(card) : (cast.people[look]?.making[0] ?? -1)
+  const bubbles = [...chatter.filter((at) => at !== look && !spoken.has(at) && !(shown >= 0 && cast.people[at].making[0] === shown)), ...(look >= 0 && look !== cast.mine && !spoken.has(look) ? [look] : [])]
   // Whoever is here has their name over them, unless a bubble says it already.
   const named = here.filter((at) => !spoken.has(at) && !bubbles.includes(at))
 
@@ -220,9 +232,10 @@ export function Protoverse() {
         <title>{`${PROTOVERSE.title} · ${BRAND.fullName}`}</title>
         <meta name="description" content={PROTOVERSE.description} />
         <div ref={frame} className={styles.frame} role="group" aria-label={PROTOVERSE.world}>
+          <Billboard cast={cast} hang={(element) => engine.current?.screen(element)} />
           {groups.map(
             (group, at) =>
-              group.label && (labelled || group.key === OPEN) && (
+              group.label && (labelled || (at === pointed && !card)) && (
                 <p key={`${stood ?? by}-${group.key}`} ref={(element) => engine.current?.label(at, element)} className={styles.label} data-role={group.role}>
                   {group.label}
                 </p>
@@ -237,9 +250,14 @@ export function Protoverse() {
                   </button>
                 ),
             )}
-          {bubbles.map((at) => (
-            <WorldBubble key={at === look ? `look-${at}` : at} cast={cast} person={at} full={at === look} post={read && cast.people[at].id === read.person ? read : undefined} hang={(element) => engine.current?.bubble(at === look ? `look-${at}` : `${at}`, at, element)} />
-          ))}
+          {card && <ProjectCard key={`at-${card.key}`} made={card} said={saidOf(cast, card)} hang={(element) => engine.current?.label(pointed, element)} />}
+          {bubbles.map((at) => {
+            const made = at === look ? undefined : cast.made[cast.people[at].making[0]]
+            const { name, said } = cast.people[at]
+            // Whatever they last said comes with it, when it's about that.
+            if (made) return <ProjectCard key={at} made={made} said={said && said.project !== null && made.ids.includes(said.project) ? { name, post: said } : undefined} hang={(element) => engine.current?.bubble(`${at}`, at, element)} />
+            return <WorldBubble key={at === look ? `look-${at}` : at} cast={cast} person={at} full={at === look} post={read && cast.people[at].id === read.person ? read : undefined} hang={(element) => engine.current?.bubble(at === look ? `look-${at}` : `${at}`, at, element)} />
+          })}
           {[...spoken].map(([at, { text }]) => (
             <WorldBubble key={`said-${at}`} cast={cast} person={at} full={false} spoken={text} hang={(element) => engine.current?.bubble(`said-${at}`, at, element)} />
           ))}
@@ -341,6 +359,13 @@ export function Protoverse() {
             </div>
           </footer>
         )}
+        <ul className={ui.srOnly} aria-label={BILLBOARD.newest}>
+          {newest(cast, NEWEST).map(({ key, title }) => (
+            <li key={key}>
+              <Link to={href({ on: 'project', key })}>{title}</Link>
+            </li>
+          ))}
+        </ul>
         <ul className={ui.srOnly} aria-label={PROTOVERSE.people}>
           {near.map((at) => (
             <li key={at}>

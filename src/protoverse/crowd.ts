@@ -1,10 +1,12 @@
 // The crowd: where everybody is, and what they're doing. It moves in fixed steps of a thirtieth of a
 // second, whatever the screen does, so it's the same crowd everywhere and can be tested without one.
-// Everyone walks to their place and steers round whoever is in the way. Once there, they live a
+// Everyone walks to their place and steers round whoever is in the way. Most have no place for long:
+// they wander, stop to look at a project, meet someone and walk on with them. And everyone lives a
 // little: they work on what they're into, and it goes well or badly; they walk over to someone, talk
 // and part with a high five; they show what they made to whoever is near.
 
 import { seeded } from '../student/skyline.ts'
+import { ROAM } from './groups.ts'
 
 export const STEP = 1 / 30
 /** How close two people come before they give way, in blocks. */
@@ -34,9 +36,16 @@ const REACHES = 1.35
 /** How near your own person is when someone with a question calls them over, and when they run into someone. */
 const CALLS = 5
 const BUMPS = 0.95
-/** How far from their place someone strolls, and how near a tower's middle anyone comes. */
+/** How far from their place someone strolls, and how near the middle of something solid anyone comes. */
 const STROLLS = 6
 const WALL = 1.75
+/** How big a square of the ground the walls are looked up by, in blocks. */
+const YARD = 4
+/** How far a wanderer goes in one walk, in blocks, and how fast at an easy pace, in blocks a second. */
+const [SHORT, LONG] = [5, 24]
+const AMBLE = 1.75
+/** What someone does in front of a project they've come to see. */
+const SEES: readonly Doing[] = ['think', 'think', 'point', 'clap', 'idle', 'phone']
 /** Work that can go well or badly. */
 const WORK = new Set<Doing>(['type', 'sketch', 'tinker', 'play'])
 const onFoot = (doing: Doing) => doing === 'walk' || doing === 'run'
@@ -84,9 +93,16 @@ export class Crowd {
   roams = false
   /** People who are here themselves. They're put where they walk, and the crowd only makes room for them. */
   readonly guided = new Set<number>()
-  /** What nobody walks through. */
-  towers: readonly { x: number; z: number }[] = []
+  /** What a wanderer might stop to look at, and the paths they mostly keep to. */
+  sights: readonly { x: number; z: number }[] = []
+  ways: readonly { x: number; z: number }[] = []
+  /** Where each wanders, four numbers a person as in `Plan.roam`: all 0 for someone with a place of their own. */
+  roam: Float32Array
 
+  /** What nobody walks through, by the square of ground it's on. */
+  private readonly walls = new Map<number, { x: number; z: number; wall: number }[]>()
+  /** Which way they'll look when they get there, or not a number for any. */
+  private readonly sight: Float32Array
   private readonly pace: Float32Array
   /** When they next do something, once they're at their place. */
   private readonly wait: Float32Array
@@ -116,6 +132,8 @@ export class Crowd {
     ;[this.heading, this.pheading, this.aim] = [floats(), floats(), floats()]
     ;[this.homeX, this.homeZ, this.called, this.bumped] = [floats(), floats(), floats().fill(-99), floats().fill(-99)]
     this.away = new Uint8Array(count)
+    this.roam = new Float32Array(count * ROAM)
+    this.sight = floats().fill(NaN)
     this.nexts = new Int32Array(count)
     this.partner = new Int32Array(count).fill(-1)
     this.random = seeded(seed)
@@ -128,11 +146,29 @@ export class Crowd {
     }
   }
 
+  /** What nobody walks through: benches, and the posts of screens. `wall` is how near its middle anyone comes. */
+  set solid(all: readonly { x: number; z: number; wall?: number }[]) {
+    this.walls.clear()
+    for (const { x, z, wall = WALL } of all) {
+      for (let i = Math.floor((x - wall) / YARD); i <= Math.floor((x + wall) / YARD); i++) {
+        for (let j = Math.floor((z - wall) / YARD); j <= Math.floor((z + wall) / YARD); j++) {
+          const at = i * 4096 + j
+          const here = this.walls.get(at)
+          if (here) here.push({ x, z, wall })
+          else this.walls.set(at, [{ x, z, wall }])
+        }
+      }
+    }
+  }
+
+  private wanders = (i: number) => this.roam[i * ROAM + 3] > 0
+
   /** Stand them there at once. */
   place(x: ArrayLike<number>, z: ArrayLike<number>): void {
     for (const to of [this.x, this.px, this.tx, this.homeX]) to.set(x)
     for (const to of [this.z, this.pz, this.tz, this.homeZ]) to.set(z)
     this.speed.fill(0)
+    this.sight.fill(NaN)
     this.away.fill(0)
     this.partner.fill(-1)
   }
@@ -141,6 +177,7 @@ export class Crowd {
   send(x: ArrayLike<number>, z: ArrayLike<number>): void {
     if (this.still) return this.place(x, z)
     this.cues = []
+    this.sight.fill(NaN)
     this.partner.fill(-1)
     this.away.fill(0)
     for (let i = 0; i < this.count; i++) {
@@ -178,16 +215,17 @@ export class Crowd {
     }
   }
 
-  /** Out of any tower they've walked into, and a little to one side, so they go round it. */
+  /** Out of anything solid they've walked into, and a little to one side, so they go round it. */
   private clear(i: number): void {
-    for (const tower of this.towers) {
-      const [dx, dz] = [this.x[i] - tower.x, this.z[i] - tower.z]
-      if (Math.abs(dx) >= WALL || Math.abs(dz) >= WALL) continue
+    const near = this.walls.get(Math.floor(this.x[i] / YARD) * 4096 + Math.floor(this.z[i] / YARD))
+    if (!near) return
+    for (const { x, z, wall } of near) {
+      const [dx, dz] = [this.x[i] - x, this.z[i] - z]
       const far = Math.hypot(dx, dz)
-      if (far >= WALL) continue
+      if (far >= wall) continue
       const [ox, oz] = far > 0.001 ? [dx / far, dz / far] : [1, 0]
-      this.x[i] = tower.x + ox * WALL - oz * 0.03
-      this.z[i] = tower.z + oz * WALL + ox * 0.03
+      this.x[i] = x + ox * wall - oz * 0.03
+      this.z[i] = z + oz * wall + ox * 0.03
       return
     }
   }
@@ -262,8 +300,16 @@ export class Crowd {
         this.face(i, tx[i] - px[i], tz[i] - pz[i])
       } else if (!going && onFoot(this.doing[i]) && moved < 0.35) {
         this.rest(i, 'idle')
-        this.aim[i] = this.glance()
-        this.wait[i] = this.time + 1 + this.random() * 7
+        const sight = this.sight[i]
+        this.aim[i] = Number.isNaN(sight) ? this.glance() : sight
+        this.wait[i] = this.time + 1 + this.random() * (this.wanders(i) ? 3 : 7)
+        if (!Number.isNaN(sight)) {
+          // They've come to see something, so they take it in.
+          this.sight[i] = NaN
+          const what = SEES[Math.floor(this.random() * SEES.length)]
+          this.rest(i, what)
+          this.wait[i] = this.time + (LASTS[what] ?? 3) + this.random() * 3
+        }
         if (this.away[i] === 2) this.away[i] = 0
         else if (this.away[i] && this.partner[i] >= 0) this.talk(i, this.partner[i])
       } else if (!going) this.live(i)
@@ -300,11 +346,13 @@ export class Crowd {
       }
       // Whoever was listening has something to say to that, or they've said it all.
       this.partner[i] = this.partner[other] = -1
-      return this.random() < 0.65 ? this.talk(other, i) : this.part(i, other)
+      if (this.random() < 0.65) return this.talk(other, i)
+      return this.wanders(i) && this.wanders(other) && this.random() < 0.45 ? this.together(i, other) : this.part(i, other)
     }
     if (this.away[i]) return this.goHome(i)
     if (WORK.has(this.doing[i]) && this.random() < 0.4) return this.finish(i)
     const mood = this.random()
+    if (this.wanders(i) && !this.asking.has(i) && mood > 0.42) return this.wander(i)
     if (mood < 0.1 && this.visit(i)) return
     if (mood < 0.24 && this.stroll(i)) return
     if (mood < 0.45) {
@@ -343,6 +391,68 @@ export class Crowd {
     }
   }
 
+  /** Walk on to somewhere else: to see what a project is, along a path, or just over there. */
+  private wander(i: number): void {
+    const { roam } = this
+    const [cx, cz, least, most] = [roam[i * ROAM], roam[i * ROAM + 1], roam[i * ROAM + 2], roam[i * ROAM + 3]]
+    const [x, z] = [this.x[i], this.z[i]]
+    const within = (to: { x: number; z: number }) => {
+      const out = Math.hypot(to.x - cx, to.z - cz)
+      const far = Math.hypot(to.x - x, to.z - z)
+      return out >= least && out <= most && far > SHORT && far < LONG
+    }
+    const pick = (from: readonly { x: number; z: number }[]) => {
+      for (let tries = 0; tries < 6 && from.length; tries++) {
+        const to = from[Math.floor(this.random() * from.length)]
+        if (within(to)) return to
+      }
+      return null
+    }
+    const mood = this.random()
+    this.away[i] = 0
+    if (mood < 0.34) {
+      const to = pick(this.sights)
+      if (to) {
+        // Before its screen, past the bench and a little to one side.
+        const turn = (this.random() < 0.5 ? -1 : 1) * (0.25 + this.random() * 0.9)
+        const out = 3.6 + this.random() * 2.4
+        this.go(i, to.x + Math.cos(turn) * out, to.z + Math.sin(turn) * out)
+        this.sight[i] = headingOf(-Math.cos(turn), -Math.sin(turn))
+        return
+      }
+    }
+    if (mood < 0.8) {
+      const to = pick(this.ways)
+      if (to) return this.go(i, to.x + this.random() - 0.5, to.z + this.random() - 0.5)
+    }
+    for (let tries = 0; tries < 8; tries++) {
+      const [turn, far] = [this.random() * Math.PI * 2, SHORT + this.random() * (LONG - SHORT) * 0.7]
+      const to = { x: x + Math.cos(turn) * far, z: z + Math.sin(turn) * far }
+      if (within(to)) return this.go(i, to.x, to.z)
+    }
+    // Somehow outside of where they walk: back into it.
+    const turn = this.random() * Math.PI * 2
+    this.go(i, cx + Math.cos(turn) * (least + most) * 0.5, cz + Math.sin(turn) * (least + most) * 0.5)
+  }
+
+  /** Set off for a new place of their own, at an easy pace. */
+  private go(i: number, x: number, z: number): void {
+    this.sight[i] = NaN
+    ;[this.homeX[i], this.homeZ[i]] = [x, z]
+    this.head(i, x, z)
+    this.speed[i] = AMBLE * this.pace[i]
+  }
+
+  /** Two who've been talking walk on side by side. */
+  private together(i: number, other: number): void {
+    this.wander(i)
+    const [dx, dz] = [this.tx[i] - this.x[i], this.tz[i] - this.z[i]]
+    const far = Math.hypot(dx, dz) || 1
+    this.go(other, this.tx[i] - (dz / far) * 1.1, this.tz[i] + (dx / far) * 1.1)
+    this.away[other] = 0
+    this.speed[other] = this.speed[i]
+  }
+
   /** Go for a short walk near their own place, and stand there a while before they come back. */
   private stroll(i: number): boolean {
     if (!this.roams || this.asking.has(i)) return false
@@ -372,6 +482,7 @@ export class Crowd {
   }
 
   private goHome(i: number): void {
+    if (this.wanders(i)) return this.wander(i)
     this.away[i] = 2
     this.head(i, this.homeX[i], this.homeZ[i])
   }
