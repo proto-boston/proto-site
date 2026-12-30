@@ -131,6 +131,9 @@ export const SCHEDULE: { location: string; slots: readonly ScheduleSlot[] } & Sa
  */
 export const PROTO_LINKEDIN: string | null = 'https://linkedin.com/company/proto-boston'
 
+/** The way into Proto's Discord. The student home's last setup step opens it. */
+export const PROTO_DISCORD = 'https://discord.gg/MZHra7SAcZ'
+
 /** Proto's Instagram. While it's null, the footer leaves the link out. */
 export const PROTO_INSTAGRAM: string | null = 'https://instagram.com/protoboston'
 

@@ -17,8 +17,14 @@
   height: 18px;
 }
 
-.button:hover {
-  background: rgb(var(--frost-rgb) / 0.24);
+@media (hover: hover) {
+  .button:hover {
+    background: rgb(var(--frost-rgb) / 0.24);
+  }
+}
+
+.button:not(:disabled):active {
+  scale: var(--press, 1);
 }
 
 .button:focus-visible {
@@ -26,9 +32,16 @@
   outline-offset: 2px;
 }
 
-.solid,
-.solid:hover {
+.solid {
   border-color: var(--frost);
   background: var(--frost);
   color: var(--on-light);
+}
+
+@media (hover: hover) {
+  .solid:hover {
+    border-color: var(--frost);
+    background: var(--frost);
+    color: var(--on-light);
+  }
 }

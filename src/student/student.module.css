@@ -1,0 +1,2024 @@
+/* The student home. Type, colour and spacing are the site's (DESIGN.md); the dashboard's own parts
+   are in dashboard.module.css. */
+
+.point {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: 8px clamp(24px, 4vw, 80px);
+}
+
+.point p {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--lede-size);
+}
+
+/* ---- Rows ---- */
+
+/* A row's name is its link, and the whole row takes the press. */
+.rowLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+li:has(> * .rowLink:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  li:has(.rowLink):hover .rowLink {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1em;
+}
+
+.yours,
+.waiting {
+  margin: 0;
+  color: var(--sun);
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+.waiting {
+  color: var(--amber);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--sun-deep);
+  font-family: var(--font-print);
+  font-size: 20px;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  outline: 1px solid rgb(var(--frost-rgb) / 0.1);
+  outline-offset: -1px;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.photo {
+  display: grid;
+  gap: 8px;
+}
+
+.photo p {
+  margin: 0;
+}
+
+/* How much of an answer's room is used: level with a long answer's label, after a short one's line. */
+.counted {
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.count {
+  flex: none;
+  min-width: 3.4em;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.counted > textarea {
+  margin-top: 8px;
+}
+
+.counted > .count {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.count[data-near] {
+  color: var(--amber);
+}
+
+/* What someone wrote keeps the line breaks they gave it. */
+.said,
+.written {
+  white-space: pre-wrap;
+}
+
+/* ---- Buttons, notes and errors ---- */
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+/* At the very foot of a card. */
+.report {
+  justify-self: start;
+  font-size: var(--small-size);
+}
+
+.options > .counted {
+  width: 100%;
+}
+
+/* Something you can do that nobody should be drawn to. */
+.quiet {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .quiet:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+}
+
+.quiet:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.quiet:disabled {
+  color: var(--ink-soft);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.confirm {
+  display: grid;
+  gap: 12px;
+  max-width: 54ch;
+}
+
+.confirm p,
+.error {
+  margin: 0;
+}
+
+.error {
+  color: var(--coral);
+  font-size: var(--small-size);
+}
+
+.foot {
+  display: grid;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+/* ---- Things to pick ---- */
+
+.choices {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices p {
+  margin: 0;
+}
+
+.legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+/* A form here is the site's answers on a line, at a tool's size. */
+.shell .form {
+  gap: 20px 24px;
+  max-width: 720px;
+}
+
+:is(.form, .part, .counted, .reach, .beside) > div > label {
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.box {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--frost-rgb) / 0.42);
+  border-radius: 0;
+  background: none;
+  caret-color: var(--sun);
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: 16px;
+  line-height: 1.5;
+  scroll-margin-block: 80px;
+}
+
+/* A dropdown's list, at its field's size. */
+.menu {
+  --menu-size: 16px;
+}
+
+/* A long answer gets a box, so there's a place to write it. */
+textarea.box {
+  display: block;
+  height: auto;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  font-family: var(--font-ui);
+  field-sizing: content;
+  resize: vertical;
+}
+
+.box:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  transition: background-color 99999s;
+}
+
+@media (hover: hover) {
+  .box:hover {
+    border-color: var(--frost);
+  }
+}
+
+.box:is(:focus-visible, [aria-expanded='true']) {
+  outline: none;
+  border-color: var(--sun);
+  box-shadow: 0 1px 0 var(--sun);
+}
+
+textarea.box:focus-visible {
+  box-shadow: 0 0 0 1px var(--sun);
+}
+
+.box:is(:user-invalid, [aria-invalid='true']) {
+  border-color: var(--coral);
+}
+
+.dialog textarea.box {
+  background: var(--harbor);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* position holds the hidden input to its own label, so focusing one never scrolls the page. */
+.chip,
+.option {
+  position: relative;
+  cursor: pointer;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--small-size);
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--frost);
+  }
+}
+
+.chip:has(:checked) {
+  border-color: var(--sun);
+  color: var(--sun);
+}
+
+.chip:has(:disabled) {
+  border-color: var(--rule);
+  color: var(--ink-dim);
+  cursor: default;
+}
+
+.chip:has(:focus-visible),
+.option:has(:focus-visible) {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.stack {
+  border-bottom: 1px solid var(--rule);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 4px 24px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.option > span:first-of-type {
+  font-family: var(--font-ui);
+  font-size: var(--text-size);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+@media (hover: hover) {
+  .option:hover > span:nth-of-type(2) {
+    color: var(--ink);
+  }
+}
+
+.option:has(:checked) > span:first-of-type {
+  color: var(--sun);
+}
+
+.option:has(:checked) > span:first-of-type::after {
+  content: ' ✓';
+}
+
+.tick {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: var(--small-size);
+  cursor: pointer;
+}
+
+.tick input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--sun);
+}
+
+.tick span > span {
+  display: block;
+}
+
+.tick > span:has(> .face, > .spots, > .tally) {
+  gap: 12px;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tick .spots {
+  display: inline-flex;
+}
+
+/* The sun of "Team:", whose hollow people these are. */
+.spots {
+  gap: 3px;
+  color: var(--sun);
+  font-size: 18px;
+}
+
+/* ---- Your profile: the form in parts, and the card it makes beside it ---- */
+
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px 48px;
+  align-items: start;
+}
+
+.profileForm {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.profile .form {
+  gap: 32px;
+}
+
+.part {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+
+.part + .part {
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+}
+
+.part > h2 {
+  grid-column: 1 / -1;
+}
+
+/* Your headshot, with who you are beside it: a line each. */
+.who {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 24px 32px;
+  align-items: start;
+}
+
+.beside {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* A way to reach someone, its site's mark before its name. */
+.reach {
+  position: relative;
+  min-width: 0;
+}
+
+.reach > svg {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  font-size: 18px;
+}
+
+.reach > div > label {
+  margin-left: 26px;
+}
+
+/* Saving stays in reach however far down the form you are. */
+.profile .form > :last-child {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding-block: 14px;
+  border-top: 1px solid var(--rule);
+  background: var(--harbor);
+}
+
+.preview {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-width: 720px;
+}
+
+/* The one raised thing on the page. */
+.previewCard {
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--radius-media);
+  background: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+.previewCard p,
+.previewCard h3 {
+  margin: 0;
+}
+
+.previewWho {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.previewWho > div:last-child {
+  display: grid;
+  gap: 8px;
+}
+
+.blank {
+  color: var(--ink-dim);
+}
+
+@media (min-width: 1200px) {
+  .profile {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 32%, 460px);
+  }
+
+  .profile .form {
+    max-width: none;
+  }
+
+  /* It stays beside whatever you're filling in. */
+  .preview {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 640px) {
+  .part,
+  .who {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* It would cover half of what's being filled in. */
+  .profile .form > :last-child {
+    position: static;
+  }
+}
+
+/* ---- One hackathon ---- */
+
+/* Which hackathon this is, with whether you're going at the far side and what to change under them both. */
+.here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.here > div:first-child {
+  display: grid;
+  flex: 1 1 320px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.here h2 {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: var(--heading-size);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.here button:not([role]) {
+  justify-self: start;
+  margin-top: 10px;
+}
+
+.here > div > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 1em;
+  margin: 0;
+}
+
+.options {
+  display: grid;
+  flex-basis: 100%;
+  justify-items: start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-media);
+  background: var(--navy);
+}
+
+.options > p {
+  margin: 0;
+}
+
+/* The people, with the search and the filters over them. */
+.directory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 260px;
+}
+
+.search svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--ink-soft);
+  transform: translateY(-50%);
+}
+
+.search input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px 0 40px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  font-size: 16px;
+}
+
+.search input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.search input:focus-visible {
+  outline: none;
+  border-color: var(--sun);
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--small-size);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .tool:hover {
+    border-color: var(--frost);
+  }
+}
+
+/* An icon beside the word, on either side: a little nearer the edge than words are, and as heavy as they are. */
+.tool:has(> .chevron) {
+  padding-inline-end: 14px;
+}
+
+.tool > svg:not(.chevron) {
+  margin-inline-start: -2px;
+  font-size: 18px;
+  stroke-width: 2.6;
+}
+
+.tool[aria-pressed='true'] {
+  border-color: var(--iris);
+  background: rgb(var(--iris-rgb) / 0.18);
+  color: var(--iris);
+}
+
+.tool:focus-visible,
+.navItem:focus-visible,
+.logo:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.people {
+  display: grid;
+  gap: 14px;
+}
+
+.people > p {
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 188px), 1fr));
+  gap: 28px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personCard {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.personCard p,
+.personCard h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cardName {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--ink);
+}
+
+.cardName h2 {
+  font-size: var(--text-size);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+@media (hover: hover) {
+  .personCard:hover .tile {
+    border-color: var(--hue);
+  }
+}
+
+/* A square picture, or initials on the dark end of the colour their pace has. */
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--hue) 20%, var(--harbor));
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: 40px;
+}
+
+.tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--sky);
+  color: var(--harbor);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tile .badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+
+.badge[data-kind='closed'] {
+  background: color-mix(in srgb, var(--frost) 30%, var(--harbor));
+  color: var(--ink);
+}
+
+.badge:is([data-kind='teammate'], [data-kind='received']) {
+  background: var(--sun);
+}
+
+.badge[data-kind='sent'] {
+  background: var(--amber);
+}
+
+.pace {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+.face {
+  flex: none;
+  font-size: 24px;
+}
+
+/* Each pace has a colour, on its face and behind initials. */
+[data-pace='any'] {
+  --hue: var(--sun);
+}
+
+[data-pace='mild'] {
+  --hue: var(--sky);
+}
+
+[data-pace='medium'] {
+  --hue: var(--iris);
+}
+
+[data-pace='all-in'] {
+  --hue: var(--rose);
+}
+
+.teamMark,
+.teamMark > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+.teamMark > span:not(:last-child) {
+  gap: 3px;
+  color: var(--sun);
+  font-size: 18px;
+}
+
+.team,
+.note {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+}
+
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.team > :last-child {
+  margin-inline-start: auto;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li {
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--small-size);
+}
+
+.tags li:not(:has(a)),
+.tags a {
+  display: block;
+  padding: 7px 12px;
+}
+
+@media (hover: hover) {
+  .tags li:has(a:hover) {
+    border-color: var(--frost);
+  }
+}
+
+/* The filters, in a row over the people; on a phone the row slides. */
+.filterRow,
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filterRow .tool {
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+}
+
+.filterRow .tool:has(> .chevron) {
+  padding-inline-end: 12px;
+}
+
+/* A toggle that's on looks as a menu with something picked does. */
+.tool[data-on],
+.filterRow .tool[aria-pressed='true'] {
+  background: none;
+  border-color: var(--sun);
+  color: var(--sun);
+}
+
+.tool:has(+ :popover-open) {
+  background: var(--navy);
+}
+
+.picked {
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool:has(+ :popover-open) .chevron,
+.tool[aria-expanded='true'] .chevron {
+  rotate: 180deg;
+}
+
+/* Set as a dropdown's list is (Select.module.css). */
+.filterMenu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-media);
+  background: var(--navy);
+  box-shadow: 0 14px 32px rgb(var(--harbor-rgb) / 0.55);
+  color: var(--ink);
+}
+
+.filterMenu .tick {
+  display: flex;
+  min-height: 40px;
+}
+
+/* Pills, a size down from the forms' so all of them are seen at once. The button names them. */
+.filterMenu[data-wide] {
+  padding: 16px;
+}
+
+.filterMenu .legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.filterMenu .chips {
+  gap: 6px;
+}
+
+.filterMenu .chip {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+/* A search at the top of a long list, there while the list runs under it. */
+.menuSearch {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -8px -14px 4px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--rule-strong);
+  background: var(--navy);
+}
+
+.menuSearch svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.menuSearch input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.menuSearch:focus-within {
+  border-bottom-color: var(--sun);
+}
+
+.menuLabel,
+.majorGroup,
+.majorNone {
+  margin: 0;
+  padding: 12px 0 4px;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.majorGroup,
+.majorNone {
+  padding-inline: 12px;
+}
+
+.majorInput {
+  padding-right: 28px;
+  text-overflow: ellipsis;
+}
+
+.majorChevron {
+  position: absolute;
+  top: 14px;
+  right: 0;
+  pointer-events: none;
+}
+
+.majorList {
+  inset: auto;
+  margin: 0;
+}
+
+.tally {
+  flex: none;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* What's picked, each with a cross to take it off. */
+.picks {
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--frost-rgb) / 0.1);
+  font-size: var(--small-size);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pick svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+  .pick:hover svg {
+    color: var(--ink);
+  }
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+.picks .quiet {
+  min-height: 36px;
+  padding-inline: 8px;
+}
+
+/* The filters, and the order at the far end of their line. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  min-width: 0;
+}
+
+/* How many there are, and what's picked. As tall as a pick, so the first one doesn't push the people down. */
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+  min-height: 36px;
+}
+
+.results p {
+  margin: 0;
+}
+
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--small-size);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sort > :last-child {
+  flex: 1 0 120px;
+}
+
+.nobody {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-block: 24px;
+  font-size: var(--text-size);
+}
+
+.nobody p {
+  margin: 0;
+}
+
+/* It comes down from its button as a dropdown's list does. */
+.filterMenu:popover-open {
+  opacity: 1;
+  translate: 0;
+  transition: opacity 140ms ease-out;
+}
+
+@starting-style {
+  .filterMenu:popover-open {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .filterMenu:popover-open {
+    transition:
+      opacity 140ms ease-out,
+      translate 140ms ease-out;
+  }
+
+  .chevron {
+    transition: rotate 160ms ease;
+  }
+
+  @starting-style {
+    .filterMenu:popover-open {
+      translate: 0 -4px;
+    }
+  }
+}
+
+/* ---- Someone's profile: what they say, and beside it their picture and what you can do ---- */
+
+.dialog {
+  width: min(980px, 100% - 32px);
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--radius-media);
+  background: var(--navy);
+  color: var(--ink);
+  font-size: var(--text-size);
+}
+
+.dialog::backdrop {
+  background: rgb(var(--harbor-rgb) / 0.8);
+}
+
+.dialog .close {
+  position: sticky;
+  z-index: 1;
+  top: 14px;
+  float: right;
+  margin: 14px 14px 0 0;
+}
+
+/* A card's own way out stands over the corner of it, so the card starts at the top. */
+.dialog:has(> .sheet) .close {
+  margin-bottom: -56px;
+}
+
+/* An icon to press, with no words. */
+.iconLink {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-soft);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .iconLink:hover {
+    color: var(--ink);
+  }
+}
+
+.iconLink:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: -4px;
+}
+
+/* Who they are down the left, what they say beside it. Four sizes, one job each: the name, a
+   heading, what's written, and 14px for labels. All of it is ink; only labels are softer.
+   The space says what belongs together: 16px from a heading to what's under it, and more than four
+   times that, with a rule through it, from one row to the next. */
+.sheet {
+  clear: both;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  align-items: start;
+  gap: 40px clamp(36px, 5vw, 72px);
+  padding: clamp(20px, 3.4vw, 44px);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.sheet :is(p, dl, dd) {
+  margin: 0;
+}
+
+.identity {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.identity > div > h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+
+.lines {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+.identity .lines {
+  margin-top: 12px;
+}
+
+/* The labels in one column and the answers in another. */
+.whoFacts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.whoFacts > div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+}
+
+.whoFacts dt {
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.whoFacts dd {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.whoFacts .pace {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.whoFacts .face {
+  font-size: 20px;
+}
+
+.about {
+  display: grid;
+  gap: 36px;
+  min-width: 0;
+}
+
+.about > :not(:first-child, .pair:empty) {
+  padding-top: 36px;
+  border-top: 1px solid var(--rule);
+}
+
+.about .sheetPart {
+  gap: 16px;
+}
+
+.about .tags {
+  gap: 10px;
+}
+
+.about .sheetPart h3 {
+  font-size: 22px;
+}
+
+/* Two short parts side by side, or one across when the other's empty. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 36px clamp(32px, 4vw, 56px);
+}
+
+.pair:empty {
+  display: none;
+}
+
+.contacts {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.contacts > p:empty {
+  display: none;
+}
+
+/* The first icon itself lines up with the text over it, not the space around it to press. */
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -12px 0 -12px -12px;
+}
+
+.icons + p:not(:empty) {
+  margin-top: 8px;
+}
+
+/* Pronouns, year and major, each on a line of its own. */
+.whoLines {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Your own card, on your profile. */
+.own .sheet {
+  max-width: 1180px;
+  font-size: var(--text-size);
+  padding: 0;
+}
+
+/* The way to another hackathon, across from this one's name and no wider than its words. */
+.which {
+  flex: none;
+  max-width: 100%;
+}
+
+.which [role='combobox'] > span {
+  color: var(--ink);
+}
+
+/* Old teammates: the hackathon they were at over their cards, with all of them to invite beside it. */
+.oldTeam {
+  display: grid;
+  gap: 14px;
+}
+
+.oldTeam > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  min-height: 48px;
+}
+
+.oldTeam > div p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.oldTeam > div p > span {
+  margin-inline-start: 0.5em;
+}
+
+/* Over the link that covers the rest of the card. */
+.again {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.again .tool {
+  justify-content: center;
+  height: 44px;
+  color: var(--ink);
+}
+
+.sheetPart {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sheetPart h3 {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.written {
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+}
+
+.reasons {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.reasons li::marker {
+  color: var(--sun);
+}
+
+.mates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--small-size);
+  list-style: none;
+}
+
+.mates li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.mates .avatar {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.skills input {
+  flex: 1;
+  min-width: 0;
+}
+
+.skills {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: skill;
+}
+
+.skills li {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  counter-increment: skill;
+}
+
+.skills li::before {
+  content: counter(skill);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgb(var(--frost-rgb) / 0.1);
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.actions,
+.ask {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.ask {
+  justify-self: stretch;
+}
+
+/* ---- The frame: a sidebar, then the page ---- */
+
+/* A tool is read up close, so its type is a small fixed scale, not the site's, which grows with the
+   window: 38 for the page (30 on a phone), 30 for a person, 20 for a part of it, 16 to read, 14 for what's said about something. */
+.shell {
+  --heading-size: 30px;
+  --name-size: 20px;
+  --lede-size: 16px;
+  --text-size: 16px;
+  --small-size: 14px;
+  --link: var(--iris);
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+/* What's pressed gives a little, unless pressing it opens a menu that's placed by where it stands. */
+@media (prefers-reduced-motion: no-preference) {
+  .shell {
+    --press: 0.96;
+  }
+
+  .shell :is(a, button) {
+    transition: scale 150ms ease-out;
+  }
+
+  :is(.tool:not([popovertarget], [aria-controls]), .pick, .mail):not(:disabled):active {
+    scale: var(--press);
+  }
+}
+
+:is(.tool, .pick, .mail):not(:disabled):active {
+  border-color: var(--frost);
+  background-color: rgb(var(--frost-rgb) / 0.16);
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+  gap: 28px;
+  /* On a phone it's a popover, so this undoes what browsers give one. */
+  inset: 0 auto auto;
+  width: auto;
+  height: 100dvh;
+  margin: 0;
+  padding: 28px 14px;
+  overflow: hidden auto;
+  border: 0;
+  border-right: 1px solid var(--rule);
+  background: var(--navy);
+  color: var(--ink);
+}
+
+/* The way to it on a phone. */
+.strip {
+  display: none;
+}
+
+.nav ul {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  justify-self: start;
+  padding-inline: 12px;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.seal {
+  width: 1.45em;
+  height: 1.45em;
+  background: currentColor;
+  -webkit-mask: var(--seal) center / contain no-repeat;
+  mask: var(--seal) center / contain no-repeat;
+}
+
+.navLabel {
+  margin: 0;
+  padding: 20px 12px 6px;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.navItem svg {
+  flex: none;
+  font-size: 18px;
+  /* Two pixels, as heavy as the word. */
+  stroke-width: 2.6;
+}
+
+@media (hover: hover) {
+  .navItem:hover {
+    color: var(--ink);
+  }
+}
+
+/* You, at its foot, with the way out beside your name. */
+.account {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0 0 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.account .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.account p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  /* Two lines of it, for the longest names. */
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.account button {
+  flex: none;
+}
+
+/* What's left of setting up, over the page. */
+.left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 12px 12px 18px;
+  border: 1px solid rgb(var(--amber-rgb) / 0.6);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--amber-rgb) / 0.1);
+}
+
+.left p {
+  margin: 0;
+}
+
+.navItem[aria-current='page'] {
+  background: rgb(var(--frost-rgb) / 0.1);
+  color: var(--ink);
+}
+
+/* The page. Only its head has the picture behind it; the rest stands on plain harbor. */
+.page,
+.body {
+  --edge-in: clamp(16px, 3.4vw, 56px);
+  min-width: 0;
+}
+
+.body {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 28px;
+  /* What's on the page stops widening at 1560px; the street behind its head runs to the edge. */
+  padding: 0 max(var(--edge-in), calc(100% - 1560px + var(--edge-in))) 80px var(--edge-in);
+}
+
+.skyline {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 168px;
+  image-rendering: pixelated;
+  opacity: 0.6;
+  -webkit-mask-image: linear-gradient(to right, transparent 12%, var(--harbor) 62%);
+  mask-image: linear-gradient(to right, transparent 12%, var(--harbor) 62%);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  min-height: 168px;
+}
+
+.head > div:first-child {
+  display: grid;
+  gap: 12px;
+}
+
+/* The page's name, a clear step over anything in the page. */
+.head h1 {
+  font-size: clamp(30px, 4vw, 38px);
+}
+
+/* Over the street, what's pressed has a ground of its own. */
+.head > .buttons:not(:empty) {
+  padding: 10px 16px;
+  border-radius: var(--radius-media);
+  background: rgb(var(--harbor-rgb) / 0.86);
+}
+
+.head > .buttons:has(> :only-child:is(button, a)):not(:has(> [target])) {
+  padding: 0;
+  background: none;
+}
+
+/* The inbox, always at the head's right, on a phone too. */
+.head:has(.mail) {
+  flex-wrap: nowrap;
+}
+
+.head > .buttons:has(.mail) {
+  flex: none;
+  padding: 0;
+  background: none;
+}
+
+.mail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--ink);
+  font-size: 24px;
+}
+
+@media (hover: hover) {
+  .mail:hover {
+    border-color: var(--frost);
+  }
+}
+
+.mail:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+/* Someone's waiting. It pings a few times when the page opens, then holds still. */
+.dot,
+.dot::after {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--alert);
+}
+
+.dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  box-shadow: 0 0 0 2px var(--harbor);
+}
+
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot::after {
+    animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) 0.6s 4;
+  }
+}
+
+@keyframes ping {
+  from {
+    opacity: 0.8;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* An invite: who, what they said, and your answer. */
+@media (max-width: 1000px) {
+  .shell {
+    grid-template-columns: 212px minmax(0, 1fr);
+  }
+
+  .nav {
+    padding-inline: 8px;
+  }
+
+  .navItem {
+    gap: 10px;
+  }
+}
+
+/* No side to spare: the same sidebar, opened from a button. */
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .strip {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--navy);
+  }
+
+  /* Clear of the strip when a link lands on a part of the page. */
+  .body [id] {
+    scroll-margin-top: 80px;
+  }
+
+  .strip .navItem {
+    width: auto;
+    min-height: 44px;
+    color: var(--ink);
+  }
+
+  .nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(300px, 86vw);
+    padding-inline: 14px;
+  }
+
+  .nav:not(:popover-open) {
+    display: none;
+  }
+
+  .nav::backdrop {
+    background: rgb(var(--harbor-rgb) / 0.7);
+  }
+
+  .nav .navItem {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 860px) {
+  .point {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The words cross the whole width here, so the street goes quieter under them. */
+  .skyline {
+    height: 148px;
+    opacity: 0.3;
+  }
+
+  .head {
+    min-height: 148px;
+  }
+
+  .head > .buttons:not(:empty) {
+    padding: 0;
+    background: none;
+  }
+
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The picture beside the name, and the rest under both. */
+  .identity {
+    grid-template-columns: 104px minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: start;
+  }
+
+  .identity > div > h2 {
+    font-size: 24px;
+  }
+
+  .identity > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .option {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+  }
+
+  .search {
+    flex-basis: 100%;
+  }
+
+  /* It runs to the window's edges, so what slides under them looks like more. */
+  .bar {
+    display: grid;
+  }
+
+  .filterRow {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--edge-in));
+    padding: 2px var(--edge-in);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

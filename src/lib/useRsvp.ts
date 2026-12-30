@@ -8,7 +8,7 @@ import { api } from './api'
 const rsvpKey = (id: number) => `proto:rsvp:${id}`
 
 // localStorage throws in some private modes; an RSVP that isn't remembered is still an RSVP.
-function rememberedGoing(id: number): boolean {
+export function rememberedGoing(id: number): boolean {
   try {
     return localStorage.getItem(rsvpKey(id)) === '1'
   } catch {

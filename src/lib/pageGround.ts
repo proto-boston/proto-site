@@ -117,6 +117,7 @@ export const GROUNDS: Record<GroundName, PageGround> = {
     unlisted (the 404) gets the reading ground, so its links stand on harbor. */
 const ROUTES: readonly [prefix: string, ground: GroundName][] = [
   ['/about', 'about'],
+  ['/home', 'hackathons'],
   ['/events', 'events'],
   ['/compete/wins', 'record'],
   ['/compete/travel-fund', 'fund'],

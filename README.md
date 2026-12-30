@@ -49,6 +49,10 @@ Before a release that touches the landing's print, check the GPU and CPU printer
 | `/resources/playbook` | The playbook index; each guide is at `/resources/playbook/<slug>` (old `/resources/<slug>` links redirect) |
 | `/events` | Upcoming events: the next one set large, then a month calendar (each day's events beside it, with RSVP, and the whole list under it), then the firesides |
 | `/board` | The board |
+| `/home` | The student home, behind sign-in: setup, the dashboard, events, a teammate directory and an inbox; see [Student home](#student-home) |
+| `/home/profile` | Your card as others see it, with *Edit Profile* and *Pace and Teammates* over it, then *Delete my account* |
+| `/home/events` | Everything coming up, by month; filtered to hackathons, it's where you select yours and tick *I've applied* |
+| `/home/directory/:name` | One hackathon: who's going, and your team |
 | `/roles` | The parts of Proto that need someone, as a sign-up sheet; each role's page (`/roles/<id>`) has its write-up and the application form |
 | `/join` | Redirects to the sign-up at the foot of `/about` (`/about#join`) |
 
@@ -130,7 +134,7 @@ In the [Google Cloud Console](https://console.cloud.google.com/):
    - App name **Proto**, a user support email, and a developer contact email.
    - Authorized domain `proto.boston`; homepage `https://proto.boston`; privacy policy `https://proto.boston/privacy`; terms of service `https://proto.boston/terms`.
    - Scopes: `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile` (`openid email profile`). These are non-sensitive, so no Google review is needed.
-   - While the app is in **Testing**, only the test users you list can sign in. Either add every admin as a test user, or **Publish app** (Audience → In production) so any Google account can reach the sign-in; the admin list still decides who gets in.
+   - While the app is in **Testing**, only the test users you list can sign in. Either add every admin and student as a test user, or **Publish app** (Audience → In production) so any Google account can reach the sign-in; the admin list still decides who gets into the portal, and `STUDENT_DOMAINS` or that list who gets into the student home.
 3. **Credentials** (Clients → Create client): type **Web application**, with authorized redirect URIs
    - `https://proto.boston/api/auth/callback`
    - `http://localhost:5173/api/auth/callback`
@@ -158,6 +162,47 @@ Sends go out in batches of 100 inside the request, which is fine for a few thous
 
 1. In the [Claude Console](https://platform.claude.com), make an API key for Proto (Settings → API keys). Every draft, and the reading of every email the Inbox receives, is billed to that key's account; a draft is a request to `claude-sonnet-5-5` ($2 per million tokens in, $10 out), about a cent or two, and a reading is a request to `claude-haiku-5-5` ($0.10 in, $0.50 out), a small fraction of a cent. Both are set at the top of [`worker/lib/claude.ts`](worker/lib/claude.ts). A spend limit on the workspace keeps it in check.
 2. `npx wrangler secret put ANTHROPIC_API_KEY`, unless the site already has it under that name (`npx wrangler secret list` shows the names). Leave it empty in `.dev.vars` unless you want real drafts locally (they bill the same way).
+
+## Student home
+
+`/home` is where a student gets ready for a hackathon: see what's coming, find teammates, and see how to reach them. The API is `/api/home/*` ([`shared/home.ts`](shared/home.ts), [`worker/routes/home.ts`](worker/routes/home.ts)). The tables start in [`migrations/0028_student_home.sql`](migrations/0028_student_home.sql), and [`0035`](migrations/0035_student_setup.sql) to [`0037`](migrations/0037_student_reports.sql) add setup, announcements and reports. The rules behind it all are in [the spec](.plans/student-platform-spec.md).
+
+**Who gets in.** Google sign-in, the same flow as the portal, for accounts in `STUDENT_DOMAINS` ([`shared/constants.ts`](shared/constants.ts)) and anyone on the portal's list. It's checked on every request. The session is its own 30-day cookie and table, so a student session never opens the portal.
+
+**Setting up.** Three steps: a profile, which hackathons and how you go at one, then the Discord. A profile is a draft until it's published, and publishing takes a headshot, an introduction, a skill and an interest. Someone with a draft can look around, but the Worker refuses to put them in a directory, mark them going or let them ask anyone (`requirePublished`, [`worker/lib/student.ts`](worker/lib/student.ts)).
+
+**Cards.** One profile goes with you to every hackathon: year, major, an introduction, up to three skills in your own words, up to five interests from one list, your pace (Up for Anything, Mild, Medium, All In), who you're looking for, up to five projects, the prizes you've won, and your links. What's kept for each hackathon is only whether you're going, a different number of teammates and whether your card shows (the API takes both, but no page sets them now), and where your application stands, which only you see. A hidden card stays out of the directory, apart from teammates and anyone with an open ask between you, and so does the card of someone the hackathon turned down.
+
+**Photos.** A headshot is one you upload; Google's isn't used. It and project pictures are cut down in the browser, kept in D1 (`student_photos`, `student_projects`) and served only to signed-in students, unlike the portal's pictures ([`worker/lib/studentPhotos.ts`](worker/lib/studentPhotos.ts)).
+
+**Projects and accolades.** A project is a link first. Pasting one fills in its name, and its picture unless they upload their own ([`worker/lib/linkPage.ts`](worker/lib/linkPage.ts)). Connecting a Devpost is optional, on the first step of setting up or under *Edit Profile* ([`worker/lib/studentDevpost.ts`](worker/lib/studentDevpost.ts)), and wins become badges with the hackathon's icon. Nothing about it runs on a schedule:
+
+- **Hackathons** come from Devpost's one open API, `devpost.com/api/hackathons`: names, icons and dates. That's behind every badge and the search in *Add a Win*.
+- **Wins on this site** are matched to a student by the Devpost profile on the win's team, from our own database, as they connect and each time they open Home.
+- **After a hackathon ends**, Home asks everyone who was going whether they won anything, for 90 days or until they answer ([`worker/lib/results.ts`](worker/lib/results.ts)). One teammate's answer puts the badge on the whole team's cards and stops the others being asked. The site already knows who went, with whom and when it ended, so this needs nobody else's API.
+- **Their Devpost profile** has no API, so its pages are read, once as they connect and again when they press *Check for New Wins*. In December 2026 Devpost answers those reads with a 403 (a Cloudflare check, which we don't try to get around). The profile then stays connected and the form says so. The portal's Devpost win import reads the same pages.
+
+One Devpost profile goes with one student, whoever connects it first. A badge read from Devpost or from a win here links to where it can be checked; one they typed has no link.
+
+**Dashboard.** `/home` shows nine things: your next hackathon, with a countdown to the second, its agenda and your team; the next three major events; and five later ones. Major is every hackathon, and any event that isn't a build night. [`src/student/agenda.ts`](src/student/agenda.ts) picks and orders them. An event without a picture gets one drawn for its kind ([`src/student/Cover.tsx`](src/student/Cover.tsx)). `/home/events` has everything, by month. The dropdown on the first has the next three you've applied to, which you tick off there or under *Change* in the directory.
+
+**Layout.** Signed in, the pages have a sidebar and no top bar ([`src/student/Shell.tsx`](src/student/Shell.tsx)); [DESIGN.md](DESIGN.md#the-student-home) says how they look. The directory is one page with every hackathon to switch between, and you can say you're going there too. Selecting hackathons, ticking *I've applied* and changing your mind are all on Events (`/home/events?show=hackathon`), a month at a time if you like. *Pace and Teammates*, from My Profile, is how you go at any of them. Events open on their own page on the site, or on Luma when that's where the sign-up is, as they do everywhere else. Majors come from BU's own list ([`shared/majors.ts`](shared/majors.ts)). Signed out, everything under `/home` sends you to `/home/sign-in` and back.
+
+**Asks and teams.** A team only comes from one person asking and the other saying yes (asking someone who already asked you counts as yes). One team per person per hackathon, up to 12 asks waiting, and a no stands for that hackathon. Only teammates see each other's email. The API can also keep a team's plan (name, idea, prizes, each person's part, to-dos) and each member's confirmation of it, but no page uses that yet. Someone has to be in a hackathon's directory to be asked, except by an old teammate: the *Past Teammates* filter lists the people you were on a team with at hackathons that are over, to invite one at a time or all at once, and saying yes puts someone down for that hackathon if they weren't going. The rules are [`worker/lib/teams.ts`](worker/lib/teams.ts).
+
+**Matching.** The directory is ordered by [`shared/match.ts`](shared/match.ts): pace counts most, with Up for Anything fitting everyone a little below the same pace, then whether they're into something you aren't, then what you share. People see the reasons, never the score. Filters are spots left on their team, pace, interests, year, major and a text search (any pick within a filter, every filter together).
+
+**Announcements.** The board writes them at `/admin/announcements`, for every student or only the ones going to one hackathon. The newest is a banner on `/home` until it's read, closed, replaced or past its last day, and all of them stay in the inbox. *Also email it* is off by default and says how many people it goes to first. Those emails have an unsubscribe link, and skip anyone who has left either list ([`worker/lib/announcements.ts`](worker/lib/announcements.ts)).
+
+**Reports.** Any card can be reported. Reports land at `/admin/student-reports` with what's on the card, where the board can hide one picture or take the whole profile down, and undo either. The student sees that it happened and where to write, never who reported them ([`worker/lib/reports.ts`](worker/lib/reports.ts)). Both pages need Community.
+
+**Prep night.** The build night on a hackathon's agenda: `prepNightFor` picks a *Prep night* event whose title names the hackathon, or else the last prep or build night in the 8 days before it starts. In the portal, a hackathon's **Sponsors and prizes** (one `Sponsor: offer` line each) are kept for the team plan, which no page shows yet, and **Most people on a team** caps a team's size.
+
+**Email.** Through Resend ([`worker/lib/teamMail.ts`](worker/lib/teamMail.ts)): someone asks you to team up, says yes, joins, leaves or takes you off a team. The notes people write to each other are left out.
+
+**Marking up a page.** Under `npm run dev` there's an [Agentation](https://www.agentation.com) toolbar in the corner: point at something, write what you'd change, and copy it for a coding agent. Notes stay in your browser, and builds leave it out ([`src/main.tsx`](src/main.tsx)). To have the agent read them itself, add its server (`claude mcp add agentation -- npx -y agentation-mcp server`) and put `VITE_AGENTATION_ENDPOINT=http://localhost:4747` in `.env.development.local`.
+
+**Locally.** Under `npm run dev`, open `/api/auth/google?next=/home&as=maya@bu.edu` to sign in as anyone allowed in (without `as`, `you@bu.edu`), so both sides of an ask can be tried. `dev@bu.edu` has a draft, and `kai@bu.edu` hasn't started. `npm run seed:home` loads sample students into the **local** database, and clears its announcements.
 
 ## Content
 

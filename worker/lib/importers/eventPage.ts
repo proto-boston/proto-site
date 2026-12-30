@@ -1,5 +1,5 @@
 import { type EventImportSource, type EventInput, type EventKind } from '../../../shared/api'
-import { USER_AGENT, absoluteUrl, cleanText, decodeEntities } from './common'
+import { USER_AGENT, absoluteUrl, cleanText, decodeEntities, metaContent } from './common'
 import { clamp, htmlToText } from './devpostProject'
 
 // One event page (Luma, Eventbrite, or anything else that publishes schema.org Event JSON-LD)
@@ -115,15 +115,6 @@ function dig(value: unknown, ...path: (string | number)[]): unknown {
     else return undefined
   }
   return current
-}
-
-function metaContent(html: string, name: string): string {
-  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
-    if (!new RegExp(`(?:name|property)\\s*=\\s*["']${name}["']`, 'i').test(tag)) continue
-    const content = /content\s*=\s*"([^"]*)"|content\s*=\s*'([^']*)'/i.exec(tag)
-    if (content) return decodeEntities(content[1] ?? content[2] ?? '')
-  }
-  return ''
 }
 
 // ---- Dates and times ---------------------------------------------------------------------------

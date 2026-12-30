@@ -1,6 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link, useLocation } from 'react-router'
 import { BRAND, NAV_ITEMS } from '../content/site'
+import { HOME_LINK, HOME_PATH } from '../content/studentHome'
+import { useSignedInHint } from '../student/signedIn'
 import { IconButton } from './IconButton'
 import { CloseIcon, MenuIcon } from './icons'
 import ui from './ui.module.css'
@@ -15,6 +17,7 @@ import styles from './MenuSheet.module.css'
 export function MenuSheet() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const { pathname, hash } = useLocation()
+  const signedIn = useSignedInHint()
   const close = () => dialogRef.current?.close()
 
   // Picking a page or a section of one (or using back/forward) closes the sheet.
@@ -41,6 +44,11 @@ export function MenuSheet() {
 
         <nav aria-label="All pages">
           <ul className={styles.list}>
+            <li className={styles.row}>
+              <Link to={HOME_PATH} className={`${ui.name} ${styles.link}`} aria-current={pathname === HOME_PATH ? 'page' : undefined} onClick={close}>
+                {signedIn ? HOME_LINK.signedIn : HOME_LINK.signedOut}
+              </Link>
+            </li>
             {NAV_ITEMS.map((item) => (
               <li key={item.to} className={styles.row}>
                 <Link to={item.to} className={`${ui.name} ${styles.link}`} aria-current={pathname === item.to ? 'page' : undefined} onClick={close}>

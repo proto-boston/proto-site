@@ -64,6 +64,9 @@ export const adminRoutes: RouteObject[] = [
           { path: 'fund', lazy: () => import('./pages/Fund') },
           // Applications to the Founders Circle. Before ':resource', which would take "founders" for a content type.
           { path: 'founders', lazy: () => import('./pages/Founders') },
+          // News for students on the student home.
+          { path: 'announcements', lazy: () => import('./pages/Announcements') },
+          { path: 'student-reports', lazy: () => import('./pages/StudentReports') },
           // Email opens on what needs doing; writing to a list is one of the pages it leads to.
           { path: 'email', lazy: () => import('./pages/EmailHome') },
           { path: 'email/compose', lazy: () => import('./pages/Email') },

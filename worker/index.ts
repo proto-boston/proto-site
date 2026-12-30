@@ -4,8 +4,10 @@ import { draftFollowUps } from './lib/asks'
 import { errorBody } from './lib/http'
 import { runImports } from './lib/importers'
 import { requireAdmin, sameOrigin } from './lib/session'
+import { requireStudent } from './lib/student'
 import activity from './routes/activity'
 import admins from './routes/admins'
+import announcements from './routes/announcements'
 import asks from './routes/asks'
 import auth from './routes/auth'
 import content from './routes/content'
@@ -14,6 +16,7 @@ import discord from './routes/discord'
 import discordInteractions from './routes/discordInteractions'
 import email from './routes/email'
 import eventImport from './routes/eventImport'
+import home from './routes/home'
 import inbox from './routes/inbox'
 import { mcpRoutes } from './routes/mcp'
 import imports from './routes/imports'
@@ -23,6 +26,7 @@ import pictures from './routes/pictures'
 import pipeline from './routes/pipeline'
 import publicForms from './routes/public'
 import relationships from './routes/relationships'
+import reports from './routes/reports'
 import team from './routes/team'
 import today from './routes/today'
 import uploads from './routes/uploads'
@@ -36,17 +40,23 @@ import type { AppEnv } from './types'
 //   Resend's webhook, Discord's slash commands and the MCP endpoint, which prove themselves another
 //   way (a token, a signature, a signature, a bearer token)
 // - everything under /api/admin needs a signed-in admin (requireAdmin sets c.var.admin)
+// - everything under /api/home needs a signed-in student (requireStudent sets c.var.student)
 
 const app = new Hono<AppEnv>()
 
 app.use('/api/*', sameOrigin)
 app.use('/api/admin/*', requireAdmin)
+app.use('/api/home', requireStudent)
+app.use('/api/home/*', requireStudent)
 app.use('/api/admin/*', gateWrites) // who can change what: lib/access.ts
 
 app.route('/', auth) //         /api/auth/*
 app.route('/', admins) //       /api/admin/me, /api/admin/admins
 app.route('/', content) //      /api/content/*, /api/admin/content/*, RSVP admin
 app.route('/', publicForms) //  /api/join, /api/fund-interest, /api/founders/apply, /api/roles/:id/apply, /api/events/:id/rsvp
+app.route('/', home) //         /api/home/* (the student home: profile, hackathon cards, asks, teams)
+app.route('/', announcements) // /api/admin/announcements* (the board, to students on their home)
+app.route('/', reports) //      /api/admin/student-reports*, /student-profiles, /student-projects, /student-photos (reported cards)
 app.route('/', people) //       /api/admin/members, /api/admin/fund, /api/admin/applications, /api/admin/founders, /api/admin/stats
 app.route('/', email) //        /api/admin/email/*, /api/unsubscribe
 app.route('/', imports) //      /api/admin/hackathon-imports/*

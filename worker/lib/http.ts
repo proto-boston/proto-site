@@ -55,15 +55,15 @@ export async function readBody<S extends z.ZodType>(c: Context, schema: S): Prom
 /** Validate something already read; anything wrong answers 400 with one message per field. */
 export function parseInput<S extends z.ZodType>(schema: S, raw: unknown): z.output<S> {
   const result = schema.safeParse(raw)
-  if (!result.success) {
-    const issues: Record<string, string> = {}
-    for (const issue of result.error.issues) {
-      const key = issue.path.join('.') || '_'
-      issues[key] ??= issue.message
-    }
-    throw new ApiError(400, 'Check the highlighted fields.', issues)
-  }
+  if (!result.success) throw new ApiError(400, 'Check the highlighted fields.', issuesOf(result.error))
   return result.data
+}
+
+/** What's wrong, one message per field. */
+export function issuesOf(error: z.ZodError): Record<string, string> {
+  const issues: Record<string, string> = {}
+  for (const issue of error.issues) issues[issue.path.join('.') || '_'] ??= issue.message
+  return issues
 }
 
 /** A positive integer route param, or 404. */

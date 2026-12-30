@@ -1,4 +1,4 @@
-import { useLoaderData } from 'react-router'
+import { Link, useLoaderData } from 'react-router'
 import type { Hackathon } from '../../shared/api'
 import { CompeteTabs } from '../components/CompeteTabs'
 import { HackathonName } from '../components/HackathonName'
@@ -7,6 +7,7 @@ import { Picture } from '../components/Picture'
 import { Status } from '../components/Status'
 import ui from '../components/ui.module.css'
 import { CARD, HACKATHONS_EMPTY, HACKATHONS_INTRO, MODE_LABEL, TRAVEL_NOTE } from '../content/hackathons'
+import { FIND_TEAM_LINK, HOME_PATH } from '../content/studentHome'
 import { formatDay, formatMonth, formatRange } from '../lib/dates'
 import { statusOf, upcomingHackathons } from '../lib/hackathons'
 import { standingOf } from '../lib/nextHackathons'
@@ -102,7 +103,11 @@ export function Hackathons() {
     // The trips are the month's beat, so the page is in iris (see the palette in index.css).
     <div className={ui.page} data-hue="iris">
       <CompeteTabs />
-      <PageIntro intro={HACKATHONS_INTRO} />
+      <PageIntro intro={HACKATHONS_INTRO}>
+        <Link className={ui.textLink} to={HOME_PATH} data-fog-clear>
+          {FIND_TEAM_LINK}
+        </Link>
+      </PageIntro>
 
       {months.size === 0 && (
         <p className={ui.panel} data-fog-clear>

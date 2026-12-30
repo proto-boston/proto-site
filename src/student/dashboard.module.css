@@ -1,0 +1,782 @@
+/* The dashboard (Dashboard.tsx): your next hackathon and your team, the next three major events, then
+   what's after by picture. The Events page and How It Works (Events.tsx, HowItWorks.tsx) use its parts. */
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.hero,
+.roster {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  min-width: 0;
+  padding: clamp(18px, 2.2vw, 28px);
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--radius-media);
+  background: var(--navy);
+}
+
+.top p,
+.top h2,
+.top h3,
+.part p,
+.part h2,
+.part h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kinds button {
+  flex: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .kinds button:hover {
+    color: var(--ink);
+  }
+}
+
+.kinds button[aria-pressed='true'] {
+  border-color: var(--sun);
+  color: var(--ink);
+}
+
+.kinds button:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: -2px;
+}
+
+/* ---- The countdown, and the way there ---- */
+
+.hero {
+  align-content: space-between;
+  container-type: inline-size;
+}
+
+.hero > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px 36px;
+}
+
+.hero > header > div:first-child {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The way to another of yours, and to its own site, at the far side. */
+.side {
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+  max-width: 100%;
+}
+
+/* No wider than the name in it. */
+.side > :has([role='combobox']) {
+  max-width: 100%;
+}
+
+/* The one figure on the page, and its largest type. Each part keeps its width as it counts. */
+.count {
+  display: flex;
+  gap: clamp(10px, 2.6cqi, 20px);
+}
+
+.hero .count p {
+  display: grid;
+  gap: 10px;
+  min-width: calc(1.12 * var(--digits));
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.hero {
+  --digits: clamp(min(46px, 15.5cqi), 9.4cqi, 76px);
+}
+
+.figure {
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: var(--digits);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 0.85;
+}
+
+.plan {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.plan > h3 {
+  font-size: var(--name-size);
+}
+
+.hero h2 {
+  font-family: var(--font-print);
+  font-size: var(--heading-size);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+
+@media (hover: hover) {
+  .hero h2 a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+}
+
+.route {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route li {
+  --line: rgb(var(--frost-rgb) / 0.3);
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 20px;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.route li:last-child {
+  padding-bottom: 0;
+}
+
+/* The line on to the next stop, lit once this one's behind you. */
+.route li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: 0;
+  left: 13px;
+  width: 2px;
+  background: var(--line);
+}
+
+.route li[data-state='done'] {
+  --line: var(--sun);
+}
+
+.stop {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid rgb(var(--frost-rgb) / 0.45);
+  border-radius: 50%;
+  color: var(--harbor);
+  font-size: 16px;
+}
+
+li[data-state='done'] > .stop {
+  border-color: var(--sun);
+  background: var(--sun);
+}
+
+li[data-state='here'] > .stop {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+/* Turned down: the line stops here. */
+li[data-state='no'] > .stop {
+  border-color: var(--ink-soft);
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.route li > div {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.route h3 {
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-size);
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.route li[data-state='ahead'] h3 {
+  color: var(--ink-soft);
+}
+
+/* The two answers sit close, being one question. */
+.route label + label {
+  margin-top: -12px;
+}
+
+.route a {
+  color: var(--link);
+}
+
+@container (min-width: 640px) {
+  .route {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .route li {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 10px;
+    padding: 0 8px 0 0;
+  }
+
+  .route li:not(:last-child)::before {
+    top: 13px;
+    right: 0;
+    bottom: auto;
+    left: 28px;
+    width: auto;
+    height: 2px;
+  }
+
+  .route h3 {
+    font-size: var(--small-size);
+    line-height: 1.3;
+  }
+}
+
+/* ---- Your team ---- */
+
+.roster {
+  grid-template-rows: auto 1fr auto;
+  gap: 18px;
+}
+
+.roster:focus {
+  border-color: var(--sun);
+  outline: 0;
+}
+
+.roster > header,
+.part > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+.roster ul {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  font-size: var(--text-size);
+}
+
+.roster li > :first-child {
+  width: 44px;
+  height: 44px;
+}
+
+.openPlace {
+  color: var(--ink-soft);
+}
+
+.openPlace > span {
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgb(var(--frost-rgb) / 0.45);
+  border-radius: var(--radius-sm);
+  font-size: 20px;
+}
+
+.roster > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The name is the link, and all of what it names takes the press. */
+.whole::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+@media (hover: hover) {
+  li:hover > * .whole,
+  li:hover .whole {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+}
+
+.whole:focus-visible {
+  outline: none;
+}
+
+.whole:focus-visible::after {
+  outline: 2px solid var(--frost);
+  outline-offset: 2px;
+}
+
+/* ---- The next three, and what's after ---- */
+
+.part {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.part > header,
+.days,
+.tiles {
+  justify-self: stretch;
+}
+
+.part > header {
+  min-height: 44px;
+  font-size: var(--small-size);
+}
+
+.days,
+.tiles {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.days {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 24px;
+}
+
+.days li,
+.tiles li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.part h3,
+.month h3 {
+  font-family: var(--font-ui);
+  font-size: var(--text-size);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* The day, and beside it what's on. */
+.told {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.told > div,
+.month li > div:not([aria-hidden]) {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.date {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  color: var(--hue);
+  font-size: var(--small-size);
+  font-weight: 500;
+}
+
+.date b {
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: 38px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 0.85;
+}
+
+/* Two lines of it; its own page has the rest. */
+.text {
+  display: -webkit-box;
+  max-width: 62ch;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.kinds {
+  display: flex;
+  gap: 20px;
+}
+
+.tiles {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 24px 18px;
+}
+
+.tiles li {
+  gap: 4px;
+}
+
+.tiles h3 {
+  margin-top: 6px;
+}
+
+/* ---- The whole calendar, month by month ---- */
+
+.month {
+  display: grid;
+  gap: 10px;
+}
+
+.month h2,
+.month h3,
+.month p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.month ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px 176px minmax(0, 1fr) 176px;
+  gap: 16px 24px;
+  align-items: start;
+  padding-block: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.month li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Its kind, then the when and where, which go under it together when they don't fit. */
+.month p:has(> .kind) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8em;
+}
+
+.kind {
+  color: var(--hue);
+  font-weight: 500;
+}
+
+/* Its own buttons stand over the link that covers the row, all in one column down the page. */
+.month .go.go {
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+}
+
+.go > *,
+.also > a {
+  position: relative;
+  z-index: 1;
+}
+
+/* Its line goes with its words, not with the kind of thing the row is. */
+.also > a {
+  --hue-rgb: var(--iris-rgb);
+}
+
+.month .go label {
+  min-height: 32px;
+}
+
+.also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 8px;
+}
+
+/* Which kind, and which month. */
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+/* ---- How it works ---- */
+
+.how {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px 72px;
+  align-items: start;
+}
+
+.how :is(h2, h3, p, ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how p:not([class]) {
+  font-size: var(--text-size);
+  max-width: 62ch;
+}
+
+.how > ol > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 18px;
+  padding-bottom: 32px;
+}
+
+/* A line on to the next step, as the agenda has it. */
+.how > ol > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 36px;
+  bottom: 0;
+  left: 17px;
+  width: 2px;
+  background: rgb(var(--frost-rgb) / 0.3);
+}
+
+.how > ol > li > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid rgb(var(--frost-rgb) / 0.45);
+  border-radius: 50%;
+  font-size: var(--text-size);
+  font-weight: 500;
+}
+
+.how > ol > li > div,
+.how section {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.how > ol h2 {
+  line-height: 36px;
+}
+
+.how aside {
+  display: grid;
+  gap: 36px;
+}
+
+.how aside ul {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.how aside li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.how aside li > svg {
+  font-size: 44px;
+}
+
+.how h3 {
+  font-family: var(--font-ui);
+  font-size: var(--text-size);
+  font-weight: 500;
+}
+
+@media (min-width: 1100px) {
+  .how {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+/* ---- The mail, opened out when someone's waiting ---- */
+
+a.news {
+  display: flex;
+  align-items: center;
+  width: auto;
+  min-width: 48px;
+  height: 56px;
+  padding: 0 4px 0 8px;
+  overflow: visible;
+  border-radius: 999px;
+  text-align: start;
+}
+
+.newsText {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: var(--small-size);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.newsText > :first-child {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+
+.newsText > :last-child > span {
+  display: block;
+  font-weight: 400;
+}
+
+.icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+}
+
+/* It pops out of the icon once, when the page opens. */
+@media (prefers-reduced-motion: no-preference) {
+  a.news {
+    animation: pop 0.5s var(--ease-out) 0.25s backwards;
+  }
+
+  @keyframes pop {
+    from {
+      clip-path: inset(0 0 0 calc(100% - 56px) round 28px);
+    }
+
+    to {
+      clip-path: inset(-12px -12px -12px 0 round 28px);
+    }
+  }
+}
+
+/* Side by side once the agenda has room to lie flat beside the team. */
+@media (min-width: 1360px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 29%, 400px);
+  }
+}
+
+@media (max-width: 1100px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .month li {
+    grid-template-columns: 52px 128px minmax(0, 1fr);
+  }
+
+  .month .go.go {
+    grid-column: 3;
+    justify-items: start;
+  }
+}
+
+@media (max-width: 700px) {
+  .days {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .side {
+    justify-items: start;
+  }
+
+  /* The picture goes over the words, beside the day. */
+  .month li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px 14px;
+  }
+
+  .month li > :nth-child(n + 3),
+  .month .go.go {
+    grid-column: 2;
+  }
+
+  /* What you can do goes along under the words. */
+  .month .go.go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  /* No room beside your name: it goes under it. */
+  header:has(> * > a.news.news) {
+    flex-wrap: wrap;
+    align-content: center;
+    padding-block: 20px;
+  }
+}

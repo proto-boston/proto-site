@@ -63,7 +63,7 @@
   position: fixed;
   z-index: 50;
   /* As wide as the trigger, but never so narrow that options wrap mid-amount. */
-  min-width: 11rem;
+  min-width: 176px;
   box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -74,7 +74,7 @@
   box-shadow: 0 14px 32px rgb(var(--harbor-rgb) / 0.55);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: var(--lede-size);
+  font-size: var(--menu-size, var(--lede-size));
   transform-origin: top center;
 }
 
@@ -93,7 +93,8 @@
   gap: 10px;
   min-height: 44px;
   padding: 8px 12px;
-  border-radius: var(--radius-sm);
+  /* The list's corner, less its padding and border, so the two run side by side. */
+  border-radius: calc(var(--radius-media) - 5px);
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;

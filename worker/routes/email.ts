@@ -15,6 +15,7 @@ import {
   type EmailPreview,
   type ListDraftResult,
 } from '../../shared/api'
+import { unsubscribe } from '../lib/announcements'
 import { protoContext } from '../lib/asks'
 import { standInListEmail, writeListEmail, type ListContext, type ListDraft } from '../lib/claude'
 import { bostonToday } from '../lib/dates'
@@ -468,7 +469,7 @@ app.get('/api/unsubscribe', (c) => {
     c,
     'Unsubscribe',
     `<h1>Unsubscribe from Proto emails?</h1>
-<p>You'll stop getting member emails from Proto. You can join again any time from the site.</p>
+<p>You'll stop getting member emails and announcements from Proto. Everything we announce is still on the site.</p>
 <form method="post" action="/api/unsubscribe?token=${escapeHtml(encodeURIComponent(token))}">
 <button type="submit">Unsubscribe</button>
 </form>
@@ -479,16 +480,12 @@ app.get('/api/unsubscribe', (c) => {
 app.post('/api/unsubscribe', async (c) => {
   const token = readToken(c)
   if (!token) return badLink(c)
-  await c.env.DB.prepare(
-    "UPDATE members SET unsubscribed = 1, updated_at = datetime('now') WHERE unsubscribe_token = ? AND unsubscribed = 0",
-  )
-    .bind(token)
-    .run()
+  await unsubscribe(c.env.DB, token)
   return htmlPage(
     c,
     "You're unsubscribed",
     `<h1>You're unsubscribed.</h1>
-<p>Proto won't send you member emails anymore. Event updates for things you RSVP to may still come through.</p>
+<p>Proto won't send you member emails or announcements anymore. Emails about things you RSVP to, and about your hackathon team, may still come through.</p>
 <p class="fine">Still hearing from us? Reply to any of our emails and we'll take you off by hand.</p>`,
   )
 })

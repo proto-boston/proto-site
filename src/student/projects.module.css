@@ -1,0 +1,294 @@
+/* What someone's made and won: on their card, and on the form that fills it (Projects.tsx, Accolades.tsx). */
+
+.projects,
+.awards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 20px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.projects > li,
+.awards > li {
+  min-width: 0;
+}
+
+.project {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.award {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+a:is(.project, .award) {
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a:is(.project, .award):focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  a:is(.project, .award):hover .title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.words {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.where {
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+  overflow-wrap: anywhere;
+}
+
+.site {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  color: var(--link);
+  font-size: var(--small-size);
+}
+
+.site > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A seal: the hackathon's icon on cream, the edge in the colour of the place. */
+.seal {
+  position: relative;
+  display: block;
+  width: 76px;
+  height: 76px;
+  color: var(--iris);
+}
+
+.seal[data-place='1'] {
+  color: var(--sun);
+}
+
+.seal[data-place='2'] {
+  color: var(--frost);
+}
+
+.seal[data-place='3'] {
+  color: var(--amber);
+}
+
+.seal > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.seal circle {
+  fill: var(--paper);
+  stroke: var(--harbor);
+  stroke-width: 2;
+}
+
+.seal .trophy {
+  fill: none;
+  stroke: var(--on-paper);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+
+.seal > img {
+  position: absolute;
+  inset: 14%;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.rest {
+  justify-self: start;
+}
+
+/* ---- On the form ---- */
+
+.field {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.change {
+  display: flex;
+  gap: 20px;
+}
+
+.projects .change {
+  padding-left: 120px;
+}
+
+.awards .change {
+  padding-left: 92px;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.devpost {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 20px;
+}
+
+.devpost > p {
+  grid-column: 1 / -1;
+}
+
+.connected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  min-width: 0;
+}
+
+.connected > svg {
+  color: var(--ink-soft);
+  font-size: 18px;
+}
+
+.connected > a {
+  min-width: 0;
+  margin-right: 14px;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--small-size);
+}
+
+.note:empty {
+  display: none;
+}
+
+.more ul {
+  max-height: 226px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--rule);
+  list-style: none;
+}
+
+.more li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-right: 4px;
+}
+
+.more li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.more li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.more h3 {
+  margin-top: 0;
+}
+
+/* ---- Their dialogs ---- */
+
+.dialog {
+  width: min(520px, 100% - 32px);
+}
+
+.dialog > h2 {
+  padding: 22px 20px 0;
+}
+
+.dialog > form {
+  clear: both;
+  gap: 18px;
+  padding: 18px 20px 22px;
+}
+
+.dialog form > :is(div, p) {
+  grid-column: 1 / -1;
+}
+
+.found {
+  inset: auto;
+  margin: 0;
+}
+
+.found span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.found :is(img, i) {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgb(var(--frost-rgb) / 0.1);
+  object-fit: cover;
+}
+
+@media (max-width: 480px) {
+  .devpost {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .devpost > div {
+    width: 100%;
+  }
+}

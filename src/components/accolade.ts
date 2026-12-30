@@ -22,7 +22,7 @@ const OVERALL = /\b(overall|grand prize)\b/i
  * Placements arrive the way Devpost writes them ("Track: Best Web API (1st Place)", "[Notability]
  * Best Use of Notability"), so tidy them for display without changing what's stored.
  */
-export function accoladeOf(win: Win): Accolade {
+export function accoladeOf(win: Pick<Win, 'placement' | 'track' | 'event'>): Accolade {
   let prize = win.placement.trim().replace(/^track:\s*/i, '')
   let sponsor = ''
   const bracket = prize.match(/^\[([^\]]+)\]\s*(.+)$/)

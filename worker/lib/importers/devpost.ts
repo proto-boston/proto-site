@@ -1,5 +1,5 @@
 import type { CandidateMode } from '../../../shared/api'
-import { absoluteUrl, cleanText, decodeEntities, sleep, politeFetch, type ImportedEvent, type Importer } from './common'
+import { absoluteUrl, cleanText, decodeEntities, sleep, politeFetch, type ImportedEvent, type Importer } from './common.ts'
 
 // Devpost's listing API is unofficial (it backs devpost.com/hackathons), so every field is read
 // defensively. It gives a venue, not a city, for most in-person events, and no event dates: only

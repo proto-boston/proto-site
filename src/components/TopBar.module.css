@@ -189,6 +189,35 @@ header.top[class] {
   gap: 8px;
 }
 
+/* The student home: a quiet word before Join, which stays the one filled button. */
+.home {
+  display: flex;
+  align-items: center;
+  height: var(--bar-h);
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  text-shadow: var(--on-field-shadow);
+  white-space: nowrap;
+}
+
+.home:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.home:focus-visible {
+  outline: 2px solid var(--frost);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (max-width: 560px) {
+  .home {
+    display: none;
+  }
+}
+
 /* The menu button stands the bar's height, as Join does: any taller and it stretches the bar on a
    phone, and the page under it (which is pulled up by exactly the bar) starts that much low. */
 .menu > button {

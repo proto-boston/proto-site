@@ -45,6 +45,10 @@ export type EmailReason =
   | { kind: 'role' }
   /** Transactional: someone applied to the Founders Circle. */
   | { kind: 'founders' }
+  /** Transactional: something happened with a student's hackathon team (lib/teamMail.ts). */
+  | { kind: 'team' }
+  /** The board's news to students on their home (routes/announcements.ts). List mail, so it can be turned off. */
+  | { kind: 'announcement' }
 
 export interface RenderedEmail {
   subject: string
@@ -246,7 +250,7 @@ function preheaderText(body: string): string {
 // ---- Hero --------------------------------------------------------------------------------------
 
 /** Each kind of email gets its own strip of glyphs in the plain-text version, the same every time. */
-const ART_SEED: Record<EmailReason['kind'], number> = { member: 1, event: 2, fund: 3, test: 4, admin: 5, board: 6, role: 7, founders: 8 }
+const ART_SEED: Record<EmailReason['kind'], number> = { member: 1, event: 2, fund: 3, test: 4, admin: 5, board: 6, role: 7, founders: 8, team: 9, announcement: 10 }
 
 /** The seal and the name, as the site's top bar and footer set them. */
 function brand(origin: string, name: string, size: number, style: string): string {
@@ -353,6 +357,10 @@ function reasonText(reason: EmailReason): string {
       return "You're getting this because of an application for a role sent on proto.boston."
     case 'founders':
       return "You're getting this because of a Founders Circle application sent on proto.boston."
+    case 'team':
+      return "You're getting this because you have a card in Proto's teammate directory."
+    case 'announcement':
+      return "You're getting this because you have an account on Proto's student home."
   }
 }
 
