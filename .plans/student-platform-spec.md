@@ -140,10 +140,9 @@ site: its own page, Luma, or the hackathon's site.
 
 ## 8. Directory
 
-One page with a dropdown to pick the hackathon, open on the student's next hackathon. Each hackathon can be
-marked going or not going here, so this is where plans change. How many teammates they want can be
-changed for one hackathon. The pace
-filter has the four new choices.
+One page with a dropdown to pick the hackathon, open on the student's next hackathon. A student who is
+not going has *I'm Going* here. Changing that, and saying they have applied, is on *Hackathons and
+Pace*, from My Profile. The pace filter has the four new choices.
 
 Leaving a hackathon withdraws open invites. A student on a team leaves the team first.
 
@@ -161,7 +160,8 @@ hackathon, latest first, and each person once.
 
 ## 9. Mail
 
-`/home/inbox` has invites first, then announcements, newest first. The red dot shows while an
+`/home/inbox` has invites first, then announcements, newest first. Each is a panel on the same three
+columns: who it is from, what it says, and *Accept*, *Decline* and *See Their Card*. The red dot shows while an
 invite is unanswered or an announcement is unread.
 
 ## 10. Announcements

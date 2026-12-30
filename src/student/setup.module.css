@@ -585,31 +585,39 @@
   padding: 0;
 }
 
-.months label {
+.months fieldset > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.months fieldset > div:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.months fieldset > div > label:first-child {
   display: grid;
+  flex: 1;
   grid-template-columns: 22px minmax(0, 1fr);
   align-items: center;
   gap: 2px 14px;
   min-height: 60px;
   padding: 10px 0;
-  border-top: 1px solid var(--rule);
   font-weight: 500;
   cursor: pointer;
 }
 
-.months label:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-
-.months label > :not(input) {
+.months label:first-child > :not(input) {
   grid-column: 2;
 }
 
-.months label > :not(:nth-child(2), input) {
+.months label:first-child > :not(:nth-child(2), input) {
   font-weight: 400;
 }
 
-.months input {
+.months label:first-child > input {
   grid-row: 1 / span 2;
   width: 22px;
   height: 22px;

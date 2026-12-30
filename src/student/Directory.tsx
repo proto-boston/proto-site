@@ -1,12 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useLoaderData, useLocation, useNavigate, useNavigationType, useParams, useRouteError, useSearchParams } from 'react-router'
 import { YEARS } from '../../shared/constants'
-import type { HackathonHomeData, PastTeammate, Person, Team } from '../../shared/home'
+import type { EntryInput, HackathonHomeData, PastTeammate, Person, Team } from '../../shared/home'
 import { applyFilters, DOMAINS, filterToDrop, matchOf, NO_FILTERS, PACES, SORTS, sortPeople, yearName, type FilterKey, type Filters, type Match, type Pace, type Sort } from '../../shared/match'
 import { CloseIcon } from '../components/icons'
 import { PageIntro } from '../components/PageIntro'
 import { LoadError } from '../components/RouteStates'
-import { SampleTag } from '../components/SampleTag'
 import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { MODE_LABEL } from '../content/hackathons'
@@ -17,7 +16,6 @@ import { Again, OldTeam } from './Before'
 import { hackathonPath, useAct, useFreshOnReturn } from './data'
 import { clearFilters, readFilters, readSort, writeFilters } from './filters'
 import { FilterMenu, PILLS, Ticks, type FilterChoice } from './FilterMenu'
-import { Going } from './Going'
 import { SearchIcon, SparkIcon, TeamIcon } from './icons'
 import { MajorFilter } from './MajorFilter'
 import { Badge, Choices, Confirm, Facts, PaceChoice, PaceMark, Problem, SpotsChoice, TeamMark, Tile } from './parts'
@@ -203,16 +201,15 @@ function Switcher({ data: { hackathon, hackathons } }: { data: HackathonHomeData
   )
 }
 
-/** Which one this is, when and where, and whether you'll be there. */
+/** Which one this is, when and where, and until you're going, the way to say so. */
 function Here({ data, act }: { data: HackathonHomeData; act: Act }) {
-  const { hackathon } = data
+  const { me, hackathon, entry } = data
   const place = hackathon.mode === 'online' ? MODE_LABEL.online : hackathon.location
   return (
     <header className={styles.here}>
       <div>
         <h2>
           {hackathon.name}
-          {hackathon.placeholder && <SampleTag />}
         </h2>
         <p className={ui.small}>
           <Facts items={[formatRange(hackathon.starts, hackathon.ends), place, hackathon.applyBy < hackathon.starts && `${FACTS.apply} ${formatDay(hackathon.applyBy)}`]} />
@@ -224,7 +221,16 @@ function Here({ data, act }: { data: HackathonHomeData; act: Act }) {
           )}
         </p>
       </div>
-      <Going data={data} act={act} />
+      {!entry && (
+        <button
+          type="button"
+          className={ui.primary}
+          disabled={act.busy !== null || me.stage !== 'published'}
+          onClick={() => void act.act('go', () => api(`/home/hackathons/${hackathon.id}/entry`, { method: 'PUT', body: { looking: null, visible: true } satisfies EntryInput }))}
+        >
+          {act.busy === 'go' ? DIRECTORY.goingSaving : DIRECTORY.going}
+        </button>
+      )}
     </header>
   )
 }
@@ -281,9 +287,9 @@ function People({ data }: { data: HackathonHomeData }) {
     <>
       <Here data={data} act={act} />
       {!open && <Problem>{act.error}</Problem>}
-      {me.stage === 'published' && !entry?.visible && (
+      {me.stage === 'published' && !entry && (
         <p className={styles.note}>
-          {entry ? DIRECTORY.hidden : DIRECTORY.notGoing}
+          {DIRECTORY.notGoing}
         </p>
       )}
       {team && <TeamStrip team={team} me={me.id} act={act} openHref={openHref} />}

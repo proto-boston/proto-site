@@ -4,11 +4,11 @@ import { LIMITS, PACES, type Pace } from '../../shared/match'
 import { FieldIssue, Form } from '../components/Form'
 import { SampleTag } from '../components/SampleTag'
 import ui from '../components/ui.module.css'
-import { PACE_COPY, PLANS } from '../content/studentHome'
+import { DASHBOARD, PACE_COPY, PLANS } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
 import { dateParts, formatRange } from '../lib/dates'
 import { PaceFace } from './faces'
-import { Choices, Facts, LongAnswer } from './parts'
+import { Choices, Facts, LongAnswer, Tick } from './parts'
 import look from './setup.module.css'
 import styles from './student.module.css'
 
@@ -55,6 +55,9 @@ function PacePicker({ pace, onPick }: { pace: Pace | null; onPick: (pace: Pace) 
 /** Which hackathons you're going to, then how you go at one, said once for all of them. */
 export function PlansForm({ me, hackathons, setting, onDone }: { me: Student; hackathons: readonly HomeHackathon[]; setting: boolean; onDone: () => Promise<void> | void }) {
   const [going, setGoing] = useState(() => hackathons.filter(({ entry }) => entry).map(({ hackathon }) => hackathon.id))
+  /** Where they've sent an application. One that's been answered is Home's to change. */
+  const [applied, setApplied] = useState(() => hackathons.filter(({ entry }) => entry?.application === 'sent').map(({ hackathon }) => hackathon.id))
+  const answered = ({ entry }: HomeHackathon) => entry?.application === 'accepted' || entry?.application === 'rejected'
   const [pace, setPace] = useState<Pace | null>(me.planned ? me.pace : null)
   const [looking, setLooking] = useState(me.looking)
   const most = Math.max(3, ...hackathons.map(({ hackathon }) => hackathon.teamMax - 1))
@@ -62,6 +65,12 @@ export function PlansForm({ me, hackathons, setting, onDone }: { me: Student; ha
   const save = async ({ wants }: Record<string, string>) => {
     if (!pace && going.length) throw new ApiError(400, { error: PLANS.pickPace, issues: { pace: PLANS.pick } })
     await api('/home/plans', { method: 'PUT', body: { hackathons: going, pace: pace ?? 'any', looking, wants } satisfies PlansInput })
+    for (const item of hackathons) {
+      const { id } = item.hackathon
+      const sent = applied.includes(id)
+      if (!going.includes(id) || answered(item) || sent === (item.entry?.application === 'sent')) continue
+      await api(`/home/hackathons/${id}/application`, { method: 'PUT', body: { application: sent ? 'sent' : '' } })
+    }
     await onDone()
   }
 
@@ -72,19 +81,37 @@ export function PlansForm({ me, hackathons, setting, onDone }: { me: Student; ha
         {byMonth(hackathons).map(({ name, items }) => (
           <fieldset key={name}>
             <legend className={ui.name}>{name}</legend>
-            {items.map(({ hackathon: { id, name: title, starts, ends, location, placeholder }, team }) => (
-              <label key={id} title={team ? PLANS.onTeam : undefined}>
-                <input type="checkbox" checked={going.includes(id)} disabled={team !== null} onChange={({ target }) => setGoing(target.checked ? [...going, id] : going.filter((one) => one !== id))} />
-                <span>
-                  {title}
-                  {placeholder && <SampleTag />}
-                </span>
-                <span className={ui.small}>
-                  <Facts items={[formatRange(starts, ends), location]} />
-                </span>
-                {team && <span className={ui.small}>{PLANS.onTeam}</span>}
-              </label>
-            ))}
+            {items.map((item) => {
+              const { team, hackathon } = item
+              const { id, name: title } = hackathon
+              return (
+                <div key={id}>
+                  <label title={team ? PLANS.onTeam : undefined}>
+                    <input type="checkbox" checked={going.includes(id)} disabled={team !== null} onChange={({ target }) => setGoing(target.checked ? [...going, id] : going.filter((one) => one !== id))} />
+                    <span>
+                      {title}
+                      {hackathon.placeholder && <SampleTag />}
+                    </span>
+                    <span className={ui.small}>
+                      <Facts items={[formatRange(hackathon.starts, hackathon.ends), hackathon.location]} />
+                    </span>
+                    {team && <span className={ui.small}>{PLANS.onTeam}</span>}
+                  </label>
+                  {!setting && going.includes(id) && !answered(item) && (
+                    <Tick
+                      label={
+                        <>
+                          {DASHBOARD.applied}
+                          <span className={ui.srOnly}> to {title}</span>
+                        </>
+                      }
+                      on={applied.includes(id)}
+                      onChange={(on) => setApplied(on ? [...applied, id] : applied.filter((one) => one !== id))}
+                    />
+                  )}
+                </div>
+              )
+            })}
           </fieldset>
         ))}
       </div>
