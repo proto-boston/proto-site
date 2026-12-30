@@ -118,11 +118,16 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
       .bind(me)
       .all<{ id: number; title: string; link: string; key: string | null; cover: string; student_id: number; bright: number; liked: number }>(),
     db
-      .prepare(`SELECT p.* FROM protoverse_posts p JOIN students s ON s.id = p.student_id WHERE ${visible} AND ${up('p', '?1')} ORDER BY p.id = ?2 DESC, p.id DESC LIMIT 100`)
-      .bind(me, post)
+      .prepare(`SELECT p.* FROM protoverse_posts p JOIN students s ON s.id = p.student_id WHERE ${visible} AND ${up('p', '?1')} ORDER BY p.id DESC LIMIT 100`)
+      .bind(me)
       .all<PostRow>(),
     db.prepare(`SELECT hackathon_id AS hackathon, to_id AS person FROM team_requests WHERE from_id = ? AND status = 'pending' ORDER BY id`).bind(me).all<{ hackathon: number; person: number }>(),
   ])
+  // One that was asked for by its address, and is older than those.
+  if (post > 0 && !posts.results.some(({ id }) => id === post)) {
+    const old = await db.prepare(`SELECT p.* FROM protoverse_posts p JOIN students s ON s.id = p.student_id WHERE p.id = ?2 AND ${visible} AND ${up('p', '?1')}`).bind(me, post).first<PostRow>()
+    if (old) posts.results.push(old)
+  }
   const { results: replies } = await db
     .prepare(`SELECT r.* FROM protoverse_replies r JOIN students s ON s.id = r.student_id WHERE ${visible} AND ${up('r', '?1')} AND r.post_id IN (SELECT value FROM json_each(?2)) ORDER BY r.id`)
     .bind(me, JSON.stringify(posts.results.map((post) => post.id)))
@@ -169,7 +174,7 @@ export async function verseOf(db: D1Database, viewer: Member | null, { today = b
       bright: project.bright === 1,
       liked: project.liked === 1,
     })),
-    posts: posts.results.toSorted((a, b) => b.id - a.id).map((post) =>
+    posts: posts.results.map((post) =>
       postOf(
         post,
         replies.filter((reply) => reply.post_id === post.id).map(replyOf),
@@ -234,7 +239,7 @@ export async function addPost(db: D1Database, me: Member, post: PostInput): Prom
     await db
       .prepare(
         `INSERT INTO protoverse_news (student_id, kind, post_id, from_id)
-         SELECT DISTINCT p.student_id, 'reply', ?1, ?2 FROM student_projects p WHERE (p.id = ?3 OR (p.link <> '' AND p.link = (SELECT link FROM student_projects WHERE id = ?3))) AND NOT p.hidden AND p.student_id <> ?2`,
+         SELECT DISTINCT p.student_id, 'reply', ?1, ?2 FROM student_projects p JOIN students s ON s.id = p.student_id WHERE ${seen(true)} AND (p.id = ?3 OR (p.link <> '' AND p.link = (SELECT link FROM student_projects WHERE id = ?3))) AND NOT p.hidden AND p.student_id <> ?2`,
       )
       .bind(row.id, me.id, row.project_id)
       .run()

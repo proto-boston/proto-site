@@ -3,9 +3,11 @@
 
 /** Where the page connects. */
 export const LIVE_PATH = '/api/protoverse/live'
-/** Connections at once, and how many of them can be people who only watch, so a crowd of visitors can't keep students out. */
+/** Students' connections at once, and those of people who only watch, counted apart so neither can keep the other out. */
 export const LIVE_MAX = 300
 export const WATCH_MAX = 250
+/** Watching from one address. High, since a whole campus can share one. */
+export const ADDRESS_MAX = 60
 /** One student's open tabs. Another closes the oldest. */
 export const TABS_MAX = 4
 /** Bytes in one message to the room. */
@@ -55,6 +57,16 @@ export function anchorOf(name: string): number {
   return bits >>> 0 || 1
 }
 
+/** The same link typed two ways is one project. */
+export function projectKey({ id, link }: { id: number; link: string }): string {
+  try {
+    const url = new URL(link)
+    return `${url.hostname.replace(/^www\./, '')}${url.pathname.replace(/\/+$/, '')}`.toLowerCase()
+  } catch {
+    return `project-${id}`
+  }
+}
+
 export type ToRoom =
   | ({ t: 'move' } & Place)
   | { t: 'react'; doing: LiveReact }
@@ -74,6 +86,7 @@ export type FromRoom =
   | { t: 'left'; person: number }
   | { t: 'moves'; at: number; moves: Moved[] }
   | { t: 'react'; person: number; doing: LiveReact }
+  /** `id` is what a student's report names. A visitor can't report, and is sent the time in its place, or gaps between them would say a student they can't see had spoken. */
   | { t: 'say'; id: number; person: number; text: string }
   | { t: 'look'; person: number; project: number | null }
   /** Only to whoever said it: too soon, a blocked word, or the board has stopped them. */

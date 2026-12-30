@@ -197,14 +197,16 @@ export async function verseReports(db: D1Database): Promise<VerseReport[]> {
 
 /** Take a post or reply down, or keep it, which also undoes either way it was out of sight. For speech, only mark its reports done. */
 export async function moderateVerse(db: D1Database, what: VerseReport['what'], id: number, removed: boolean, by: string): Promise<void> {
-  if (what !== 'speech') {
-    const { meta } = await (removed
+  // Their reports first, and both at once: one that comes in after counts from nothing, and can't hide what's just been kept.
+  const close = db.prepare(`UPDATE protoverse_reports SET closed_at = ${NOW}, closed_by = ? WHERE ${what}_id = ? AND closed_at IS NULL`).bind(by, id)
+  if (what === 'speech') return void (await close.run())
+  const [, { meta }] = await db.batch([
+    close,
+    removed
       ? db.prepare(`UPDATE ${TABLES[what]} SET removed_at = COALESCE(removed_at, ${NOW}), removed_by = ? WHERE id = ?`).bind(by, id)
-      : db.prepare(`UPDATE ${TABLES[what]} SET hidden_at = NULL, removed_at = NULL, removed_by = NULL WHERE id = ?`).bind(id)
-    ).run()
-    if (!meta.changes) throw new ApiError(404, what === 'post' ? 'That post isn’t there any more.' : 'That reply isn’t there any more.')
-  }
-  await db.prepare(`UPDATE protoverse_reports SET closed_at = ${NOW}, closed_by = ? WHERE ${what}_id = ? AND closed_at IS NULL`).bind(by, id).run()
+      : db.prepare(`UPDATE ${TABLES[what]} SET hidden_at = NULL, removed_at = NULL, removed_by = NULL WHERE id = ?`).bind(id),
+  ])
+  if (!meta.changes) throw new ApiError(404, what === 'post' ? 'That post isn’t there any more.' : 'That reply isn’t there any more.')
 }
 
 /** Stop them posting and replying, or let them again. */

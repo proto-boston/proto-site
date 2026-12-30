@@ -4,13 +4,14 @@
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
-import { CLOSED, EDGE, type FromRoom, LIVE_MAX, readMessage, WATCH_MAX } from '../../shared/live.ts'
+import { ADDRESS_MAX, anchorOf, CLOSED, EDGE, type FromRoom, LIVE_MAX, readMessage, WATCH_MAX } from '../../shared/live.ts'
 import { SAY_MAX } from '../../shared/protoverse.ts'
 import { BLOCKED } from '../lib/blockedWords.ts'
 import { moderateVerse, verseReports } from '../lib/reports.ts'
 import { testDb } from '../lib/testDb.ts'
 import type { Member } from '../lib/verse.ts'
 import { Hub, type Socket, type Who } from './hub.ts'
+import { shownBy } from './shown.ts'
 import { KEPT_FOR, reportSpeech, Speech } from './speech.ts'
 
 const student = (id: number, more: Partial<Who> = {}): Who => ({ student: id, can: true, inside: true, public: true, ...more })
@@ -44,6 +45,7 @@ class Wire implements Socket {
 function room() {
   const said: string[] = []
   const stopped = new Set<number>()
+  const shown = { places: new Set([anchorOf('project|plant.example')]), projects: new Set([11]) }
   let time = 1_000_000
   let timers: { run: () => void; at: number }[] = []
   const around = {
@@ -51,6 +53,7 @@ function room() {
     later: (run: () => void, after: number) => void timers.push({ run, at: time + after }),
     may: async (id: number) => !stopped.has(id),
     keep: (_: number, text: string) => said.push(text),
+    shown: () => shown,
   }
   const hub = new Hub(around)
   const pass = (ms: number) => {
@@ -254,13 +257,56 @@ test('it wakes knowing who was here', async () => {
   assert.equal(hub.size, 3)
 })
 
+test('a visitor isn’t told of a place or a project the public page doesn’t have', async () => {
+  const { join, pass, send } = room()
+  const [maya, theo, eve] = [join(student(1)), join(student(2)), join(visitor)]
+  const stand = (by: string) => send(maya, { t: 'move', x: 2, z: 3, heading: 0, doing: 'idle', by: anchorOf(by) })
+  await stand('project|plant.example')
+  assert.deepEqual((eve.take('joined')[0] as FromRoom & { t: 'joined' }).person, [1, 2, 3, 0, 'idle', null, anchorOf('project|plant.example')])
+  for (const secret of ['hackathons|901', 'hackathons:901|team-7', 'search:health|found', 'project|github.com/felix/game']) {
+    pass(500)
+    theo.take()
+    eve.take()
+    await stand(secret)
+    assert.deepEqual((theo.take('moves')[0] as FromRoom & { t: 'moves' }).moves, [[1, 2, 3, 0, 'idle', 0, anchorOf(secret)]])
+    const [heard] = eve.take('moves') as (FromRoom & { t: 'moves' })[]
+    assert.deepEqual(heard.moves, [[1, 0, 0, 0, 'idle', 0, 0xffffffff]])
+    // Nor by someone who comes in later.
+    assert.ok(!JSON.stringify(join(visitor).take()).includes(String(anchorOf(secret))))
+  }
+  await send(maya, { t: 'look', project: 13 })
+  await send(maya, { t: 'look', project: 11 })
+  assert.deepEqual(eve.take('look').map((one) => (one as FromRoom & { t: 'look' }).project), [null, 11])
+  await send(maya, { t: 'say', text: 'Hello' })
+  assert.equal((theo.take('say')[0] as FromRoom & { t: 'say' }).id, 1)
+  // The time, and not a number that counts.
+  assert.ok((eve.take('say')[0] as FromRoom & { t: 'say' }).id >= 1_000_000)
+})
+
+test('what a visitor can be told of is interests, and public students’ projects', async () => {
+  const db = testDb()
+  for (const [id, open, up] of [[1, 1, `datetime('now')`], [2, 0, `datetime('now')`], [3, 1, 'NULL']]) db.exec(`INSERT INTO students (id, email, google_sub, name, public, published_at) VALUES (${id}, 's${id}@bu.edu', 'g${id}', 'N', ${open}, ${up})`)
+  db.exec(`INSERT INTO student_projects (id, student_id, title, link, hidden) VALUES (11, 1, 'A', 'https://www.plant.example/', 0), (12, 1, 'B', 'https://b.example', 1), (13, 2, 'C', 'https://c.example', 0), (14, 3, 'D', 'https://d.example', 0)`)
+  const { places, projects } = await shownBy(db.d1)
+  assert.deepEqual([...projects], [11])
+  const has = (name: string) => places.has(anchorOf(name))
+  assert.deepEqual(['project|plant.example', 'interests|Health', 'interests|open', 'project|b.example', 'project|c.example', 'project|d.example', 'hackathons|901'].map(has), [true, true, true, false, false, false, false])
+})
+
+test('one network can’t take every place to watch from', () => {
+  const { hub, join } = room()
+  for (let i = 0; i < ADDRESS_MAX; i++) join({ ...visitor, from: 5 })
+  assert.equal(hub.hasRoom({ ...visitor, from: 5 }), false)
+  assert.equal(hub.hasRoom({ ...visitor, from: 6 }), true)
+})
+
 test('it has a limit, and visitors can’t take every place', () => {
   const { hub, join } = room()
   for (let i = 0; i < WATCH_MAX; i++) join(visitor)
   assert.equal(hub.hasRoom(visitor), false)
   assert.equal(hub.hasRoom(student(1)), true)
-  for (let i = 0; i < LIVE_MAX - WATCH_MAX; i++) join(student(i + 1))
-  assert.equal(hub.size, LIVE_MAX)
+  for (let i = 0; i < LIVE_MAX; i++) join(student(i + 1))
+  assert.equal(hub.size, LIVE_MAX + WATCH_MAX)
   assert.equal(hub.hasRoom(student(999)), false)
 })
 

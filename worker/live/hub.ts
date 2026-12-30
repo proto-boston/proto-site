@@ -4,15 +4,18 @@
 // A student sees everyone. A visitor hears only about students who are public, as in lib/verse.ts.
 // Messages carry ids and never names: the page has those already, as far as it's allowed them.
 
-import { CLOSED, type FromRoom, type Here, LIVE_MAX, MESSAGE_MAX, type Moved, MOVES_A_SECOND, type Place, readMessage, SAY_EVERY, TABS_MAX, type Unsaid, WATCH_MAX, WATCHING_EVERY } from '../../shared/live.ts'
+import { ADDRESS_MAX, CLOSED, type FromRoom, type Here, LIVE_MAX, MESSAGE_MAX, type Moved, MOVES_A_SECOND, type Place, readMessage, SAY_EVERY, TABS_MAX, type Unsaid, WATCH_MAX, WATCHING_EVERY } from '../../shared/live.ts'
 import { SAY_MAX } from '../../shared/protoverse.ts'
 import { hasBlockedWord } from '../lib/blockedWords.ts'
+import type { Shown } from './shown.ts'
 
 /** Milliseconds between two batches of moves. */
 const BEAT = 1000 / MOVES_A_SECOND
 /** This many messages over the limits, or a few that aren't messages at all, and the connection is closed. */
 const OVER_MAX = 50
 const NONSENSE = 15
+/** What a visitor's told someone is beside when it's nothing they can know of. No page has it, so there they stay at their own place. */
+const SOMEWHERE = 0xffffffff
 
 /** Whoever is connecting, worked out by the Worker (routes.ts) before the room hears of them. */
 export interface Who {
@@ -24,6 +27,8 @@ export interface Who {
   inside: boolean
   /** Visitors see them. */
   public: boolean
+  /** For someone watching: their network address, as a number that isn't one, so one place can't take every seat. */
+  from?: number
 }
 
 /** As much of a WebSocket as the room uses. What's attached is still there after the room has slept. */
@@ -39,6 +44,8 @@ interface Kept {
   who: Who
   place: (Place & { at: number }) | null
   look: number | null
+  /** When they connected. */
+  since: number
 }
 
 interface Person {
@@ -81,6 +88,8 @@ export interface Around {
   may: (student: number) => Promise<boolean>
   /** Keep what was said for a while, and give it an id a report can name. */
   keep: (student: number, text: string, at: number) => number
+  /** Which places and projects a visitor can be told of. */
+  shown: () => Shown
 }
 
 export class Hub {
@@ -124,8 +133,9 @@ export class Hub {
 
   /** Whether there's a place for one more. */
   hasRoom(who: Who): boolean {
-    if (this.seats.size >= LIVE_MAX) return false
-    return who.can || [...this.seats.values()].filter((seat) => !seat.who.can).length < WATCH_MAX
+    const alike = [...this.seats.values()].filter((seat) => seat.who.can === who.can)
+    if (who.can) return alike.length < LIVE_MAX
+    return alike.length < WATCH_MAX && (who.from === undefined || alike.filter((seat) => seat.who.from === who.from).length < ADDRESS_MAX)
   }
 
   /** Someone has connected. They're in the world once they've said where they are. */
@@ -135,10 +145,10 @@ export class Hub {
       for (const [old] of tabs.slice(0, Math.max(0, tabs.length + 1 - TABS_MAX))) this.shut(old, CLOSED.elsewhere, 'Open in another tab')
     }
     // Another tab of someone who's here is where they are until it says otherwise.
-    const seat = this.seat({ who, place: (who.can && this.people.get(who.student!)?.place) || null, look: null })
+    const seat = this.seat({ who, place: (who.can && this.people.get(who.student!)?.place) || null, look: null, since: this.around.now() })
     this.seats.set(socket, seat)
     this.keep(socket, seat)
-    const here = [...this.people.values()].filter((person) => who.inside || person.public).map(hereOf)
+    const here = [...this.people.values()].filter((person) => who.inside || person.public).map((person) => (who.inside ? hereOf(person) : this.outside(person)))
     this.tell(socket, { t: 'welcome', you: who.can ? who.student : null, at: this.around.now(), here, watching: this.watching() })
     if (who.student === null) this.count()
   }
@@ -168,7 +178,7 @@ export class Hub {
       const joined: Person = { id: who.student, public: who.public, place: seat.place, look: null }
       this.people.set(joined.id, joined)
       this.keep(socket, seat)
-      return this.tellAll({ t: 'joined', at: now, person: hereOf(joined) }, joined)
+      return this.tellAll({ t: 'joined', at: now, person: hereOf(joined) }, joined, () => ({ t: 'joined', at: now, person: this.outside(joined) }))
     }
 
     // Anything else is done by someone who's somewhere.
@@ -194,7 +204,8 @@ export class Hub {
       return this.changed(person.id)
     }
     if (this.people.get(person.id) !== person) return
-    this.tellAll({ t: 'say', id: this.around.keep(person.id, message.text, now), person: person.id, text: message.text }, person)
+    const said = { t: 'say', person: person.id, text: message.text } as const
+    this.tellAll({ ...said, id: this.around.keep(person.id, message.text, now) }, person, () => ({ ...said, id: now }))
   }
 
   /** A connection has ended, from either side. They've left when it was their last. */
@@ -247,7 +258,7 @@ export class Hub {
   private lookAt(person: Person, project: number | null): void {
     if (person.look === project) return
     person.look = project
-    this.tellAll({ t: 'look', person: person.id, project }, person)
+    this.tellAll({ t: 'look', person: person.id, project }, person, () => ({ t: 'look', person: person.id, project: this.outside(person)[5] }))
   }
 
   private shut(socket: Socket, code: number, reason: string): void {
@@ -285,28 +296,45 @@ export class Hub {
     for (const socket of this.unkept) this.keep(socket, this.seats.get(socket)!)
     const moved = [...this.moved]
     this.moved.clear()
-    const said = (people: Person[]) => people.length > 0 && JSON.stringify({ t: 'moves', at, moves: people.map(({ id, place }): Moved => [id, place.x, place.z, place.heading, place.doing, at - place.at, place.by]) } satisfies FromRoom)
-    this.pass(said(moved), said(moved.filter((person) => person.public)))
+    const said = (people: Person[], as: (person: Person) => Here) =>
+      people.length > 0 &&
+      JSON.stringify({
+        t: 'moves', at,
+        moves: people.map((person): Moved => {
+          const [id, x, z, heading, doing, , by] = as(person)
+          return [id, x, z, heading, doing, at - person.place.at, by]
+        }),
+      } satisfies FromRoom)
+    this.pass(said(moved, hereOf), () => said(moved.filter((person) => person.public), (person) => this.outside(person)))
   }
 
-  private keep(socket: Socket, { who, place, look }: Seat): void {
+  /** Someone as a visitor hears of them. Anywhere the public page doesn't have, they're only somewhere. */
+  private outside({ id, place, look }: Person): Here {
+    const { places, projects } = this.around.shown()
+    const known = place.by === 0 || places.has(place.by)
+    return [id, known ? place.x : 0, known ? place.z : 0, place.heading, place.doing, look !== null && projects.has(look) ? look : null, known ? place.by : SOMEWHERE]
+  }
+
+  private keep(socket: Socket, { who, place, look, since }: Seat): void {
     this.unkept.delete(socket)
-    socket.serializeAttachment({ who, place, look } satisfies Kept)
+    socket.serializeAttachment({ who, place, look, since } satisfies Kept)
   }
 
   private tell(socket: Socket, message: FromRoom): void {
     this.send(socket, JSON.stringify(message))
   }
 
-  /** Everyone who may know about this person. */
-  private tellAll(message: FromRoom, about: Person): void {
+  /** Everyone who may know about this person. `outside` is what a visitor hears, where that's less. */
+  private tellAll(message: FromRoom, about: Person, outside?: () => FromRoom): void {
     const text = JSON.stringify(message)
-    this.pass(text, about.public && text)
+    this.pass(text, about.public && (outside ? () => JSON.stringify(outside()) : text))
   }
 
-  private pass(inside: string | false, outside: string | false): void {
+  /** `outside` is only worked out when there's a visitor to hear it. */
+  private pass(inside: string | false, outside: string | false | (() => string | false)): void {
     for (const [socket, { who }] of this.seats) {
-      const text = who.inside ? inside : outside
+      if (!who.inside && typeof outside === 'function') outside = outside()
+      const text = who.inside ? inside : (outside as string | false)
       if (text) this.send(socket, text)
     }
   }

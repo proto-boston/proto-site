@@ -558,7 +558,10 @@ export class Crowd {
   release(i: number): void {
     if (!this.guided.delete(i)) return
     this.rest(i, 'idle')
-    this.goHome(i)
+    if (!this.still) return this.goHome(i)
+    // With less motion asked for they're simply there.
+    this.x[i] = this.px[i] = this.tx[i] = this.homeX[i]
+    this.z[i] = this.pz[i] = this.tz[i] = this.homeZ[i]
   }
 
   /** Walk your own person up to someone, stopping short of them. */

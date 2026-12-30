@@ -1,5 +1,5 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
-import { LIVE_PATH } from '../../shared/live'
+import { anchorOf, LIVE_PATH } from '../../shared/live'
 import { reportInput, verseModeration } from '../../shared/reports'
 import { requireGate } from '../lib/access'
 import { ApiError, idParam, readBody } from '../lib/http'
@@ -9,22 +9,26 @@ import type { AppEnv } from '../types'
 import type { Who } from './hub'
 import { WHO } from './room'
 import { reportSpeech } from './speech'
+import { roomOf, tellRoom } from './tell'
 
 // The way into the live room (room.ts), and the two things about it that go through the site's own
 // database: a report on something said, and the board's answer to one.
 //
-// index.ts mounts this ahead of the routes `tellRoom` watches.
+// index.ts mounts this ahead of the routes `tells` watches. Signing out tells the room itself (routes/auth.ts).
 
 const app = new Hono<AppEnv>()
 
-/** There's one, on the coast most of its people are on. */
-const roomOf = (env: Env) => env.LIVE_ROOM.getByName('protoverse', { locationHint: 'enam' })
+/** Someone's network, as a number that isn't their address: the first half of a long one, since a home has all of the rest. */
+const networkOf = (c: Context<AppEnv>) => {
+  const address = c.req.header('CF-Connecting-IP') ?? ''
+  return anchorOf(address.includes(':') ? address.split(':').slice(0, 4).join(':') : address)
+}
 
 async function whoIs(c: Context<AppEnv>): Promise<Who> {
   try {
     await requireStudent(c, async () => {})
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return { student: null, can: false, inside: false, public: false }
+    if (error instanceof ApiError && error.status === 401) return { student: null, can: false, inside: false, public: false, from: networkOf(c) }
     throw error
   }
   const { id, stage } = c.var.student
@@ -60,21 +64,15 @@ app.patch('/api/admin/student-speech/:id', async (c) => {
   return c.body(null, 204)
 })
 
-/** After a change to what someone may do or who sees them, have their open pages connect again. The change stands even if the room can't be reached. */
-const tellRoom =
+const tells =
   (student: (c: Context<AppEnv>) => number): MiddlewareHandler<AppEnv> =>
   async (c, next) => {
     await next()
-    if (!c.res.ok) return
-    try {
-      await roomOf(c.env).changed(student(c))
-    } catch (error) {
-      console.error(error)
-    }
+    if (c.res.ok) await tellRoom(c, student(c))
   }
-app.put('/api/home/public', tellRoom((c) => c.var.student.id))
-app.delete('/api/home/account', tellRoom((c) => c.var.student.id))
-app.patch('/api/admin/student-posting/:id', tellRoom((c) => Number(c.req.param('id'))))
-app.patch('/api/admin/student-profiles/:id', tellRoom((c) => Number(c.req.param('id'))))
+app.put('/api/home/public', tells((c) => c.var.student.id))
+app.delete('/api/home/account', tells((c) => c.var.student.id))
+app.patch('/api/admin/student-posting/:id', tells((c) => Number(c.req.param('id'))))
+app.patch('/api/admin/student-profiles/:id', tells((c) => Number(c.req.param('id'))))
 
 export default app

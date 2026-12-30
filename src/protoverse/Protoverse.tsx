@@ -32,7 +32,7 @@ const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>
 export function Protoverse() {
   const verse = useLoaderData<Verse>()
   // The crowd keeps the people it began with, in their order; only what they've said and liked changes under it.
-  const [order] = useState(() => verse.people.map(({ id }) => id))
+  const [order, setOrder] = useState(() => verse.people.map(({ id }) => id))
   const cast = useMemo(() => castOf(verse, order), [verse, order])
   const [params, setParams] = useSearchParams()
   const view = useMemo(() => viewFrom(params), [params])
@@ -56,6 +56,17 @@ export function Protoverse() {
   const [problem, setProblem] = useState<string | null>(null)
   const [together, setTogether] = useState<readonly number[]>([])
   const [zoom, setZoom] = useState({ step: 1, steps: 6 })
+  // Someone who was in it has gone (they left, or the board took them down). Everything here counts people by their place in the crowd, so it's made again.
+  const left = useMemo(() => {
+    const now = new Set(verse.people.map(({ id }) => id))
+    return order.some((id) => !now.has(id))
+  }, [verse, order])
+  if (left) {
+    setOrder(verse.people.map(({ id }) => id))
+    setLook(-1)
+    for (const clear of [setChatter, setNear, setHere, setGroups, setHeard, setTogether]) clear([])
+    setSpoken(new Map())
+  }
   const found = useMemo(() => (words ? cast.people.filter((_, at) => at !== cast.mine && matches(cast, at, words)).length : 0), [words, cast])
 
   const go = useCallback((next: View) => setParams((params) => paramsFor(next, params)), [setParams])
@@ -94,6 +105,8 @@ export function Protoverse() {
   const open = (person: number) => go({ on: 'person', id: cast.people[person].id })
   const opened = useEffectEvent(open)
 
+  /** The opening is only for the first time. */
+  const begun = useRef(false)
   const start = useEffectEvent((canvas: HTMLCanvasElement) => {
     const deep = window.location.search.includes('at=') || window.location.search.includes('q=')
     const world = new Engine(frame.current!, canvas, cast, {
@@ -105,12 +118,18 @@ export function Protoverse() {
       onLost: () => {
         engine.current?.close()
         engine.current = null
+        setReady(false)
+        setJoined(false)
         setFailed(true)
       },
     })
     // Someone who followed a link to one thing goes straight to it.
-    if (deep || cast.people.length < 90) queueMicrotask(() => setReady(true))
-    else world.open('PROTO', () => setReady(true))
+    const go = () => {
+      begun.current = true
+      setReady(true)
+    }
+    if (deep || begun.current || cast.people.length < 90) queueMicrotask(go)
+    else world.open('PROTO', go)
     return world
   })
   useEffect(() => {

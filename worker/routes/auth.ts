@@ -5,6 +5,7 @@ import { randomToken, sha256Base64url } from '../lib/crypto'
 import { ApiError } from '../lib/http'
 import { createSession, destroySession, isAllowed, isLocalDev, LOCAL_EMAIL } from '../lib/session'
 import { createStudentSession, destroyStudentSession, localStudent, mayUseHome } from '../lib/student'
+import { tellRoom } from '../live/tell'
 import type { AppEnv } from '../types'
 
 // Google sign-in (OpenID Connect, authorization code flow with PKCE). Google only proves who
@@ -223,7 +224,9 @@ app.get('/api/auth/callback', async (c) => {
 })
 
 app.post('/api/auth/student-logout', async (c) => {
-  await destroyStudentSession(c)
+  const student = await destroyStudentSession(c)
+  // A page of theirs still open in the Protoverse would go on being them.
+  if (student !== null) await tellRoom(c, student)
   return c.body(null, 204)
 })
 

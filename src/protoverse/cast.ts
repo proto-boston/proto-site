@@ -3,7 +3,8 @@
 // other, and works out what each place is for: who comes when you step onto it, how they sort
 // themselves, and what you could usefully do there (.plans/protoverse-spec.md, section 4).
 
-import type { Verse, VersePerson, VersePost, VerseProject, VerseTeam } from '../../shared/protoverse.ts'
+import { projectKey } from '../../shared/live.ts'
+import type { Verse, VersePerson, VersePost, VerseTeam } from '../../shared/protoverse.ts'
 import { type Group, share } from './groups.ts'
 
 export interface Member extends VersePerson {
@@ -59,16 +60,6 @@ export const OPEN = 'open'
 const QUESTIONS = 6
 const BACK = 5
 
-/** The same link typed two ways is one project. */
-const keyOf = (project: VerseProject) => {
-  try {
-    const url = new URL(project.link)
-    return `${url.hostname.replace(/^www\./, '')}${url.pathname.replace(/\/+$/, '')}`.toLowerCase()
-  } catch {
-    return `project-${project.id}`
-  }
-}
-
 const byCount = (items: readonly string[]) => {
   const counts = new Map<string, number>()
   for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1)
@@ -85,7 +76,7 @@ export function castOf(verse: Verse, order?: readonly number[]): Cast {
   for (const project of verse.projects) {
     const person = at.get(project.person)
     if (person === undefined) continue
-    const key = keyOf(project)
+    const key = projectKey(project)
     const one = made.get(key) ?? { key, title: project.title, link: project.link, picture: '', ids: [], people: [], bright: false, liked: false, topics: [] }
     made.set(key, one)
     one.picture ||= project.picture

@@ -106,11 +106,15 @@ test('anyone can say something about a project, and only the people who made it 
   await addPost(db.d1, member(2), post({ project: 13, text: 'Fun' }))
   assert.deepEqual((await heard())[2], [['feedback', 'Fun']])
   assert.deepEqual((await heard())[4], [])
+  // Nor someone whose profile isn't up, though anybody can put any link on theirs.
+  db.exec(`INSERT INTO student_projects (id, student_id, title, link) VALUES (16, 6, 'Plant', 'https://plant.example')`)
+  await addPost(db.d1, member(2), post({ project: 11, text: 'Again' }))
+  assert.deepEqual(await newsOf(db.d1, 6), [])
   // Talking about your own tells nobody.
   await addPost(db.d1, member(5), post({ project: 15 }))
   assert.deepEqual((await heard())[4], [])
   await deletePost(db.d1, member(2), said.id)
-  assert.deepEqual((await heard())[0], [])
+  assert.deepEqual((await heard())[0], [['feedback', 'Again']])
   db.exec(`UPDATE student_projects SET hidden = 1 WHERE id = 13`)
   await assert.rejects(addPost(db.d1, member(2), post({ project: 13 })), says(/isn’t there any more/))
 })
@@ -131,7 +135,7 @@ test('a link to a post finds it, however many have come since', async () => {
   for (let i = 0; i < 100; i++) db.exec(`INSERT INTO protoverse_posts (student_id, kind, text, topics) VALUES (2, 'talk', 'Later', '[]')`)
   assert.ok(!(await db.see(2)).posts.some(({ id }) => id === first.id))
   const { posts } = await db.see(2, first.id)
-  assert.equal(posts.length, 100)
+  assert.equal(posts.length, 101)
   assert.equal(posts.at(-1)?.id, first.id)
   // Only if it's one they could see.
   db.exec(`UPDATE students SET public = 0 WHERE id = 1`)

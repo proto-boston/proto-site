@@ -65,3 +65,14 @@ test('being put somewhere from far off isn’t walked', () => {
   made.guide(LIVE, { x: 90, z: 0, heading: 0, doing: 'idle' })
   assert.equal(made.walked[LIVE], before)
 })
+
+test('with less motion asked for, they’re back at their own place at once', () => {
+  const made = crowd()
+  made.still = true
+  made.guide(LIVE, { x: 12, z: 9, heading: 0, doing: 'dance' })
+  made.release(LIVE)
+  assert.ok(Math.hypot(made.x[LIVE] - home(LIVE).x, made.z[LIVE] - home(LIVE).z) < 1e-3)
+  const before = [...made.x]
+  run(made, 1)
+  assert.deepEqual([...made.x], before)
+})

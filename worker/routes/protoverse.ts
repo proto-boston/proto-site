@@ -106,7 +106,8 @@ app.post('/api/home/replies/:id/report', async (c) => {
   return c.body(null, 201)
 })
 
-app.get('/api/home/news', async (c) => c.json(await newsOf(c.env.DB, c.var.student.id)))
+// News names other students, so like the rest of the inside it's only for someone whose own profile is up.
+app.get('/api/home/news', async (c) => c.json(c.var.student.stage === 'published' ? await newsOf(c.env.DB, c.var.student.id) : []))
 
 app.post('/api/home/news/read', async (c) => {
   const { ids } = await readBody(c, readInput)
