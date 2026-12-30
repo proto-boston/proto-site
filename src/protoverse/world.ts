@@ -1,11 +1,16 @@
 // Draws the Protoverse with WebGL2 and nothing else (the shaders and how they fit together are
 // shaders.ts). The world is drawn into a small picture, one pixel to a texel, which the page then
 // enlarges by a whole number of the screen's own pixels, so every square stays square.
+//
+// It also keeps what the light needs that nobody else has to think about: what on the floor is lit
+// (`lit`), the pools that throws, the glow round what shines, and the lights adrift in the air.
 
 import { BODIES, BODY_PARTS, FRAMES, HAIR_PARTS, HAIRDOS, JOINTS, MARKS, type Part, poses } from './figure.ts'
-import { FIGURE_CORNERS, FIGURES, GROUND, LAMPS, LIGHT, SHADES, TILES } from './shaders.ts'
-import { across, down, type Ground, placeAt, SIDE } from './space.ts'
-import { TILE, TILE_INKS } from './tiles.ts'
+import { readablePicture } from '../../shared/pictures.ts'
+import { seeded } from '../student/skyline.ts'
+import { AIR, BLOBS, COPY, FIGURE_MARKS, FIGURE_SHAPES, FIGURES, GLOW, GLOW_DOWN, GLOW_SPREAD, GROUND, LIGHT, POOL, POOLS, SHADES, TILES } from './shaders.ts'
+import { across, down, type Ground, placeAt, SIDE, TOWER } from './space.ts'
+import { printed, TILE, TILE_INKS } from './tiles.ts'
 
 /** Numbers that go with each person in a frame: where, how high, the two frames they're between and how far, which way they face, and set back. */
 export const PERSON_SIZE = 8
@@ -14,7 +19,7 @@ export const TILE_SIZE = 6
 
 const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
 
-/** The inks an island's edge is lit in: none for the sea, then sky, sun, iris, rose, and a quiet one for those set back. */
+/** The inks a place's rim and tower are lit in: none for the open floor, then sky, sun, iris, rose, and a quiet one for those set back. */
 export const ISLAND_INKS = ['#133cdc', '#2cdaf5', '#fbf989', '#8fa5ff', '#ff6b5e', '#25475a', '#fbf989', '#ffffff'] as const
 
 type Three = readonly [number, number, number]
@@ -32,8 +37,21 @@ const apply = (rows: readonly Three[], at: Three) => rows.map((row) => row[0] * 
 
 /** We look down at half as steep as straight across, and the light comes over our left shoulder. */
 const OURS = looking([0, 0.5, 0.8660254])
-const SUN = looking([-0.62, 0.86, 0.5])
+const SUN = [-0.62, 0.86, 0.5] as const
+/** How far round the light swings and back, and how slowly, so the shadows are never quite where they were. */
+const SWING = 0.14
+const SWING_SPEED = 0.09
+/** The most squares across the shadows' picture, and the most of them to a texel of the world. */
 const SHADOW = 1536
+const SHADOW_FINE = 1
+/** The most lights adrift between the towers, how many places each one's trail remembers, and how often it leaves one, in seconds. */
+const LIGHTS = 40
+const TRAIL = 5
+const TRAIL_EVERY = 0.11
+/** Numbers for one pool of light (where, how far, its colour and how much it keeps off) and for one thing in the air. */
+const POOL_SIZE = 7
+const AIR_SIZE = 10
+const SUN_INK = [0.984, 0.976, 0.537] as const
 
 const KINDS: Record<Part['kind'], number> = { cone: 1, ball: 2, box: 3, dot: 4 }
 
@@ -53,6 +71,35 @@ function partsPicture(): { width: number; height: number; data: Float32Array<Arr
   return { width, height: rows.length, data }
 }
 
+/** Something on the floor that throws light: where, how high it stands, and in which ink. */
+export interface Lit {
+  x: number
+  z: number
+  height: number
+  ink: number
+}
+
+/**
+ * What the floor the ground is going to has on it that's lit: every block of a place's rim, every
+ * open spot, and every tower, once each, at the middle of its four blocks.
+ */
+export function lit(cells: Float32Array): { rims: Lit[]; spots: Lit[]; towers: Lit[] } {
+  const [rims, spots, towers]: Lit[][] = [[], [], []]
+  for (let at = 0; at < SIDE * SIDE; at++) {
+    const ink = cells[at * 4 + 3]
+    if (ink < 1) continue
+    const [i, j] = [at % SIDE, Math.floor(at / SIDE)]
+    const one = { x: i - SIDE / 2 + 0.5, z: j - SIDE / 2 + 0.5, height: cells[at * 4 + 1], ink: Math.floor(ink) }
+    if (ink >= TOWER) {
+      // Only the first of its four blocks speaks for it.
+      const tower = (di: number, dj: number) => i + di >= 0 && j + dj >= 0 && cells[((j + dj) * SIDE + i + di) * 4 + 3] === ink
+      if (!tower(-1, 0) && !tower(0, -1)) towers.push({ ...one, x: one.x + 0.5, z: one.z + 0.5, ink: ink - TOWER })
+    } else if (ink === 6) spots.push(one)
+    else if (ink < 5 && ink === one.ink) rims.push(one)
+  }
+  return { rims, spots, towers }
+}
+
 export interface Lamp {
   /** In the world, and how high in texels. */
   x: number
@@ -62,7 +109,7 @@ export interface Lamp {
   color: readonly number[]
 }
 
-type Pass = 'ground' | 'shades' | 'figures' | 'tiles' | 'light'
+type Pass = 'ground' | 'shades' | 'figures' | 'tiles' | 'copy' | 'pools' | 'blobs' | 'down' | 'spread' | 'light' | 'air'
 type Uniform = (name: string) => WebGLUniformLocation | null
 
 export class World {
@@ -82,36 +129,81 @@ export class World {
   readonly people: Float32Array<ArrayBuffer>
   tiles = new Float32Array(0)
   tileCount = 0
+  /** How many lights drift between the towers: one for each person watching, and a few always. */
+  lights = 6
+  /** Called once if the graphics card takes the picture away, so the page can say so. Nothing is drawn after. */
+  onLost: (() => void) | null = null
+  /** Whether it can still draw. */
+  gone = false
+  /** Milliseconds it took to get ready, for measuring. */
+  readonly took: number
+  private closed = false
   private readonly canvas: HTMLCanvasElement
   private readonly ground: Ground
   private readonly programs: Record<Pass, { program: WebGLProgram; at: Map<string, WebGLUniformLocation | null>; array: WebGLVertexArrayObject }>
   private readonly cells: WebGLTexture
   private readonly looks: WebGLTexture
+  private readonly art: WebGLTexture
   private readonly peopleData: WebGLBuffer
   private readonly kitData: WebGLBuffer
   private readonly tileData: WebGLBuffer
+  private readonly poolData: WebGLBuffer
+  private readonly airData: WebGLBuffer
   /** What the second pass draws into, made again when the page changes size. */
   private readonly leaves: { frame: WebGLFramebuffer; pictures: WebGLTexture[] }
   private readonly shadow: WebGLFramebuffer
+  private readonly pools: WebGLFramebuffer
+  private readonly fixed: WebGLFramebuffer
+  /** Whether what stands still has been drawn as bright as it gets. */
+  private fixedDone = false
+  /** The glow goes back and forth between two small pictures as it's spread. */
+  private readonly glows: { frame: WebGLFramebuffer; picture: WebGLTexture }[]
+  private glowSize = [1, 1]
+  private on: ReturnType<typeof lit> = { rims: [], spots: [], towers: [] }
+  /** Each light's own numbers, where it is and how fast it's going, and the places it's just been. */
+  private readonly drift: { seed: readonly number[]; x: number; z: number; vx: number; vz: number; trail: number[] }[]
+  private last = 0
+  private nextTrail = 0
+  /** Where the fog begins: `reach`, but it gets there slowly, so the skyline never jumps. */
+  private fog = -1
+  private airNumbers = new Float32Array(256 * AIR_SIZE)
 
   /** `kit` is each person's hair and outfit, and `looks` their colours, four bytes a mark. */
   constructor(canvas: HTMLCanvasElement, ground: Ground, kit: Float32Array<ArrayBuffer>, looks: Uint8Array<ArrayBuffer>, art: readonly Uint8Array[]) {
+    const began = performance.now()
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, depth: false, powerPreference: 'high-performance' })
     if (!gl) throw new Error('This browser can’t draw it.')
     ;[this.canvas, this.gl, this.ground] = [canvas, gl, ground]
+    canvas.addEventListener('webglcontextlost', () => {
+      // Closing gives the picture up on purpose. Anything else is the graphics card's doing.
+      if (this.closed || this.gone) return
+      this.gone = true
+      this.onLost?.()
+    })
     const count = kit.length / 2
     this.people = new Float32Array(count * PERSON_SIZE)
+    const random = seeded(4242)
+    this.drift = Array.from({ length: LIGHTS }, () => ({ seed: [random(), random(), random(), random()], x: 0, z: 0, vx: 0, vz: 0, trail: [] }))
 
     const quad = this.buffer(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]))
     // A block's top and the two sides that face us, as three quads.
     const [a, b, c, d] = [[0, 0], [1, 0], [0, 1], [1, 1]] as const
-    const face = (corners: readonly (readonly [number, number, number])[], which: number) => [0, 1, 2, 2, 1, 3].flatMap((at) => [...corners[at], which])
+    const face = (corners: readonly (readonly [number, number, number])[], which: number) => corners.flatMap((corner) => [...corner, which])
+    // Four corners a face and six points to draw it by, so nothing is worked out twice.
+    const points = (faces: number) => {
+      const made = gl.createBuffer()
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, made)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, Uint16Array.from({ length: faces * 6 }, (_, at) => Math.floor(at / 6) * 4 + [0, 1, 2, 2, 1, 3][at % 6]), gl.STATIC_DRAW)
+      return () => gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, made)
+    }
     const top = ([x, z]: readonly [number, number]) => [x, z, 1] as const
     const foot = ([x, z]: readonly [number, number]) => [x, z, 0] as const
     const block = this.buffer(new Float32Array([...face([top(a), top(b), top(c), top(d)], 0), ...face([top(c), top(d), foot(c), foot(d)], 1), ...face([top(d), top(b), foot(d), foot(b)], 2)]))
     this.peopleData = this.buffer(this.people, gl.DYNAMIC_DRAW)
     this.tileData = this.buffer(this.tiles, gl.DYNAMIC_DRAW)
     this.kitData = this.buffer(kit, gl.DYNAMIC_DRAW)
+    this.poolData = this.buffer(new Float32Array(POOL_SIZE), gl.DYNAMIC_DRAW)
+    this.airData = this.buffer(this.airNumbers, gl.DYNAMIC_DRAW)
 
     const each = (buffer: WebGLBuffer, size: number, parts: readonly (readonly [number, number])[]) => () => {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
@@ -128,28 +220,45 @@ export class World {
       gl.enableVertexAttribArray(0)
       gl.vertexAttribPointer(0, length, gl.FLOAT, false, 0, 0)
     }
-    const people = [each(this.peopleData, PERSON_SIZE, [[1, 3], [2, 4], [3, 1]]), each(this.kitData, 2, [[4, 2]])]
+    const people = [each(this.peopleData, PERSON_SIZE, [[1, 3], [2, 4], [3, 1]]), each(this.kitData, 2, [[4, 2]]), points(FIGURE_SHAPES)]
+    const whole = corners(quad, 2)
     this.programs = {
-      ground: this.program(GROUND, corners(block, 4)),
+      ground: this.program(GROUND, corners(block, 4), points(3)),
       shades: this.program(SHADES, ...people),
       figures: this.program(FIGURES, ...people),
-      tiles: this.program(TILES, corners(quad, 2), each(this.tileData, TILE_SIZE, [[1, 3], [2, 3]])),
-      light: this.program(LIGHT, corners(quad, 2)),
+      tiles: this.program(TILES, whole, each(this.tileData, TILE_SIZE, [[1, 3], [2, 3]])),
+      copy: this.program(COPY, whole),
+      pools: this.program(POOLS, whole, each(this.poolData, POOL_SIZE, [[1, 3], [2, 4]])),
+      blobs: this.program(BLOBS, whole, each(this.peopleData, PERSON_SIZE, [[1, 3]])),
+      down: this.program(GLOW_DOWN, whole),
+      spread: this.program(GLOW_SPREAD, whole),
+      light: this.program(LIGHT, whole),
+      air: this.program(AIR, whole, each(this.airData, AIR_SIZE, [[1, 3], [2, 3], [3, 4]])),
     }
 
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+    const smooth = (target: number = gl.TEXTURE_2D) => {
+      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    }
     this.cells = this.texture(0, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, SIDE, SIDE, 0, gl.RGBA, gl.FLOAT, ground.cells))
     this.looks = this.texture(1, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, MARKS.length, count, 0, gl.RGBA, gl.UNSIGNED_BYTE, looks))
     this.texture(2, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, JOINTS.length * 2, FRAMES, 0, gl.RGBA, gl.FLOAT, poses()))
     const parts = partsPicture()
     this.texture(3, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, parts.width, parts.height, 0, gl.RGBA, gl.FLOAT, parts.data))
-    this.texture(4, () => {
+    this.art = this.texture(4, () => {
       const all = new Uint8Array(TILE.w * TILE.h * Math.max(1, art.length))
       for (const [index, cells] of art.entries()) all.set(cells, index * TILE.w * TILE.h)
       gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.R8UI, TILE.w, TILE.h, Math.max(1, art.length), 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, all)
     }, gl.TEXTURE_2D_ARRAY)
     const pictures = [5, 6, 7].map((unit_) => this.texture(unit_, () => {}))
-    const shade = this.texture(8, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW, SHADOW, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null))
+    const shade = this.texture(8, () => {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW, SHADOW, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
+      // The graphics card compares four squares at once and says how many are in the light.
+      smooth()
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL)
+    })
     this.leaves = { frame: gl.createFramebuffer(), pictures }
     this.shadow = gl.createFramebuffer()
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadow)
@@ -157,15 +266,31 @@ export class World {
     // Nobody reads this one, but Direct3D won't draw without somewhere for colours to go.
     const nothing = this.texture(9, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, SHADOW, SHADOW, 0, gl.RED, gl.UNSIGNED_BYTE, null))
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, nothing, 0)
+    const target = (unit_: number, size: number | null) => {
+      const picture = this.texture(unit_, () => {
+        if (size) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+        smooth()
+      })
+      const frame = gl.createFramebuffer()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0)
+      return { frame, picture }
+    }
+    // What stands still (towers, rims, spots) is drawn once into `fixed`, and each frame starts from a copy of it.
+    this.fixed = target(10, SIDE * POOL).frame
+    this.pools = target(11, SIDE * POOL).frame
+    this.glows = [target(12, null), target(13, null)]
 
-    const units: Record<Pass, Record<string, number>> = { ground: { cells: 0 }, shades: { looks: 1, poses: 2, parts: 3 }, figures: { looks: 1, poses: 2, parts: 3 }, tiles: { art: 4 }, light: { what: 5, shape: 6, depth: 7, shadows: 8 } }
+    const units: Record<Pass, Record<string, number>> = {
+      ground: { cells: 0 }, shades: { looks: 1, poses: 2, parts: 3 }, figures: { looks: 1, poses: 2, parts: 3 }, tiles: { art: 4 },
+      copy: { from: 10 }, pools: {}, blobs: {}, down: { what: 5 }, spread: {}, light: { what: 5, shape: 6, depth: 7, shadows: 8, pools: 11, glow: 12 }, air: { depth: 7 },
+    }
     for (const [pass, names] of Object.entries(units)) this.set(pass as Pass, (at) => Object.entries(names).forEach(([name, unit_]) => gl.uniform1i(at(name), unit_)))
     this.set('ground', (at) => gl.uniform3fv(at('inks[0]'), ISLAND_INKS.flatMap(rgb)))
     this.set('tiles', (at) => gl.uniform3fv(at('artInks[0]'), TILE_INKS.flatMap(rgb)))
-    this.set('light', (at) => {
-      gl.uniformMatrix3fv(at('view'), false, columns(OURS))
-      gl.uniformMatrix3fv(at('lightView'), false, columns(SUN))
-    })
+    this.set('light', (at) => gl.uniformMatrix3fv(at('view'), false, columns(OURS)))
+    this.set('air', (at) => gl.uniformMatrix3fv(at('view'), false, columns(OURS)))
+    this.took = performance.now() - began
   }
 
   private texture(unit_: number, fill: () => void, target: number = this.gl.TEXTURE_2D): WebGLTexture {
@@ -223,6 +348,40 @@ export class World {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MARKS.length, kit.length / 2, gl.RGBA, gl.UNSIGNED_BYTE, looks)
   }
 
+  /**
+   * Print a project's own picture on its tile, in place of the cover it was made with. `index` is the
+   * tile's place among the pictures the world was made with, and `url` anything a page can show. It
+   * answers with the tile's new squares (for the colour its lamp throws), or null if the picture
+   * couldn't be read, when the cover stays as it was.
+   */
+  async picture(index: number, url: string): Promise<Uint8Array | null> {
+    try {
+      const image = new Image()
+      image.decoding = 'async'
+      image.src = readablePicture(url)
+      await image.decode()
+      // Fill the frame and lose what hangs over, as a cover would.
+      const [w, h] = [TILE.w - 2, TILE.h - 2]
+      const fit = Math.min(image.naturalWidth / w, image.naturalHeight / h)
+      const [cw, ch] = [w * fit, h * fit]
+      const small = await createImageBitmap(image, Math.floor((image.naturalWidth - cw) / 2), Math.floor((image.naturalHeight - ch) / 2), Math.floor(cw), Math.floor(ch), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' })
+      const paper = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!
+      paper.drawImage(small, 0, 0)
+      small.close()
+      const cells = printed(paper.getImageData(0, 0, w, h).data)
+      if (this.gone || this.closed) return null
+      const { gl } = this
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+      gl.activeTexture(gl.TEXTURE4)
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.art)
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, index, TILE.w, TILE.h, 1, gl.RED_INTEGER, gl.UNSIGNED_BYTE, cells)
+      return cells
+    } catch {
+      // A picture that's gone, or one its server won't let a page read: the printed cover is still there.
+      return null
+    }
+  }
+
   /** CSS pixels to one texel: a whole number of the screen's own. */
   get unit(): number {
     return this.scale / (window.devicePixelRatio || 1)
@@ -247,6 +406,13 @@ export class World {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, index < 2 ? gl.COLOR_ATTACHMENT0 + index : gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, picture, 0)
     }
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+    // A square more than fits, since the glow's squares are lined up with the ground and not the page.
+    this.glowSize = [Math.ceil(width / GLOW) + 1, Math.ceil(height / GLOW) + 1]
+    for (const [index, { picture }] of this.glows.entries()) {
+      gl.activeTexture(gl.TEXTURE12 + index)
+      gl.bindTexture(gl.TEXTURE_2D, picture)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.glowSize[0], this.glowSize[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+    }
   }
 
   /** Where a place shows on the page, in CSS pixels from the middle of the view. */
@@ -257,7 +423,93 @@ export class World {
     return placeAt(right / this.unit + this.camera.x, below / this.unit + this.camera.y, height)
   }
 
+  /** Move the lights on: each wanders its own way, leans toward you, and keeps clear of the middle of things. */
+  private wander(time: number, since: number): void {
+    const { ground, people, drift } = this
+    const mine = this.marked[1] * PERSON_SIZE
+    const you = mine >= 0 && mine < people.length ? { x: people[mine], z: people[mine + 1] } : null
+    const wide = Math.max(12, this.reach * 0.8)
+    const leave = !ground.still && time >= this.nextTrail
+    if (leave) this.nextTrail = time + TRAIL_EVERY
+    for (const [index, light] of drift.entries()) {
+      const [turn, out, , phase] = light.seed.map((value) => value * 6.2832)
+      const home = { x: Math.cos(turn) * Math.sqrt(light.seed[1]) * wide, z: Math.sin(turn) * Math.sqrt(light.seed[1]) * wide }
+      if (index >= this.lights || ground.still || (!light.x && !light.z)) {
+        // Still, or not out yet: at home, and nothing behind it.
+        ;[light.x, light.z, light.vx, light.vz, light.trail] = [home.x, home.z, 0, 0, []]
+        continue
+      }
+      // A slow turning push, a pull back toward its own part of the floor, and a lean toward you.
+      const push = { x: Math.cos(time * 0.31 + phase + Math.sin(time * 0.17 + out)), z: Math.sin(time * 0.27 + phase * 1.7) }
+      const near = you ? Math.hypot(you.x - light.x, you.z - light.z) : 0
+      const lean = you && near > 5 ? { x: (you.x - light.x) / near, z: (you.z - light.z) / near } : { x: 0, z: 0 }
+      light.vx += (push.x * 2.2 + (home.x - light.x) * 0.02 + lean.x * 0.9 - light.vx * 0.8) * since
+      light.vz += (push.z * 2.2 + (home.z - light.z) * 0.02 + lean.z * 0.9 - light.vz * 0.8) * since
+      light.x += light.vx * since
+      light.z += light.vz * since
+      if (leave) light.trail = [light.x, light.z, ...light.trail].slice(0, TRAIL * 2)
+    }
+  }
+
+  /** How high a light hangs, bobbing a little. */
+  private hung(index: number, time: number): number {
+    const { seed } = this.drift[index]
+    return 22 + seed[2] * 22 + (this.ground.still ? 0 : Math.sin(time * 0.6 + seed[3] * 6.2832) * 3)
+  }
+
+  /** The pools of light from what stands still: every tower, lit rim and open spot. `risen` is how far they've come on. */
+  private fixedPools(risen: number): number[] {
+    const { on } = this
+    const rows: number[] = []
+    const inks = ISLAND_INKS.map(rgb)
+    // Every other block of a rim is enough to light the floor beside it.
+    for (let at = 0; at < on.rims.length; at += 2) {
+      const [rim, ink] = [on.rims[at], inks[on.rims[at].ink]]
+      rows.push(rim.x, rim.z, 3.2, ink[0] * 0.11 * risen, ink[1] * 0.11 * risen, ink[2] * 0.11 * risen, 0)
+    }
+    // A tower's light falls forward, onto the people it stands behind, and further the taller it is.
+    for (const tower of on.towers) rows.push(tower.x + 1.6, tower.z + 1.6, 5 + tower.height / 9, ...inks[tower.ink].map((part) => part * 0.42 * risen), 0)
+    for (const spot of on.spots) rows.push(spot.x, spot.z, 2.3, ...SUN_INK.map((part) => part * 0.27 * risen), 0)
+    return rows
+  }
+
+  /** This frame's pools from what moves: each tile's lamp and the dark under it, the drifting lights, and you. */
+  private poolsNow(): number[] {
+    const { people, tiles } = this
+    const rows: number[] = []
+    for (const lamp of this.lamps) rows.push(lamp.x + 1.2, lamp.z + 1.2, (lamp.reach / 16) * 0.8, lamp.color[0] * 0.22, lamp.color[1] * 0.22, lamp.color[2] * 0.22, 0)
+    for (let index = 0; index < Math.min(this.lights, LIGHTS); index++) rows.push(this.drift[index].x, this.drift[index].z, 2.4, 0.05, 0.16, 0.2, 0)
+    const mine = this.marked[1] * PERSON_SIZE
+    if (mine >= 0 && mine < people.length) rows.push(people[mine], people[mine + 1], 2.8, 0.14, 0.14, 0.12, 0)
+    for (let at = 0; at < this.tileCount * TILE_SIZE; at += TILE_SIZE) rows.push(tiles[at] + 0.5, tiles[at + 1] + 0.5, 1.5, 0, 0, 0, 0.3 * tiles[at + 4])
+    return rows
+  }
+
+  /** And what hangs in the air. */
+  private airNow(time: number): number {
+    const { ground, tiles, on } = this
+    const rows: number[] = []
+    for (let index = 0; index < Math.min(this.lights, LIGHTS); index++) {
+      const light = this.drift[index]
+      const high = this.hung(index, time)
+      const ink = light.seed[2] > 0.7 ? [0.96, 0.97, 0.91] : [0.17, 0.85, 0.96]
+      for (let at = 0; at < light.trail.length; at += 2) rows.push(light.trail[at], light.trail[at + 1], high, at < 4 ? 5 : 3, at < 4 ? 5 : 3, 0, ...ink, 0.55 * (1 - at / (TRAIL * 2)))
+      rows.push(light.x, light.z, high, 7, 7, 0, ...ink, 1)
+    }
+    const risen = ground.still ? 1 : Math.min(1, Math.max(0, (time - ground.since - 1.6) / 1))
+    for (const spot of on.spots) rows.push(spot.x, spot.z, spot.height, 16, 44, 1, ...SUN_INK, risen)
+    for (let at = 0; at < this.tileCount * TILE_SIZE; at += TILE_SIZE) {
+      if (tiles[at + 5] < 0.5) continue
+      const floor = ground.heightAt(tiles[at], tiles[at + 1], time)
+      rows.push(tiles[at], tiles[at + 1], floor, TILE.w + 10, Math.max(4, tiles[at + 2] - floor - 4), 2, ...SUN_INK, 0.5 * tiles[at + 4])
+    }
+    if (rows.length > this.airNumbers.length) this.airNumbers = new Float32Array(rows.length * 2)
+    this.airNumbers.set(rows)
+    return rows.length / AIR_SIZE
+  }
+
   draw(time: number): void {
+    if (this.gone) return
     const { gl, ground, programs, canvas, width, height } = this
     // Whole texels move the world, and what's left over moves the enlarged picture. Drawing the
     // world at a fraction of a texel would make every edge in it shimmer.
@@ -267,39 +519,65 @@ export class World {
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, this.cells)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SIDE, SIDE, gl.RGBA, gl.FLOAT, ground.cells)
+      this.on = lit(ground.cells)
+      this.fixedDone = false
       ground.changed = false
+    }
+    const since = Math.min(0.1, Math.max(0, time - this.last))
+    this.last = time
+    this.fog = this.fog < 0 || ground.still ? this.reach : this.fog + (this.reach - this.fog) * (1 - Math.exp(-since * 1.4))
+    this.wander(time, since)
+    // What stands still is drawn again only while it's coming on after a change.
+    const risen = ground.still ? 1 : Math.min(1, Math.max(0, (time - ground.since - 1.2) / 1.2))
+    const again = !this.fixedDone
+    const still = again ? new Float32Array(this.fixedPools(risen)) : null
+    if (again) this.fixedDone = risen >= 1
+    const moving = new Float32Array(this.poolsNow())
+    const air = this.airNow(time)
+    const fresh = (buffer: WebGLBuffer, numbers: Float32Array) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+      gl.bufferData(gl.ARRAY_BUFFER, numbers, gl.DYNAMIC_DRAW)
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.peopleData)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.people)
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.tileData)
-    gl.bufferData(gl.ARRAY_BUFFER, this.tiles, gl.DYNAMIC_DRAW)
+    fresh(this.tileData, this.tiles)
+    fresh(this.airData, this.airNumbers)
     const count = this.people.length / PERSON_SIZE
+    const clock = ground.still ? 0.5 : time
 
-    // What the light can see: just enough of the world to throw shadows into the picture.
+    // What the light can see: just enough of the world to throw shadows into the picture. The light
+    // swings a little, slowly, and its picture has only as many squares as the view can use, lined
+    // up with the ground so a shadow's edge holds still while you walk.
+    const swing = ground.still ? 0 : Math.sin(time * SWING_SPEED) * SWING
+    const sun = looking([SUN[0] * Math.cos(swing) - SUN[2] * Math.sin(swing), SUN[1], SUN[0] * Math.sin(swing) + SUN[2] * Math.cos(swing)])
     const flat = (right: number, up: number): Three => [right, 0, -up / 0.5]
-    const spots = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => apply(SUN, flat(x + (i * width) / 2, -y + (j * height) / 2)))
-    const [low, high] = [Math.min, Math.max].map((pick) => [pick(...spots.map((spot) => spot[0])), pick(...spots.map((spot) => spot[1]))])
-    const [lightMiddle, lightHalf] = [
-      [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2],
-      [(high[0] - low[0]) / 2 + 50, (high[1] - low[1]) / 2 + 60],
-    ]
+    const spots = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => apply(sun, flat((i * width) / 2, (j * height) / 2)))
+    const reach = [0, 1].map((part) => Math.max(...spots.map((spot) => Math.abs(spot[part]))) + 60)
+    const squares = reach.map((half) => Math.min(SHADOW, Math.ceil(half * 2 * SHADOW_FINE)))
+    const square = [0, 1].map((part) => (reach[part] * 2) / squares[part])
+    const centre = apply(sun, flat(x, -y))
+    const lightMiddle = [0, 1].map((part) => Math.round(centre[part] / square[part]) * square[part])
+    const lightHalf = reach
     const figures = (pass: 'shades' | 'figures', rows: readonly Three[], middle: readonly number[], half: readonly number[], snap: boolean) => {
       this.set(pass, (at) => {
         gl.uniformMatrix3fv(at('view'), false, columns(rows))
         gl.uniform2f(at('middle_'), middle[0], middle[1])
         gl.uniform2f(at('half_'), half[0], half[1])
-        gl.uniform1f(at('time'), ground.still ? 0.5 : time)
+        gl.uniform1f(at('time'), clock)
         gl.uniform1f(at('snap'), snap ? 1 : 0)
-        gl.uniform3fv(at('cards'), this.cards ? [0.984, 0.976, 0.537] : [0, 0, 0])
+        gl.uniform3fv(at('cards'), this.cards ? SUN_INK : [0, 0, 0])
       })
       gl.bindVertexArray(programs[pass].array)
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, FIGURE_CORNERS, count)
+      const from = snap ? 0 : FIGURE_MARKS
+      gl.drawElementsInstanced(gl.TRIANGLES, (FIGURE_SHAPES - from) * 6, gl.UNSIGNED_SHORT, from * 12, count)
     }
+    gl.disable(gl.BLEND)
     gl.enable(gl.DEPTH_TEST)
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadow)
     gl.viewport(0, 0, SHADOW, SHADOW)
     gl.clear(gl.DEPTH_BUFFER_BIT)
-    figures('shades', SUN, lightMiddle, lightHalf, false)
+    gl.viewport(0, 0, squares[0], squares[1])
+    figures('shades', sun, lightMiddle, lightHalf, false)
 
     // What everything is.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.leaves.frame)
@@ -312,52 +590,124 @@ export class World {
       gl.uniform2f(at('middle_'), middle[0], middle[1])
       gl.uniform2f(at('half_'), half[0], half[1])
     }
-    this.set('ground', (at) => {
-      ours(at)
+    // The blocks the picture can show, counted in rows across the screen and down it (two rows down
+    // to a block), with room for the tallest of them to stand up into view from below.
+    const far = Math.min(SIDE, Math.ceil((this.fog + 74) * 1.4143))
+    const [left, right] = [Math.max(-far, Math.floor((x - width / 2) / 8) - 2), Math.min(far, Math.ceil((x + width / 2) / 8) + 2)]
+    const [up, low] = [Math.max(-far, Math.floor((y - height / 2) / 4) - 4), Math.min(far, Math.ceil((y + height / 2) / 4) + 28)]
+    const shown = [left, up + SIDE, Math.max(0, Math.ceil((right - left) / 2) + 1), Math.max(0, low - up + 1)]
+    const rising = (at: Uniform) => {
       gl.uniform1f(at('time'), time)
       gl.uniform1f(at('since'), ground.since)
       gl.uniform2f(at('origin'), ground.from.x, ground.from.z)
       gl.uniform1f(at('still'), ground.still ? 1 : 0)
-      gl.uniform1f(at('reach'), this.reach)
+    }
+    this.set('ground', (at) => {
+      ours(at)
+      rising(at)
+      gl.uniform1f(at('reach'), this.fog)
       gl.uniform4fv(at('ripples[0]'), ground.ripples)
+      gl.uniform4i(at('window'), shown[0], shown[1], shown[2], shown[3])
     })
     gl.bindVertexArray(programs.ground.array)
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, SIDE * SIDE)
+    gl.drawElementsInstanced(gl.TRIANGLES, 18, gl.UNSIGNED_SHORT, 0, shown[2] * shown[3])
     figures('figures', OURS, middle, half, true)
     this.set('tiles', ours)
     gl.bindVertexArray(programs.tiles.array)
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.tileCount)
 
+    // The world from above: what the towers and the lit rims throw on it, and where the crowd keeps the light off.
+    gl.disable(gl.DEPTH_TEST)
+    gl.viewport(0, 0, SIDE * POOL, SIDE * POOL)
+    gl.blendFunc(gl.ONE, gl.ONE)
+    if (still) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fixed)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.enable(gl.BLEND)
+      fresh(this.poolData, still)
+      gl.useProgram(programs.pools.program)
+      gl.bindVertexArray(programs.pools.array)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, still.length / POOL_SIZE)
+      gl.disable(gl.BLEND)
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pools)
+    gl.useProgram(programs.copy.program)
+    gl.bindVertexArray(programs.copy.array)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    gl.enable(gl.BLEND)
+    fresh(this.poolData, moving)
+    gl.useProgram(programs.pools.program)
+    gl.bindVertexArray(programs.pools.array)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, moving.length / POOL_SIZE)
+    gl.bindVertexArray(programs.blobs.array)
+    // Dark under everybody's feet, and a wide faint mark that says the floor has someone to mirror.
+    for (const [wide_, dark] of [[0.66, 0.42], [5, 0.03]]) {
+      this.set('blobs', (at) => gl.uniform2f(at('blob'), wide_, dark))
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
+    }
+    gl.disable(gl.BLEND)
+
+    // The glow: what shines, made small, then spread twice each way.
+    const [wide, tall] = this.glowSize
+    const shift = [(((x - width / 2) % GLOW) + GLOW) % GLOW, (((-y - height / 2) % GLOW) + GLOW) % GLOW]
+    gl.viewport(0, 0, wide, tall)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.glows[0].frame)
+    this.set('down', (at) => gl.uniform2i(at('shift'), shift[0], shift[1]))
+    gl.bindVertexArray(programs.down.array)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    for (const [turn, [right, up]] of [[1 / wide, 0], [0, 1 / tall], [2 / wide, 0], [0, 2 / tall]].entries()) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.glows[(turn + 1) % 2].frame)
+      this.set('spread', (at) => {
+        gl.uniform1i(at('from'), 12 + (turn % 2))
+        gl.uniform2f(at('step_'), right, up)
+      })
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    }
+
     // And the light on it.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    gl.disable(gl.DEPTH_TEST)
+    gl.viewport(0, 0, width, height)
     gl.clear(gl.COLOR_BUFFER_BIT)
-    const lamps = this.lamps
-      .map((lamp) => ({ lamp, far: Math.hypot(across(lamp.x, lamp.z) - x, (down(lamp.x, lamp.z) - y) * 1.6) }))
-      .filter(({ lamp, far }) => far < width * 0.5 + height * 0.8 + lamp.reach)
-      .toSorted((a, b) => a.far - b.far)
-      .slice(0, LAMPS)
-      .map(({ lamp }) => lamp)
+    const ring = (who: number, wide_: number) => {
+      const at = who * PERSON_SIZE
+      if (who < 0 || at >= this.people.length) return [0, 0, 0, 0]
+      const [px, pz] = [this.people[at], this.people[at + 1]]
+      return [(px - pz) * 8, this.people[at + 2] / 0.8660254, (px + pz) * 8, wide_]
+    }
     this.set('light', (at) => {
       gl.uniform2f(at('middle_'), middle[0], middle[1])
       gl.uniform2f(at('half_'), half[0], half[1])
+      gl.uniformMatrix3fv(at('lightView'), false, columns(sun))
       gl.uniform2f(at('lightMiddle'), lightMiddle[0], lightMiddle[1])
       gl.uniform2f(at('lightHalf'), lightHalf[0], lightHalf[1])
+      gl.uniform2f(at('shadeUse'), squares[0] / SHADOW, squares[1] / SHADOW)
+      gl.uniform1f(at('shadeSoft'), Math.max(1, ...square))
+      gl.uniform2f(at('glowShift'), shift[0], shift[1])
       gl.uniform1f(at('time'), time)
       gl.uniform1f(at('still'), ground.still ? 1 : 0)
       gl.uniform2i(at('marked'), this.marked[0] + 1, this.marked[1] + 1)
-      gl.uniform1i(at('lampCount'), lamps.length)
-      if (!lamps.length) return
-      gl.uniform4fv(at('lamps[0]'), lamps.flatMap((lamp) => [(lamp.x - lamp.z) * 8, lamp.height / 0.8660254, (lamp.x + lamp.z) * 8, lamp.reach]))
-      gl.uniform3fv(at('lampInks[0]'), lamps.flatMap((lamp) => [...lamp.color]))
+      gl.uniform4fv(at('rings[0]'), [...ring(this.marked[0], 0.95), ...ring(this.marked[1], 1.14 + (ground.still ? 0 : Math.sin(time * 2.4) * 0.07))])
     })
     gl.bindVertexArray(programs.light.array)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+
+    // Last, what's in the air, added on top.
+    gl.enable(gl.BLEND)
+    this.set('air', (at) => {
+      gl.uniform2f(at('middle_'), middle[0], middle[1])
+      gl.uniform2f(at('half_'), half[0], half[1])
+      gl.uniform1f(at('time'), ground.still ? 0 : time)
+    })
+    gl.bindVertexArray(programs.air.array)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, air)
+    gl.disable(gl.BLEND)
     gl.bindVertexArray(null)
   }
 
   /** Give the graphics card its memory back. The canvas can't be drawn on again. */
   close(): void {
+    this.closed = true
+    this.gone = true
     this.gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
 }

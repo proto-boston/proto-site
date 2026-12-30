@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import { Crowd, headingOf, turnTo } from './crowd.ts'
 import { plan, share, spell } from './groups.ts'
 import { across, down, Ground, placeAt, SIDE } from './space.ts'
+import { printed, TILE, tileArt } from './tiles.ts'
+import { lit } from './world.ts'
 
 const TOPICS = ['AI', 'Health', 'Climate', 'Games', 'Hardware', 'Finance']
 const topicsOf = (person: number) => (person % 11 === 0 ? [] : [TOPICS[person % 6], TOPICS[(person * 5 + 1) % 6]])
@@ -226,4 +228,32 @@ test('someone with a question calls you over when you come near, and running int
   }
   assert.ok(seen.has('startle'))
   assert.notEqual(crowd.doing[2], 'startle')
+})
+
+test('what lights the floor is found once each: a place’s rim, its open spot and its tower', () => {
+  const ground = new Ground()
+  ground.raise([{ x: 0, z: 0, radius: 6, height: 4, ink: 3 }], 0, undefined, [{ x: 2.5, z: 1.5 }], [{ x: -6, z: -6, height: 26, ink: 3 }])
+  const { rims, spots, towers } = lit(ground.cells)
+  assert.deepEqual(spots, [{ x: 2.5, z: 1.5, height: 5, ink: 6 }])
+  assert.deepEqual(towers, [{ x: -6, z: -6, height: 26, ink: 3 }])
+  assert.ok(rims.length > 20 && rims.length < 60, `${rims.length} blocks of rim`)
+  for (const rim of rims) assert.ok(rim.ink === 3 && Math.abs(Math.hypot(rim.x, rim.z) - 6) < 2)
+})
+
+test('a picture is printed in the tile’s inks inside the same frame as a cover', () => {
+  const [w, h] = [TILE.w - 2, TILE.h - 2]
+  const flat = (r: number, g: number, b: number, solid = 255) => Uint8Array.from({ length: w * h * 4 }, (_, at) => [r, g, b, solid][at % 4])
+  const cover = tileArt('Anything', 'AI')
+  const cream = printed(flat(246, 247, 233))
+  // The frame and its cut corners are the cover's own.
+  for (let y = 0; y < TILE.h; y++) for (const x of [0, TILE.w - 1]) assert.equal(cream[y * TILE.w + x], cover[y * TILE.w + x])
+  assert.equal(cream[0], 0)
+  assert.equal(new Set(cream.subarray(TILE.w * 5 + 3, TILE.w * 5 + TILE.w - 3)).size, 1)
+  // A colour between two inks is the two of them in a pattern, and a see-through picture is the night.
+  const between = new Set(printed(flat(15, 94, 212)).subarray(TILE.w * 5 + 3, TILE.w * 5 + TILE.w - 3))
+  assert.equal(between.size, 2)
+  assert.deepEqual([...new Set(printed(flat(255, 0, 0, 0)).subarray(TILE.w * 5 + 3, TILE.w * 5 + TILE.w - 3))], [1])
+  // Light to dark across a picture takes more than two inks, and never one that isn't there.
+  const ramp = printed(Uint8Array.from({ length: w * h * 4 }, (_, at) => (at % 4 === 3 ? 255 : Math.round((((at >> 2) % w) / (w - 1)) * 255))))
+  assert.ok(new Set(ramp).size > 3 && ramp.every((ink) => ink < 13))
 })

@@ -92,3 +92,48 @@ export function tileLight(cells: Uint8Array): number[] {
   const best = [ROYAL, BLUE, SKY, IRIS, RED, ROSE, AMBER, SUN].toSorted((a, b) => count[b] - count[a])[0]
   return [1, 3, 5].map((at) => parseInt(TILE_INKS[best].slice(at, at + 2), 16) / 255)
 }
+
+const INK_RGB = TILE_INKS.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255))
+/** Every two inks a square of the print can be mixed from, with the step between them. */
+const MIXES = TILE_INKS.flatMap((_, a) => TILE_INKS.flatMap((_, b) => (a > 0 && b >= a ? [{ a, b, step: INK_RGB[b].map((value, at) => value - INK_RGB[a][at]) }] : [])))
+/** Four by four thresholds: a picture this small shows a coarser pattern as noise. */
+const FINE = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((value) => (value + 0.5) / 16)
+
+/**
+ * A project's own picture on its tile, in the same inks and the same frame as a printed one. `pixels`
+ * is the picture already made small: four numbers a square (red, green, blue, how solid), for the
+ * `TILE.w - 2` by `TILE.h - 2` squares inside the frame. Each square takes the two inks that mix
+ * nearest to its colour, and the pattern says which of the two it gets.
+ */
+export function printed(pixels: ArrayLike<number>): Uint8Array {
+  const { w, h } = TILE
+  const cells = new Uint8Array(w * h)
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const at = ((y - 1) * (w - 2) + x - 1) * 4
+      const solid = pixels[at + 3] / 255
+      // What shows through a picture with holes in it is the night.
+      const color = [0, 1, 2].map((part) => (pixels[at + part] / 255) * solid + INK_RGB[HARBOR][part] * (1 - solid))
+      let [best, least, share] = [MIXES[0], Infinity, 0]
+      for (const mix of MIXES) {
+        const from = INK_RGB[mix.a]
+        const long = mix.step[0] ** 2 + mix.step[1] ** 2 + mix.step[2] ** 2
+        const along = long ? Math.min(1, Math.max(0, ((color[0] - from[0]) * mix.step[0] + (color[1] - from[1]) * mix.step[1] + (color[2] - from[2]) * mix.step[2]) / long)) : 0
+        const off = (color[0] - from[0] - mix.step[0] * along) ** 2 + (color[1] - from[1] - mix.step[1] * along) ** 2 + (color[2] - from[2] - mix.step[2] * along) ** 2
+        // Two inks far apart make a square that flickers to the eye, so a nearer pair wins a close call.
+        const cost = off + long * along * (1 - along) * 0.12
+        if (cost < least) [best, least, share] = [mix, cost, along]
+      }
+      cells[y * w + x] = FINE[(y % 4) * 4 + (x % 4)] < share ? best.b : best.a
+    }
+  }
+  const corner = (x: number, y: number) => Math.min(x, w - 1 - x) + Math.min(y, h - 1 - y)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1
+      if (corner(x, y) < 2) cells[y * w + x] = 0
+      else if (edge || corner(x, y) === 2) cells[y * w + x] = CREAM
+    }
+  }
+  return cells
+}
