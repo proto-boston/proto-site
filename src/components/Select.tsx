@@ -42,6 +42,8 @@ const MAX_HEIGHT = 288
 /** Space between the trigger and the list, and the least it keeps from the viewport's edge. */
 const GAP = 6
 const EDGE = 8
+/** Its narrowest, as in Select.module.css: a short trigger still gets a list you can read. */
+const MIN_WIDTH = 176
 /** How long a pause in typing starts a fresh type-ahead search. */
 const TYPEAHEAD_MS = 600
 
@@ -151,9 +153,13 @@ export function Select<T extends string>({
       const below = viewport - rect.bottom - GAP - EDGE
       const above = rect.top - GAP - EDGE
       const up = below < wanted && above > below
+      const width = Math.max(rect.width, MIN_WIDTH)
+      const across = document.documentElement.clientWidth
+      // Wider than its trigger, it lines up with the side that's nearer the edge of the page.
+      const left = rect.left + rect.width / 2 > across / 2 ? rect.right - width : rect.left
       setPlace({
-        left: rect.left,
-        width: rect.width,
+        left: Math.max(EDGE, Math.min(left, across - EDGE - width)),
+        width,
         top: up ? undefined : rect.bottom + GAP,
         bottom: up ? viewport - rect.top + GAP : undefined,
         maxHeight: Math.max(0, Math.min(MAX_HEIGHT, up ? above : below)),

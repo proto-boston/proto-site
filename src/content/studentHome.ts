@@ -297,7 +297,7 @@ export const PACE_PAGE = {
 export const DIRECTORY = {
   title: 'Directory',
   lede: 'See who’s going, and find your team.',
-  switch: 'Hackathon',
+  switch: 'Select Another Hackathon',
   going: 'I’m Going',
   goingSaving: 'Saving…',
   label: 'Who’s going',

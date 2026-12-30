@@ -574,7 +574,8 @@ textarea.box:focus-visible {
 .here {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 14px 20px;
 }
 
@@ -593,6 +594,11 @@ textarea.box:focus-visible {
   letter-spacing: -0.015em;
   line-height: 1.1;
   overflow-wrap: anywhere;
+}
+
+.here button:not([role]) {
+  justify-self: start;
+  margin-top: 10px;
 }
 
 .here > div > p {
@@ -1411,24 +1417,14 @@ textarea.box:focus-visible {
   padding: 0;
 }
 
-/* Which hackathon this is, to pick another. */
+/* The way to another hackathon, across from this one's name and no wider than its words. */
 .which {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-}
-
-.which > span:first-child {
-  color: var(--ink-soft);
-  font-size: var(--small-size);
-  font-weight: 500;
-}
-
-/* Wide enough for the longest name. */
-.which > :has([role='combobox']) {
-  width: 252px;
+  flex: none;
   max-width: 100%;
+}
+
+.which [role='combobox'] > span {
+  color: var(--ink);
 }
 
 /* Old teammates: the hackathon they were at over their cards, with all of them to invite beside it. */

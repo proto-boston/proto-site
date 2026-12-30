@@ -179,22 +179,24 @@ function useView() {
   }
 }
 
-/** Every hackathon still to come, to look at another one's people. */
+/** The other hackathons still to come, to look at another one's people. It says what it does; the heading says which this is. */
 function Switcher({ data: { hackathon, hackathons } }: { data: HackathonHomeData }) {
   const navigate = useNavigate()
+  const others = hackathons.filter(({ id }) => id !== hackathon.id)
+  if (others.length === 0) return null
   return (
     <div className={styles.which}>
-      <span id="which-label">{DIRECTORY.switch}</span>
       <Select
         name="which"
-        aria-labelledby="which-label"
+        aria-label={DIRECTORY.switch}
+        placeholder={DIRECTORY.switch}
         className={styles.box}
         listClassName={styles.menu}
-        options={hackathons.map(({ id, name }) => ({ value: String(id), label: name }))}
-        value={String(hackathon.id)}
+        options={others.map(({ id, name }) => ({ value: String(id), label: name }))}
+        value=""
         onChange={(id) => {
-          const one = hackathons.find((item) => String(item.id) === id)
-          if (one && one.id !== hackathon.id) void navigate(hackathonPath(one))
+          const one = others.find((item) => String(item.id) === id)
+          if (one) void navigate(hackathonPath(one))
         }}
       />
     </div>
@@ -202,25 +204,23 @@ function Switcher({ data: { hackathon, hackathons } }: { data: HackathonHomeData
 }
 
 /** Which one this is, when and where, and until you're going, the way to say so. */
-function Here({ data, act }: { data: HackathonHomeData; act: Act }) {
-  const { me, hackathon, entry } = data
+function Here({ data: { me, hackathon, entry } }: { data: HackathonHomeData }) {
+  const act = useAct()
   const place = hackathon.mode === 'online' ? MODE_LABEL.online : hackathon.location
   return (
-    <header className={styles.here}>
-      <div>
-        <h2>
-          {hackathon.name}
-        </h2>
-        <p className={ui.small}>
-          <Facts items={[formatRange(hackathon.starts, hackathon.ends), place, hackathon.applyBy < hackathon.starts && `${FACTS.apply} ${formatDay(hackathon.applyBy)}`]} />
-          {hackathon.href && (
-            <a className={ui.textLink} href={hackathon.href} target="_blank" rel="noopener noreferrer">
-              {HACKATHON.site} <span aria-hidden="true">↗</span>
-              <span className={ui.srOnly}> (opens in a new tab)</span>
-            </a>
-          )}
-        </p>
-      </div>
+    <div>
+      <h2>
+        {hackathon.name}
+      </h2>
+      <p className={ui.small}>
+        <Facts items={[formatRange(hackathon.starts, hackathon.ends), place, hackathon.applyBy < hackathon.starts && `${FACTS.apply} ${formatDay(hackathon.applyBy)}`]} />
+        {hackathon.href && (
+          <a className={ui.textLink} href={hackathon.href} target="_blank" rel="noopener noreferrer">
+            {HACKATHON.site} <span aria-hidden="true">↗</span>
+            <span className={ui.srOnly}> (opens in a new tab)</span>
+          </a>
+        )}
+      </p>
       {!entry && (
         <button
           type="button"
@@ -231,7 +231,8 @@ function Here({ data, act }: { data: HackathonHomeData; act: Act }) {
           {act.busy === 'go' ? DIRECTORY.goingSaving : DIRECTORY.going}
         </button>
       )}
-    </header>
+      <Problem>{act.error}</Problem>
+    </div>
   )
 }
 
@@ -241,7 +242,10 @@ export function Directory() {
   // Another hackathon starts over: its own search, and nothing half changed. The dropdown stays, and keeps the focus.
   return (
     <Shell me={data.me} title={DIRECTORY.title} lede={DIRECTORY.lede}>
-      <Switcher data={data} />
+      <header className={styles.here}>
+        <Here key={data.hackathon.id} data={data} />
+        <Switcher data={data} />
+      </header>
       <People key={data.hackathon.id} data={data} />
     </Shell>
   )
@@ -285,7 +289,6 @@ function People({ data }: { data: HackathonHomeData }) {
   }
   return (
     <>
-      <Here data={data} act={act} />
       {!open && <Problem>{act.error}</Problem>}
       {me.stage === 'published' && !entry && (
         <p className={styles.note}>

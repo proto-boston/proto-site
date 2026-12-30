@@ -88,9 +88,8 @@
   max-width: 100%;
 }
 
-/* Wide enough for a name and where it stands. */
+/* No wider than the name in it. */
 .side > :has([role='combobox']) {
-  width: 252px;
   max-width: 100%;
 }
 
@@ -560,10 +559,6 @@ li[data-state='no'] > .stop {
   gap: 14px 24px;
 }
 
-.pickers > :nth-child(2) {
-  width: 220px;
-}
-
 /* ---- How it works ---- */
 
 .how {
@@ -774,10 +769,6 @@ a.news {
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 20px;
-  }
-
-  .pickers > :nth-child(2) {
-    width: 100%;
   }
 }
 

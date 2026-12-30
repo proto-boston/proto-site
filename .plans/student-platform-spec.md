@@ -119,8 +119,8 @@ From the top:
 1. **Announcement banner**, when there is one: picture, title, *Read More*, and a close button.
 2. **"Welcome, Name"**, with the mail icon at the right.
 3. **"PennApps is in"**, over a live countdown: days, hours, minutes and seconds. A dropdown picks
-   from the next three the student has applied to. It opens
-   on the first of them, and is hidden with only one. *Website* opens the hackathon's own site.
+   from the next three the student has applied to, by name. It opens on the first of them, and is hidden
+   with only one. *Website* opens the hackathon's own site.
 4. **Agenda:** Apply, Decision, Team, Build Night, The Big Day.
 5. **Team Roster**, with "10 people looking for a team" and *Find Teammates*.
 6. **Next 3 Major Events:** picture, name, date, a short text. Major means every hackathon, and
@@ -144,7 +144,7 @@ site: its own page, Luma, or the hackathon's site.
 
 ## 8. Directory
 
-One page with a dropdown to pick the hackathon, open on the student's next hackathon. A student who is
+One page, with *Select Another Hackathon* across from the hackathon's name, open on the student's next hackathon. A student who is
 not going has *I'm Going* here. Changing that, and saying they have applied, is on Events. The pace filter has the four new choices.
 
 Leaving a hackathon withdraws open invites. A student on a team leaves the team first.
