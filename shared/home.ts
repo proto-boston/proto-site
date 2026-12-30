@@ -73,10 +73,10 @@ export type StudentProfileInput = z.input<typeof studentProfileInput>
 /** Whether to put it up for others too. One that's up already is always held to what that needs. */
 export const publishInput = z.object({ publish: z.boolean() })
 
+/** Something they've made, and where to see it. Its picture goes with it, if there is one. */
 export const projectInput = z.object({
   title: required(LIMITS.title),
-  link: line(300).transform((value, ctx) => {
-    if (!value) return ''
+  link: required(300).transform((value, ctx) => {
     try {
       const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`)
       if (['https:', 'http:'].includes(url.protocol) && url.hostname.includes('.')) return url.href
@@ -88,7 +88,13 @@ export const projectInput = z.object({
   }),
 })
 
-/** The second step: which hackathons, and how they go at one. */
+/** Their Devpost profile, however it's typed. Empty disconnects it. */
+export const devpostInput = z.object({ devpost: line(200) })
+export const featureInput = z.object({ url: line(300) })
+/** A win they add themselves. */
+export const awardInput = z.object({ hackathon: required(100), prize: required(80), project: line(LIMITS.title) })
+export type AwardInput = z.input<typeof awardInput>
+
 /** How they go at any hackathon. Which ones is said on each (entryInput). */
 export const paceInput = z.object({
   pace: z.enum(PACES, 'Pick one'),
@@ -123,11 +129,34 @@ export const taskPatch = z.object({ done: z.boolean(), owner: z.number().int().p
 export interface Project {
   id: number
   title: string
-  /** Empty when there's nowhere to see it. */
+  /** Empty only for one from before a link was needed. */
   link: string
+  /** One they uploaded, or its cover on Devpost. Empty without either. */
   picture: string
   /** Only on your own: Proto hid its picture, so nobody else sees it until it has a new one. */
   hidden?: true
+}
+
+/** A prize they won. */
+export interface Award {
+  id: number
+  hackathon: string
+  prize: string
+  /** The hackathon's icon, or empty. */
+  icon: string
+  project: string
+  /** Where it can be checked: the project on Devpost, or its page here. Empty for one they typed. */
+  link: string
+  /** yyyy-mm-dd, or empty. */
+  day: string
+}
+
+/** A hackathon on Devpost, to say where a win was. */
+export interface DevpostHackathon {
+  name: string
+  url: string
+  icon: string
+  day: string
 }
 
 /** What someone says about themselves, the same at every hackathon. */
@@ -138,7 +167,6 @@ export interface Profile {
   major: string
   pronouns: string
   bio: string
-  /** The line they picked to finish, if they did, and how they finished it. */
   /** Up to three, strongest first, in their own words. */
   skills: string[]
   /** What they're into, from DOMAINS (shared/match.ts). */
@@ -146,6 +174,9 @@ export interface Profile {
   /** What they hope to get out of Proto. */
   hopes: string
   projects: Project[]
+  awards: Award[]
+  /** Their Devpost profile's address, or empty. */
+  devpost: string
   discord: string
   instagram: string
   x: string
@@ -168,6 +199,10 @@ export interface Student extends Profile {
   /** They've been through the second step, and how they finished the third. */
   planned: boolean
   social: Social | ''
+  /** Devpost has let us read theirs at least once. */
+  devpostRead: boolean
+  /** What's on it, to pick from. */
+  devpostProjects: { url: string; title: string; picture: string }[]
 }
 
 export interface Entry {

@@ -8,14 +8,16 @@ import { Select } from '../components/Select'
 import ui from '../components/ui.module.css'
 import { PROFILE } from '../content/studentHome'
 import { api, ApiError } from '../lib/api'
+import { AwardDialog, AwardsField } from './Accolades'
 import { asShown, isOut, tidied } from './data'
-import { GalleryField, ProjectDialog, Sheet } from './Gallery'
 import { DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, XIcon } from './icons'
 import { MajorField } from './MajorField'
 import { Choices, Count, LongAnswer } from './parts'
 import { PhotoField } from './PhotoField'
 import { ProfilePreview } from './ProfilePreview'
 import { ProfileSheet } from './ProfileSheet'
+import { DevpostField, ProjectDialog, ProjectsField } from './Projects'
+import { Sheet } from './Sheet'
 import styles from './student.module.css'
 
 /** The lines for skills in their own words, by index. */
@@ -61,6 +63,7 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
   // What's been typed since the page opened, by field; the form itself keeps the fields.
   const [typed, setTyped] = useState<Record<string, string>>({})
   const [project, setProject] = useState<Project | null | undefined>(undefined)
+  const [awarding, setAwarding] = useState(false)
   const [looking, setLooking] = useState(false)
   const [drafted, setDrafted] = useState(false)
   const skillId = useId()
@@ -88,6 +91,8 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
       publish: by === 'publish',
     } as unknown as StudentProfileInput
     try {
+      // A Devpost typed and not connected yet goes with the rest.
+      if (values.devpost?.trim()) await api('/home/devpost', { method: 'PUT', body: { devpost: values.devpost } })
       await api('/home/profile', { method: 'PUT', body })
     } catch (error) {
       throw atField(error)
@@ -189,8 +194,12 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
               <Choices name="brings" legend={PROFILE.brings} choices={DOMAINS.map((value) => ({ value, label: value }))} picked={brings} onPick={setBrings} max={MAX_BRINGS} />
               <LongAnswer label={PROFILE.hopes} name="hopes" max={LIMITS.hopes} value={me.hopes} />
             </Part>
-            <Part title={PROFILE.gallery}>
-              <GalleryField projects={me.projects} onOpen={setProject} />
+            <Part title={PROFILE.projects}>
+              <DevpostField me={me} />
+              <ProjectsField projects={me.projects} onOpen={setProject} />
+            </Part>
+            <Part title={PROFILE.accolades}>
+              <AwardsField awards={me.awards} onAdd={() => setAwarding(true)} />
             </Part>
             <Part title={PROFILE.contacts}>
               {REACH.map(({ name, Icon }) => (
@@ -207,6 +216,7 @@ export function ProfileForm({ me, onDone }: { me: Student; onDone: () => Promise
         <ProfilePreview me={draft} />
       </div>
       {project !== undefined && <ProjectDialog project={project} onClose={() => setProject(undefined)} />}
+      {awarding && <AwardDialog onClose={() => setAwarding(false)} />}
       {looking && (
         <Sheet labelledBy="preview-name" onClose={() => setLooking(false)}>
           <ProfileSheet person={asShown(tidied(draft))} titleId="preview-name" planned={me.planned} />

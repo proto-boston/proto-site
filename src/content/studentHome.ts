@@ -221,7 +221,8 @@ export const PROFILE = {
   preview: 'How Others See You',
   about: 'About You',
   strengths: 'Skills and Interests',
-  gallery: 'Gallery',
+  projects: 'Projects',
+  accolades: 'Accolades',
   contacts: 'How to Reach You',
   name: 'Preferred name',
   photo: 'Your headshot',
@@ -366,7 +367,8 @@ export const PERSON = {
   brings: 'Interests',
   hopes: 'Hoping to Get Out of Proto',
   looking: 'Looking For',
-  gallery: 'Gallery',
+  projects: 'Projects',
+  accolades: 'Accolades',
   teammates: 'Teammates',
   /** Discord has no page to open, so its icon copies the name to look for there. */
   copy: (name: string) => `Copy Discord username, ${name}`,
@@ -473,21 +475,48 @@ export const DROP = {
   remove: 'Remove',
 } as const
 
-/** Up to three things you've made, on your card. */
-export const GALLERY = {
-  lede: 'Show your highlights.',
-  add: 'Add a project',
+/** Your Devpost, on the form. */
+export const DEVPOST = {
+  label: 'Devpost link (optional)',
+  placeholder: 'devpost.com/yourname',
+  connect: 'Connect',
+  connecting: 'Connecting…',
+  again: 'Check for New Wins',
+  reading: 'Checking…',
+  disconnect: 'Disconnect',
+  shut: 'Devpost won’t let us read your projects right now. Your link is on your card, and you can add projects and wins yourself.',
+  more: 'Also on your Devpost',
+  feature: 'Feature',
+} as const
+
+/** Up to five things you've made, on your card. */
+export const PROJECTS = {
+  add: 'Add a Project',
   edit: 'Edit',
-  hidden: 'Proto hid this picture. Add another one to show the project again.',
-  count: (used: number, most: number) => `${used} of ${most} projects`,
+  hidden: 'Proto hid this one. Add another picture to show it again.',
+  count: (used: number, most: number) => `${used} of ${most}`,
   adding: 'Add a Project',
   editing: 'Edit Project',
-  picture: 'Picture',
+  link: 'Link',
+  linkPlaceholder: 'A repo, a Devpost, a live site',
   name: 'Project name',
-  link: 'Link (optional)',
+  naming: 'Looking it up…',
+  picture: 'Picture (optional)',
   save: 'Save Project',
-  previous: 'Previous',
-  next: 'Next',
   saving: 'Saving…',
   remove: 'Remove',
+} as const
+
+/** The prizes you've won, on your card. */
+export const ACCOLADES = {
+  add: 'Add a Win',
+  remove: 'Remove',
+  all: (count: number) => `Show All ${count}`,
+  adding: 'Add a Win',
+  hackathon: 'Hackathon',
+  found: 'Hackathons on Devpost',
+  prize: 'What you won',
+  project: 'Project (optional)',
+  save: 'Save Win',
+  saving: 'Saving…',
 } as const

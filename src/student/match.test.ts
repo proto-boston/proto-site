@@ -116,7 +116,7 @@ test('a username is kept bare however it’s typed, and a project’s link is on
   assert.deepEqual(handles('twitter.com/ana_b', 'ana.b'), ['ana_b', 'ana.b'])
   assert.equal(handles('https://evil.example/ana', ''), undefined)
   const link = (value: string) => projectInput.safeParse({ title: 'Lamp', link: value }).data?.link
-  assert.deepEqual([link('lamp.example.com/a'), link('')], ['https://lamp.example.com/a', ''])
+  assert.deepEqual([link('lamp.example.com/a'), link('')], ['https://lamp.example.com/a', undefined])
   assert.deepEqual([link('javascript:alert(1)'), link('ftp://a.example'), link('lamp')], [undefined, undefined, undefined])
 })
 

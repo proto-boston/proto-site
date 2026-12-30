@@ -45,10 +45,12 @@ interface Row {
   x: string
   linkedin: string
   github: string
+  devpost: string
   down: number
   photo_key: string | null
   photo_hidden: number | null
   projects: string
+  awards: string
 }
 
 /** Every report, the open ones first, then newest first. */
@@ -56,9 +58,10 @@ export async function reports(db: D1Database): Promise<StudentReport[]> {
   const { results } = await db
     .prepare(
       `SELECT r.id, r.reason, r.note, r.created_at, r.closed_by, f.name AS reporter, f.email AS reporter_email,
-         s.id AS student_id, s.name, s.email, s.pronouns, s.bio, s.hopes, s.wants, s.skills, s.discord, s.instagram, s.x, s.linkedin, s.github,
+         s.id AS student_id, s.name, s.email, s.pronouns, s.bio, s.hopes, s.wants, s.skills, s.discord, s.instagram, s.x, s.linkedin, s.github, s.devpost,
          s.taken_down_at IS NOT NULL AS down, p.key AS photo_key, p.hidden AS photo_hidden,
-         (SELECT json_group_array(json_object('id', j.id, 'title', j.title, 'link', j.link, 'key', j.key, 'hidden', j.hidden)) FROM student_projects j WHERE j.student_id = s.id) AS projects
+         (SELECT json_group_array(json_object('id', j.id, 'title', j.title, 'link', j.link, 'key', j.key, 'cover', j.cover, 'hidden', j.hidden)) FROM student_projects j WHERE j.student_id = s.id) AS projects,
+         (SELECT json_group_array(a.prize || ', ' || a.hackathon) FROM student_awards a WHERE a.student_id = s.id AND NOT a.removed) AS awards
        FROM student_reports r JOIN students s ON s.id = r.student_id LEFT JOIN students f ON f.id = r.reporter_id LEFT JOIN student_photos p ON p.student_id = s.id
        ORDER BY r.closed_at IS NOT NULL, r.id DESC LIMIT 200`,
     )
@@ -84,11 +87,13 @@ export async function reports(db: D1Database): Promise<StudentReport[]> {
       x: row.x,
       linkedin: row.linkedin,
       github: row.github,
+      devpost: row.devpost,
       down: row.down === 1,
       photo: row.photo_key ? { picture: ADMIN_PHOTOS + row.photo_key, hidden: row.photo_hidden === 1 } : null,
-      projects: (JSON.parse(row.projects) as { id: number; title: string; link: string; key: string; hidden: number }[])
+      projects: (JSON.parse(row.projects) as { id: number; title: string; link: string; key: string | null; cover: string; hidden: number }[])
         .toSorted((a, b) => a.id - b.id)
-        .map(({ key, hidden, ...project }) => ({ ...project, picture: ADMIN_PHOTOS + key, hidden: hidden === 1 })),
+        .map(({ key, cover, hidden, ...project }) => ({ ...project, picture: key ? ADMIN_PHOTOS + key : cover, hidden: hidden === 1 })),
+      awards: listOf(row.awards),
     },
   }))
 }

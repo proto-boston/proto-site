@@ -78,6 +78,8 @@ export function Component() {
               ['X', student.x],
               ['LinkedIn', student.linkedin],
               ['GitHub', student.github],
+              ['Devpost', student.devpost],
+              ['Wins', student.awards.join('\n')],
             ].filter(([, text]) => text)
             return (
               <li key={id} className={shared.panel} data-done={closedBy ? '' : undefined}>
@@ -108,7 +110,7 @@ export function Component() {
                       )}
                       {student.projects.map((project) => (
                         <li key={project.id}>
-                          <img src={project.picture} alt={`Picture of ${project.title}`} data-hidden={project.hidden || undefined} loading="lazy" />
+                          {project.picture && <img src={project.picture} alt={`Picture of ${project.title}`} data-hidden={project.hidden || undefined} loading="lazy" referrerPolicy="no-referrer" />}
                           <p>
                             {project.title}
                             {project.link && <span>{project.link}</span>}

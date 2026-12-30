@@ -1,7 +1,7 @@
 // What a student says about themselves, read the same way wherever it's shown: to them (lib/student.ts)
 // and to others (lib/teams.ts). No email, so it can't slip out with the rest.
 
-import type { Profile, Project } from '../../shared/home.ts'
+import type { Award, Profile, Project } from '../../shared/home.ts'
 import type { Pace } from '../../shared/match.ts'
 import { PHOTO_SQL, PROJECTS_SQL } from './studentPhotos.ts'
 
@@ -15,9 +15,13 @@ export function listOf(value: unknown): string[] {
   }
 }
 
+/** For a query on `students s`: the prizes on their card, as JSON. */
+const AWARDS_SQL = `(SELECT json_group_array(json_object('id', a.id, 'hackathon', a.hackathon, 'prize', a.prize, 'icon', a.icon, 'project', a.project, 'link', a.link, 'day', a.day))
+  FROM student_awards a WHERE a.student_id = s.id AND NOT a.removed) AS awards`
+
 /** For a query on `students s`: everything profileOf reads. */
 export const PROFILE_SQL = `s.name, ${PHOTO_SQL}, s.year, s.major, s.pronouns, s.bio, s.skills, s.brings, s.hopes,
-  ${PROJECTS_SQL}, s.discord, s.instagram, s.x, s.linkedin, s.github, s.pace, s.wants`
+  ${PROJECTS_SQL}, ${AWARDS_SQL}, s.devpost, s.discord, s.instagram, s.x, s.linkedin, s.github, s.pace, s.wants`
 
 export interface ProfileRow {
   name: string
@@ -30,6 +34,8 @@ export interface ProfileRow {
   brings: string
   hopes: string
   projects: string
+  awards: string
+  devpost: string
   discord: string
   instagram: string
   x: string
@@ -54,6 +60,8 @@ export const profileOf = (row: ProfileRow, own = false): Profile => ({
     .filter(({ hidden }) => own || !hidden)
     .toSorted((a, b) => a.id - b.id)
     .map(({ hidden, ...project }) => (hidden ? { ...project, picture: '', hidden: true } : project)),
+  awards: (JSON.parse(row.awards) as Award[]).toSorted((a, b) => b.day.localeCompare(a.day) || a.id - b.id),
+  devpost: row.devpost,
   discord: row.discord,
   instagram: row.instagram,
   x: row.x,

@@ -3,8 +3,11 @@ import { readInput } from '../../shared/announcements'
 import { RESOURCE_SPECS, type Hackathon, type ProtoEvent } from '../../shared/api'
 import {
   applicationInput,
+  awardInput,
   confirmInput,
+  devpostInput,
   entryInput,
+  featureInput,
   partInput,
   planInput,
   paceInput,
@@ -24,16 +27,18 @@ import {
   type HomeEvent,
   type IncomingRequest,
 } from '../../shared/home'
-import { prepNightFor, type Application, type Pace } from '../../shared/match'
+import { MAX_PROJECTS, prepNightFor, type Application, type Pace } from '../../shared/match'
 import { reportInput } from '../../shared/reports'
 import { slugOf } from '../../shared/slug'
 import { mailOf, markRead } from '../lib/announcements'
 import { PUBLIC_ROWS, rowToItem, type DbRow } from '../lib/content'
 import { bostonDay, bostonToday } from '../lib/dates'
 import { ApiError, bodyFields, idParam, issuesOf, parseInput, readBody } from '../lib/http'
+import { nameOf, pictureOf } from '../lib/linkPage'
 import { goTo, notGoing, savePace } from '../lib/plans'
 import { report } from '../lib/reports'
 import { destroyStudentSession, requirePublished } from '../lib/student'
+import { addOwnAward, connectDevpost, disconnectDevpost, feature, findHackathons, removeAward, takeProtoWins } from '../lib/studentDevpost'
 import { addProject, PHOTO_MAX_BYTES, PHOTO_SQL, PROJECT_MAX_BYTES, readPhoto, removePhoto, removeProject, savePhoto, saveProject } from '../lib/studentPhotos'
 import { listOf } from '../lib/studentProfile'
 import { sendTeamMail } from '../lib/teamMail'
@@ -52,6 +57,12 @@ const origin = (c: Context<AppEnv>) => new URL(c.req.url).origin
 /** Asks are counted per student, not per address: a whole build night shares one. */
 async function limitStudent(c: Context<AppEnv>) {
   const { success } = await c.env.FORM_LIMITER.limit({ key: `home:${c.var.student.id}` })
+  if (!success) throw new ApiError(429, 'That’s a lot at once. Wait a minute and try again.')
+}
+
+/** The lookups a form makes as it's filled in, counted apart so they never stop it being sent. */
+async function limitLookups(c: Context<AppEnv>) {
+  const { success } = await c.env.FORM_LIMITER.limit({ key: `home-lookup:${c.var.student.id}` })
   if (!success) throw new ApiError(429, 'That’s a lot at once. Wait a minute and try again.')
 }
 
@@ -114,6 +125,8 @@ async function openHackathon(c: Context<AppEnv>, id: number): Promise<{ id: numb
 app.get('/api/home', async (c) => {
   const { DB } = c.env
   const me = c.var.student
+  // A win the board has added since shows up by their next page. After the answer, so nobody waits for it.
+  if (me.devpost) c.executionCtx.waitUntil(takeProtoWins(DB, me.id, me.devpost).catch((error) => console.warn('devpost: could not match wins:', error)))
   const [announcements, hackathons, events, counts, entries, teams, requests] = await Promise.all([
     mailOf(DB, me.id, bostonToday()),
     upcomingHackathons(DB),
@@ -274,11 +287,17 @@ app.delete('/api/home/photo', async (c) => {
   return c.body(null, 204)
 })
 
+/** What a link is called, for the form as it's pasted. Empty when the page won't say. */
+app.get('/api/home/link', async (c) => {
+  await limitLookups(c)
+  const { link } = parseInput(projectInput, { title: 'x', link: c.req.query('url') ?? '' })
+  return c.json({ title: await nameOf(link) })
+})
+
 app.post('/api/home/projects', async (c) => {
   const { fields, bytes } = await pictureForm(c, PROJECT_MAX_BYTES)
   const words = parseInput(projectInput, fields)
-  if (!bytes) throw new ApiError(400, 'Add a picture of it.', { file: 'Add a picture of it' })
-  await addProject(c.env.DB, c.var.student.id, words, bytes)
+  await addProject(c.env.DB, c.var.student.id, words, bytes ?? (await pictureOf(words.link)))
   return c.body(null, 201)
 })
 
@@ -290,6 +309,43 @@ app.put('/api/home/projects/:id', async (c) => {
 
 app.delete('/api/home/projects/:id', async (c) => {
   await removeProject(c.env.DB, c.var.student.id, idParam(c))
+  return c.body(null, 204)
+})
+
+// ---- Their Devpost, and what they've won ----------------------------------------------------------
+
+/** Connect it, read it again, or with nothing, disconnect it. `read` false: Devpost wouldn't answer. */
+app.put('/api/home/devpost', async (c) => {
+  await limitStudent(c)
+  const { devpost } = await readBody(c, devpostInput)
+  if (!devpost) {
+    await disconnectDevpost(c.env.DB, c.var.student.id)
+    return c.json({ read: false })
+  }
+  return c.json({ read: await connectDevpost(c.env.DB, c.var.student.id, devpost) })
+})
+
+app.post('/api/home/devpost/feature', async (c) => {
+  const { url } = await readBody(c, featureInput)
+  if (!(await feature(c.env.DB, c.var.student.id, url))) throw new ApiError(409, `You can show ${MAX_PROJECTS}. Take one down first.`)
+  return c.body(null, 201)
+})
+
+/** Hackathons by name, to say where a win was. None when Devpost doesn't answer: they can type it whole. */
+app.get('/api/home/hackathon-search', async (c) => {
+  await limitLookups(c)
+  const name = (c.req.query('q') ?? '').trim().slice(0, 100)
+  return c.json({ hackathons: name.length < 2 ? [] : (await findHackathons(name).catch(() => [])).filter(({ day }) => day <= bostonToday()).toSorted((a, b) => b.day.localeCompare(a.day)).slice(0, 8) })
+})
+
+app.post('/api/home/awards', async (c) => {
+  await limitStudent(c)
+  await addOwnAward(c.env.DB, c.var.student.id, await readBody(c, awardInput))
+  return c.body(null, 201)
+})
+
+app.delete('/api/home/awards/:id', async (c) => {
+  await removeAward(c.env.DB, c.var.student.id, idParam(c))
   return c.body(null, 204)
 })
 

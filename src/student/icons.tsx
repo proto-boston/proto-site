@@ -147,6 +147,12 @@ export const GitHubIcon = (props: IconProps) => (
   </Line>
 )
 
+export const DevpostIcon = (props: IconProps) => (
+  <Line {...props}>
+    <path d="M7.3 4h9.4L21.4 12l-4.7 8H7.3L2.6 12zM9.5 8.3h2.3a3.7 3.7 0 0 1 0 7.4H9.5z" />
+  </Line>
+)
+
 export const DiscordIcon = (props: IconProps) => (
   <Line fill="currentColor" stroke="none" {...props}>
     <path

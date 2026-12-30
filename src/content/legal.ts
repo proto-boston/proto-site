@@ -79,7 +79,7 @@ export const PRIVACY: LegalDoc = {
             [{ strong: 'Event RSVPs.' }, ' Your name and an email address (any address works, not just BU).'],
             [
               { strong: 'The student home.' },
-              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address and Google account ID. We don’t keep your Google picture. On your profile you add the name you go by, a photo of yourself, your year and major, an introduction, up to three skills and your interests and, if you want, your pronouns, what you hope to get out of Proto, up to three projects (a picture, a name and a link each), and your Discord, Instagram, X, LinkedIn and GitHub. Only people signed in to the student home can open your pictures. Until you publish it, your profile is a draft that other students can’t see. If you’d already joined Proto, we fill in the year you gave then.',
+              ' It’s for Google accounts at bu.edu, and for the people who run Proto. Signing in gives us your name, email address and Google account ID. We don’t keep your Google picture. On your profile you add the name you go by, a photo of yourself, your year and major, an introduction, up to three skills and your interests and, if you want, your pronouns, what you hope to get out of Proto, up to five projects (a link, a name and a picture each), prizes you’ve won, your Devpost profile, and your Discord, Instagram, X, LinkedIn and GitHub. Only people signed in to the student home can open your pictures. Until you publish it, your profile is a draft that other students can’t see. If you’d already joined Proto, we fill in the year you gave then.',
             ],
             [
               { strong: 'Hackathon cards and teams.' },
@@ -347,6 +347,7 @@ export const TERMS: LegalDoc = {
       title: 'Content and other sites',
       body: [
         'Project write-ups, photos and names belong to the people who made them. Please don’t reuse them without asking.',
+        'If you connect your Devpost, we read your public profile and project pages there for your projects and prizes, when you connect it and when you ask us to check again. When you add a project’s link, we read that page for its name and picture. We look hackathons up on Devpost by name for their icons, and those icons and Devpost’s project pictures load in your browser from its picture server.',
         'We link to sites we don’t run, like MLH, Devpost, hackathons’ own pages, Google Maps and BU’s programs. Hackathon listings are partly gathered from public MLH and Devpost pages. We try to keep dates and details right, but always check the hackathon’s own site before you apply or travel. Those sites have their own terms and privacy policies.',
       ],
     },

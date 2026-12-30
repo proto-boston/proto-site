@@ -58,7 +58,9 @@ server enforces every row of this table. The pages only explain it.
 | Skills & Interests | Top 3 strongest skills | At least one, 50 characters each, in order |
 | | Interests | 1 to 5, from the existing list of 14 |
 | | What are you hoping to get out of Proto? | Optional, 200 characters |
-| Gallery | Up to 3 projects | Picture and title needed, link optional |
+| Projects | Devpost | Optional. Connecting it brings its projects and wins |
+| | Up to 5 projects | Link and name needed, picture optional |
+| Accolades | Wins | Filled in from Devpost and from Proto's own wins. Others can be added |
 | Contact | Discord, Instagram, X, GitHub, LinkedIn | All optional |
 
 - **Pictures:** JPEG, PNG or WebP, and HEIC where the browser can read it. The page makes each one
@@ -76,13 +78,29 @@ The card opens over the directory, with a close button. It has two columns, and 
   *Send Invite*, pace and team, an icon for each contact, teammates. Usernames are not shown. The
   Discord icon copies the username, because Discord has no page to open.
 - **Right, what they say, most useful first:** introduction, why they fit you, numbered skills beside
-  interests, who they are looking for beside what they hope to get out of Proto, the gallery. A line
+  interests, who they are looking for beside what they hope to get out of Proto, projects, accolades. A line
   separates each row.
 - **Text:** four sizes (name, heading, reading, label) and two colours. Every part has the same heading.
   The layout is checked with every field at its limit.
-- **The gallery** is small posts in a carousel. Clicking one opens it: the whole picture, the
-  student's name and the title as a caption, and a link that shows which site it goes to. Arrows, dots
-  or a swipe go to the next.
+- **Projects** are links: a small picture, the name and the site it is on. Clicking one opens it.
+- **Accolades** are badges, one for each prize, made from the hackathon's icon. The edge has a colour
+  for first, second, third or any other prize.
+
+### Where projects and accolades come from
+
+No job runs on a schedule.
+
+| Source | What it gives | When |
+| --- | --- | --- |
+| Devpost's hackathon list, its only open API | Hackathon names, icons and dates | When a win needs its icon, and while someone types a hackathon's name |
+| Wins on Proto's site | A win for each student whose Devpost profile is on the team | When they connect Devpost, and when they open Home |
+| Their Devpost pages | Projects, and the prizes on them | When they connect, and when they press *Check for New Wins* |
+| The page behind a pasted link | The project's name and picture | When they add it |
+
+Devpost has no API for a person's projects or prizes, and in December 2026 it refuses automated reads
+of those pages. The site does not try to get around that. The profile stays connected, the form says
+what happened, and the student can add projects and wins. If Devpost gives Proto access, the reading
+part starts to work without other changes.
 - A small *Report* button is at the foot.
 
 ## 4. Pace and matching
@@ -195,7 +213,7 @@ ends with links to the existing guides on first hackathons and teams.
 | --- | --- |
 | `students` | Add pace, teammates wanted, who they want, hopes, Instagram, X, when it was published, which setup steps are done, whether it was taken down |
 | `hackathon_entries` | Remove goal, building, why and wants. Teammates wanted becomes an optional exception to the profile's number |
-| New tables | Projects, announcements, announcements read, reports |
+| New tables | Projects, projects on Devpost, awards, announcements, announcements read, reports |
 | Pages | New: setup, Events, How It Works. Rebuilt: Home, Directory's head, card, profile form, sidebar, mail |
 | Portal | New: Announcements, Student Reports |
 
@@ -208,8 +226,11 @@ It Works; Home; Directory; announcements and mail; reports and takedown.
 
 - **Setup is long.** Requiring a headshot will lose some students on the first visit. Drafts and the
   "what is left" list are the answer. Watch how many drafts are never published.
-- **Pictures are stored in the database.** Each student can store four. At about 300 KB each, 1,000
-  students is about 1.2 GB, and D1 allows 10 GB for one database. Move them to R2 before that matters.
+- **Pictures are stored in the database.** Each student can store six. At about 300 KB each, 1,000
+  students is about 1.8 GB, and D1 allows 10 GB for one database. Move them to R2 before that matters.
+- **Wins are partly on trust.** One read from Devpost or from Proto's site links to where it can be
+  checked. One that a student typed has no link. Anyone can connect any public Devpost profile that
+  nobody has connected yet, so a false one is a matter for *Report*.
 - **The Discord step is trust only.** The check mark does not prove someone joined.
 - **Merging deploys.** A merge to `main` publishes the site and runs the migrations.
 

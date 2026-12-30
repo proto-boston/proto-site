@@ -51,6 +51,16 @@ export function decodeEntities(value: string): string {
   })
 }
 
+/** What a page's <meta> of this name or property says, or ''. */
+export function metaContent(html: string, name: string): string {
+  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+    if (!new RegExp(`(?:name|property)\\s*=\\s*["']${name}["']`, 'i').test(tag)) continue
+    const content = /content\s*=\s*"([^"]*)"|content\s*=\s*'([^']*)'/i.exec(tag)
+    if (content) return decodeEntities(content[1] ?? content[2] ?? '')
+  }
+  return ''
+}
+
 /** A full http(s) URL, or null. Protocol-relative ones ("//cdn…") get https. */
 export function absoluteUrl(value: unknown, base?: string): string | null {
   if (typeof value !== 'string' || !value.trim()) return null

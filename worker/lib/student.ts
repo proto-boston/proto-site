@@ -71,6 +71,8 @@ interface StudentRow extends ProfileRow {
   photo_hidden: number
   planned_at: string | null
   social: Social | ''
+  devpost_read_at: string | null
+  devpost_projects: string
 }
 
 /** Showing up in a directory, and asking or answering anyone there, takes a published profile. */
@@ -83,7 +85,8 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, COOKIE)
   const row = token
     ? await c.env.DB.prepare(
-        `SELECT s.id, s.email, ${PROFILE_SQL}, s.looking, s.saved_at, s.published_at, s.taken_down_at, s.planned_at, s.social,
+        `SELECT s.id, s.email, ${PROFILE_SQL}, s.looking, s.saved_at, s.published_at, s.taken_down_at, s.planned_at, s.social, s.devpost_read_at,
+           (SELECT json_group_array(json_object('url', d.url, 'title', d.title, 'picture', d.cover)) FROM (SELECT * FROM student_devpost_projects WHERE student_id = s.id ORDER BY position) d) AS devpost_projects,
            EXISTS (SELECT 1 FROM student_photos p WHERE p.student_id = s.id AND p.hidden) AS photo_hidden
          FROM student_sessions x JOIN students s ON s.id = x.student_id
          WHERE x.token_hash = ? AND x.expires_at > datetime('now')`,
@@ -102,6 +105,8 @@ export const requireStudent: MiddlewareHandler<AppEnv> = async (c, next) => {
     photoHidden: row.photo_hidden === 1,
     planned: row.planned_at !== null,
     social: row.social,
+    devpostRead: row.devpost_read_at !== null,
+    devpostProjects: JSON.parse(row.devpost_projects) as Student['devpostProjects'],
   }
   c.set('student', student)
   c.header('Cache-Control', 'no-store')

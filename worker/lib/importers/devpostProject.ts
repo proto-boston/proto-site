@@ -1,5 +1,5 @@
 import type { WinInput } from '../../../shared/api'
-import { USER_AGENT, absoluteUrl, cleanText, decodeEntities } from './common'
+import { USER_AGENT, absoluteUrl, cleanText, decodeEntities } from './common.ts'
 
 // Devpost project pages ("software") and profiles, read as HTML. Devpost has no public API for
 // these, so the parser leans on the ids and classes the page has carried for years (app-title,
@@ -30,6 +30,9 @@ export function devpostTarget(input: string): DevpostTarget | null {
   return null
 }
 
+/** Devpost answered, and there's nothing at that address. */
+export class NoSuchPage extends Error {}
+
 /** GET a Devpost page as HTML. Devpost turns away `Accept: text/html` from non-browsers, but not `*\/*`. */
 export async function fetchDevpostPage(url: string): Promise<string> {
   const response = await fetch(url, {
@@ -37,7 +40,7 @@ export async function fetchDevpostPage(url: string): Promise<string> {
     signal: AbortSignal.timeout(12_000),
     redirect: 'follow',
   })
-  if (response.status === 404) throw new Error('Devpost has no page at that address.')
+  if (response.status === 404) throw new NoSuchPage('Devpost has no page at that address.')
   if (!response.ok) throw new Error(`Devpost answered ${response.status}.`)
   return response.text()
 }

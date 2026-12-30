@@ -3,9 +3,10 @@ import type { Person } from '../../shared/home'
 import { yearName, type Pace } from '../../shared/match'
 import ui from '../components/ui.module.css'
 import { PERSON } from '../content/studentHome'
-import { GalleryStrip } from './Gallery'
-import { DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, XIcon } from './icons'
+import { AwardList } from './Accolades'
+import { DevpostIcon, DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, XIcon } from './icons'
 import { Avatar, PaceMark, Tile } from './parts'
+import { ProjectList } from './Projects'
 import styles from './student.module.css'
 
 /** A part of the card. Every one has the same heading. */
@@ -69,11 +70,12 @@ export const SkillList = ({ items }: { items: readonly string[] }) => (
 )
 
 /** How to reach someone: an icon for each place. Discord has no page to open, so its icon copies their name there. */
-function Reach({ person: { linkedin, instagram, x, github, discord }, email }: { person: Person; email?: string }) {
+function Reach({ person: { linkedin, instagram, x, github, devpost, discord }, email }: { person: Person; email?: string }) {
   const [copied, setCopied] = useState('')
   const pages = [
     { site: 'LinkedIn', href: linkedin, icon: <LinkedInIcon /> },
     { site: 'GitHub', href: github, icon: <GitHubIcon /> },
+    { site: 'Devpost', href: devpost, icon: <DevpostIcon /> },
     { site: 'Instagram', href: instagram && `https://www.instagram.com/${instagram}/`, icon: <InstagramIcon /> },
     { site: 'X', href: x && `https://x.com/${x}`, icon: <XIcon /> },
   ].filter(({ href }) => href)
@@ -206,8 +208,13 @@ export function ProfileSheet({
           )}
         </div>
         {person.projects.length > 0 && (
-          <Part title={PERSON.gallery}>
-            <GalleryStrip projects={person.projects} name={person.name} />
+          <Part title={PERSON.projects}>
+            <ProjectList projects={person.projects} />
+          </Part>
+        )}
+        {person.awards.length > 0 && (
+          <Part title={PERSON.accolades}>
+            <AwardList awards={person.awards} />
           </Part>
         )}
         {foot}

@@ -85,6 +85,30 @@ WITH x (email, title, link, key, picture) AS (VALUES
 INSERT INTO student_projects (student_id, title, link, key, content_type, bytes)
 SELECT s.id, x.title, x.link, x.key, 'image/png', x.picture FROM x JOIN students s ON s.email = x.email;
 
+-- Maya's Devpost, as if it had been read: made-up projects and wins, with the hackathons' real icons.
+-- One of her projects has no picture, and one is on her Devpost but not on her card.
+UPDATE student_projects SET link = 'https://devpost.com/software/plant-that-texts-you' WHERE title = 'Plant That Texts You';
+UPDATE student_projects SET link = 'https://github.com/example/curb-finding-cane' WHERE title = 'Curb-Finding Cane';
+UPDATE student_projects SET link = 'https://example.com/bus-map' WHERE title = 'Bus Map for My Grandmother';
+UPDATE students SET devpost = 'https://devpost.com/maya-example', devpost_read_at = datetime('now') WHERE email = 'maya@bu.edu';
+INSERT INTO student_projects (student_id, title, link) SELECT id, 'Quiet Hours', 'https://devpost.com/software/quiet-hours' FROM students WHERE email = 'maya@bu.edu';
+WITH x (url, title, position) AS (VALUES
+  ('https://devpost.com/software/plant-that-texts-you', 'Plant That Texts You', 0),
+  ('https://devpost.com/software/quiet-hours', 'Quiet Hours', 1),
+  ('https://devpost.com/software/two-minute-choir', 'Two-Minute Choir', 2),
+  ('https://devpost.com/software/umbrella-lending-library', 'Umbrella Lending Library', 3)
+)
+INSERT INTO student_devpost_projects (student_id, url, title, position) SELECT s.id, x.url, x.title, x.position FROM x JOIN students s ON s.email = 'maya@bu.edu';
+WITH x (email, hackathon, prize, icon, project, link, day, source) AS (VALUES
+  ('maya@bu.edu', 'TreeHacks 2026', 'Best Hardware Hack (1st Place)', 'https://d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/004/240/803/datas/medium_square.png', 'Plant That Texts You', 'https://devpost.com/software/plant-that-texts-you', '2026-02-15', 'devpost'),
+  ('maya@bu.edu', 'HackHarvard 2024', 'Second Place Overall', 'https://d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/003/010/436/datas/medium_square.png', 'Quiet Hours', 'https://devpost.com/software/quiet-hours', '2024-10-13', 'devpost'),
+  ('maya@bu.edu', 'TreeHacks 2024', 'Most Creative Use of a Text Message', 'https://d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/002/747/405/datas/medium_square.png', 'Two-Minute Choir', 'https://devpost.com/software/two-minute-choir', '2024-02-18', 'devpost'),
+  ('maya@bu.edu', 'Charles River Hack Day', 'Third Place', '', 'Bus Map for My Grandmother', '', '2023-11-12', 'self'),
+  ('omar@bu.edu', 'HackHarvard 2023', 'Best Use of Motors', 'https://d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/002/580/396/datas/medium_square.png', 'Cereal Arm', '', '2023-10-22', 'self')
+)
+INSERT INTO student_awards (student_id, hackathon, prize, icon, project, link, day, source)
+SELECT s.id, x.hackathon, x.prize, x.icon, x.project, x.link, x.day, x.source FROM x JOIN students s ON s.email = x.email;
+
 -- Where Maya stands at MakeMIT: on a team with Lucía, waiting on Omar, and asked by Theo.
 WITH x (sender, receiver, note, status) AS (VALUES
   ('lucia@bu.edu', 'maya@bu.edu', 'Your cane idea needs a handle people want to hold. I can do that.', 'accepted'),
@@ -149,4 +173,4 @@ Not sure which to pick? If it’s your first, start with one close to Boston.', 
 
 -- A report for the portal's list, so there's one to look at.
 INSERT INTO student_reports (student_id, reporter_id, reason, note)
-SELECT a.id, b.id, 'spam', 'Sample report. The gallery link goes to a shop.' FROM students a JOIN students b ON b.email = 'priya@bu.edu' WHERE a.email = 'sam@bu.edu';
+SELECT a.id, b.id, 'spam', 'Sample report. A project’s link goes to a shop.' FROM students a JOIN students b ON b.email = 'priya@bu.edu' WHERE a.email = 'sam@bu.edu';

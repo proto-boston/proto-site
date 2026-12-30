@@ -19,7 +19,9 @@ const SUBJECTS: readonly string[] = ['Education', 'Health', 'Climate', 'Finance'
 export const MAX_SKILLS = 3
 export const MAX_BRINGS = 5
 /** Things they've made, on their card. */
-export const MAX_PROJECTS = 3
+export const MAX_PROJECTS = 5
+/** Wins someone can type themselves. What's read from Devpost isn't counted. */
+export const MAX_AWARDS = 10
 
 /** How many are on their team and how many it's for; without a team it's them and whoever they're after. */
 export const teamSpots = (team: { members: number; goal: number } | null, looking: number) => team ?? { members: 1, goal: looking + 1 }

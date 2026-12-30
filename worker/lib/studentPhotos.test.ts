@@ -55,10 +55,10 @@ test('only a real picture is kept', async () => {
   assert.equal(await readPhoto(db.d1, "' OR 1=1"), null)
 })
 
-test('three projects, and only their own to change', async () => {
+test('five projects, and only their own to change', async () => {
   const db = student()
-  for (const title of ['One', 'Two', 'Three']) await addProject(db.d1, 1, { title, link: '' }, JPEG)
-  await assert.rejects(addProject(db.d1, 1, { title: 'Four', link: '' }, JPEG), says(/You can show 3/))
+  for (const title of ['One', 'Two', 'Three', 'Four', 'Five']) await addProject(db.d1, 1, { title, link: '' }, JPEG)
+  await assert.rejects(addProject(db.d1, 1, { title: 'Six', link: '' }, JPEG), says(/You can show 5/))
   const [one] = await db.projects()
   await assert.rejects(saveProject(db.d1, 2, one.id, { title: 'Mine now', link: '' }, null), says(/Not found/))
   await assert.rejects(removeProject(db.d1, 2, one.id), says(/Not found/))
@@ -68,5 +68,12 @@ test('three projects, and only their own to change', async () => {
   await saveProject(db.d1, 1, one.id, { title: 'Uno', link: '' }, JPEG)
   assert.notEqual((await db.projects())[0].picture, one.picture)
   await removeProject(db.d1, 1, one.id)
-  assert.deepEqual((await db.projects()).map(({ title }) => title), ['Two', 'Three'])
+  assert.deepEqual((await db.projects()).map(({ title }) => title), ['Two', 'Three', 'Four', 'Five'])
+})
+
+test('a project needs no picture', async () => {
+  const db = student()
+  await addProject(db.d1, 1, { title: 'Lamp', link: 'https://a.example/' }, null)
+  await addProject(db.d1, 1, { title: 'Cane', link: 'https://b.example/' }, null)
+  assert.deepEqual((await db.projects()).map(({ picture }) => picture), ['', ''])
 })

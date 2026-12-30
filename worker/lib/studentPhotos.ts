@@ -1,5 +1,5 @@
 // The pictures a student uploads (routes/home.ts), kept in D1: a headshot, one each, and up to
-// MAX_PROJECTS things they've made. Served only to signed-in students.
+// MAX_PROJECTS things they've made, with or without a picture. Served only to signed-in students.
 
 import type { Project } from '../../shared/home.ts'
 import { MAX_PROJECTS } from '../../shared/match.ts'
@@ -17,7 +17,7 @@ const KINDS = ['jpg', 'png', 'webp'] as const
 export const PHOTO_SQL = `(SELECT '/api/home/photos/' || p.key FROM student_photos p WHERE p.student_id = s.id AND NOT p.hidden) AS photo`
 
 /** For the same: what they've made, as JSON, with ones Proto has hidden marked (profileOf leaves them out). */
-export const PROJECTS_SQL = `(SELECT json_group_array(json_object('id', p.id, 'title', p.title, 'link', p.link, 'picture', '/api/home/photos/' || p.key, 'hidden', p.hidden))
+export const PROJECTS_SQL = `(SELECT json_group_array(json_object('id', p.id, 'title', p.title, 'link', p.link, 'picture', COALESCE('/api/home/photos/' || p.key, p.cover), 'hidden', p.hidden))
   FROM student_projects p WHERE p.student_id = s.id) AS projects`
 
 /** The picture's type and a fresh address for it, or a 415 when it isn't a picture. */
@@ -52,15 +52,15 @@ export const removePhoto = (db: D1Database, studentId: number) => db.prepare('DE
 
 type Words = Pick<Project, 'title' | 'link'>
 
-export async function addProject(db: D1Database, studentId: number, { title, link }: Words, bytes: Uint8Array): Promise<void> {
-  const { key, type } = checked(bytes)
+export async function addProject(db: D1Database, studentId: number, { title, link }: Words, bytes: Uint8Array | null): Promise<void> {
+  const picture = bytes && checked(bytes)
   // Counted as it's written, so two at once can't both take the last place.
   const { meta } = await db
     .prepare(
       `INSERT INTO student_projects (student_id, title, link, key, content_type, bytes)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE (SELECT COUNT(*) FROM student_projects WHERE student_id = ?1) < ${MAX_PROJECTS}`,
     )
-    .bind(studentId, title, link, key, type, bytes)
+    .bind(studentId, title, link, picture?.key ?? null, picture?.type ?? null, bytes)
     .run()
   if (!meta.changes) throw new ApiError(409, `You can show ${MAX_PROJECTS}. Take one down first.`)
 }
@@ -70,7 +70,7 @@ export async function saveProject(db: D1Database, studentId: number, id: number,
   const picture = bytes && checked(bytes)
   const { meta } = await (picture
     ? db.prepare('UPDATE student_projects SET title = ?, link = ?, key = ?, content_type = ?, bytes = ?, hidden = 0 WHERE id = ? AND student_id = ?').bind(title, link, picture.key, picture.type, bytes, id, studentId)
-    : db.prepare('UPDATE student_projects SET title = ?, link = ? WHERE id = ? AND student_id = ?').bind(title, link, id, studentId)
+    : db.prepare(`UPDATE student_projects SET title = ?1, link = ?2, cover = CASE WHEN link = ?2 THEN cover ELSE '' END WHERE id = ?3 AND student_id = ?4`).bind(title, link, id, studentId)
   ).run()
   if (!meta.changes) throw new ApiError(404, 'Not found.')
 }
