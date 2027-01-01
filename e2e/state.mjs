@@ -9,3 +9,7 @@ export function databaseOf(port) {
   if (!file || more.length) throw new Error(`Expected one local database in ${folder}.`)
   return `${folder}/${file}`
 }
+
+const BOSTON = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' })
+/** Today in Boston plus some days, as yyyy-mm-dd: the day the Worker goes by. UTC is already on tomorrow by mid-evening. */
+export const day = (days, now = new Date()) => new Date(Date.parse(`${BOSTON.format(now)}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)

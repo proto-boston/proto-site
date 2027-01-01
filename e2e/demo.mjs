@@ -1,13 +1,13 @@
 // Scouting with something in it, to click around: `npm run demo:scouting`, then open the link it prints.
 // Everyone is made up, and it all lives in a throwaway local database.
 import { spawn } from 'node:child_process'
+import { day } from './state.mjs'
 
 const PORT = process.env.PORT ?? '5190'
 const origin = `http://localhost:${PORT}`
 const server = spawn(process.execPath, ['e2e/serve.mjs'], { stdio: 'inherit', env: { ...process.env, PORT } })
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill())
 
-const day = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
 const month = day(0).slice(0, 7)
 async function call(who, method, path, body) {
   const response = await fetch(`${origin}/api/admin/scouting${path}`, { method, headers: { Origin: origin, Cookie: `__Host-proto_session=e2e-${who}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
@@ -26,9 +26,11 @@ async function score(who, track, key, ratings) {
   await call(who, 'POST', `/tracks/${track.id}/fit`, { versionId: profile.versionId, answers: profile.criteria.map((criterion, index) => (ratings[index] === null ? { criterionId: criterion.id, rating: null } : { criterionId: criterion.id, rating: ratings[index], evidenceKind: 'link', evidenceUrl: 'https://example.com/project', observedOn: day(-3) })) })
 }
 
-for (let tries = 0; ; tries++) {
+// The migrations alone can take a couple of minutes on a slow disk, so wait well past that, unless the server has quit.
+const giveUp = Date.now() + 300_000
+for (;;) {
   if (await fetch(`${origin}/api/content/events`).then((response) => response.ok, () => false)) break
-  if (tries > 120) throw new Error('The server didn’t start.')
+  if (server.exitCode !== null || Date.now() > giveUp) throw new Error('The server didn’t start.')
   await new Promise((resolve) => setTimeout(resolve, 500))
 }
 const avery = await add('ana', 'Avery Chen', { builder: 'conversation' }, { headline: 'Campus accessibility tool', project: 'An assistive campus navigation prototype. Maps step-free routes between BU buildings, tested with six students.', source: 'Hackathon', email: 'avery@example.com', url: 'https://example.com/avery', nextStep: 'Send Build Night invitation', nextDue: day(2) })
