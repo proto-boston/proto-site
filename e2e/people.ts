@@ -45,4 +45,4 @@ export async function made<T = Made>(page: Page, method: 'POST' | 'PUT' | 'PATCH
 }
 
 export const dialog = (page: Page, name: string | RegExp) => page.getByRole('dialog', { name })
-export const day = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+export { day } from './state.mjs'

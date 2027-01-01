@@ -1,5 +1,6 @@
 // The made-up database behind the browser tests, the demo, the stress test and the free-plan measurements.
 import { createHash } from 'node:crypto'
+import { day } from './state.mjs'
 
 /** A scouting team that can sign in with the cookie value e2e-<name>, three events, an organization and a member. */
 export function teamSql() {
@@ -16,7 +17,6 @@ export function teamSql() {
     ['cleo', 'Cleo Marsh', 'team', 'scout', ''],
     ['dev', 'Dev Shah', 'team', 'scout', ''],
   ]
-  const day = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
   return [
     'DELETE FROM events;',
     ...team.flatMap(([id, name, level, scouting, content], index) => [
