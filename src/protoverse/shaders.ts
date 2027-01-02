@@ -16,7 +16,7 @@
 
 import { BODIES, BODY_PARTS, EYES, HAIR_PARTS, MARKS, OUTFITS } from './figure.ts'
 import { PAINTS } from './boarding.ts'
-import { STOREY } from './floor.ts'
+import { RAIL, STOREY } from './floor.ts'
 import { HEIGHT_GLSL, SIDE, SKYLINE } from './space.ts'
 
 /** How many squares of the from-above picture go to a block, and so how fine a pool of light can be. */
@@ -127,6 +127,7 @@ const vec3 NAVY = vec3(24.0, 48.0, 62.0) / 255.0;
 const vec3 EDGE = vec3(35.0, 66.0, 84.0) / 255.0;
 const vec3 BLUE = vec3(18.0, 128.0, 205.0) / 255.0;
 const vec3 CREAM = vec3(246.0, 247.0, 233.0) / 255.0;
+const vec3 IRIS = vec3(143.0, 165.0, 255.0) / 255.0;
 const vec3 DEEP = vec3(14.0, 40.0, 104.0) / 255.0;
 const vec3 FOG = vec3(0.07, 0.135, 0.215);
 const vec3 HAZE = vec3(0.115, 0.225, 0.36);
@@ -168,6 +169,8 @@ void main() {
       vec3 light = inks[int(kind)];
       color = below < 1.0 ? mix(light, vec3(1.0), 0.45) : light * side * (below < 7.0 ? 0.85 : 0.45);
     }
+    // A low wall is lighter, with a pale lip, so it's seen before it's met.
+    if (abs(ink - ${RAIL.toFixed(2)}) < 0.05) color = below < 1.0 ? mix(EDGE, CREAM, 0.6) : mix(EDGE, IRIS, 0.3) * (0.5 + 0.5 * side);
     if (fogged) color = FOG;
     leave(color, 0.25, facing, 0);
   } else if (kind > 5.5) {
@@ -210,6 +213,9 @@ void main() {
       // A sunken court: deeper and bluer.
       color = mix(HARBOR, DEEP, 0.55 + 0.15 * tone);
       if (far_) color = mix(color, BLUE, 0.12);
+    } else if (what_ == ${Math.round(RAIL * 20)}) {
+      // The top of a low wall.
+      color = mix(EDGE, IRIS, 0.5 + 0.08 * tone);
     } else {
       // Paving, laid in slabs of four by four, and lighter the higher it stands.
       vec2 slab = mod(floor(place), 4.0);

@@ -185,7 +185,10 @@ The world shows the state of things, so looking at it is useful and not only pre
 - **It opens with a show.** The crowd holds up cards and spells PROTO, like a stadium. The ground
   shakes once and everyone walks off. Any key or click skips it.
 - **Jumping.** Space makes your person jump. The landing sends a ripple through the ground, which
-  bounces everyone it passes.
+  bounces everyone it passes. Some of the people near you jump along, and everyone hops up a high step.
+- **Vaulting.** Low walls stand here and there on the plaza, clear of every gathering. Whoever walks or
+  runs at one puts a hand on it and swings over, you and the crowd alike. Jump early enough and you sail
+  over it without touching it.
 - **Signposts.** At the edge of the page, a small sign points to each place you can't see. Clicking
   it takes you there.
 - **They have lives.** People work on what they're into, and it goes well or badly: a cheer and some
@@ -207,6 +210,7 @@ The world shows the state of things, so looking at it is useful and not only pre
 | Click the plane or its board | The crowd gathers by who is going to that hackathon. A visitor goes to the site's hackathons. |
 | Click the ground | Your person walks there. |
 | Space | Your person jumps. |
+| Walk at a low wall | Your person vaults it. |
 | Drag | The camera moves away from your person. Walking brings it back. |
 | Wheel, or the + and - buttons | Zoom. |
 | Tab | Goes through the people nearest the middle, so the world works without a pointer. |

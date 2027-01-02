@@ -8,6 +8,7 @@
 import { seeded } from '../student/skyline.ts'
 import { ROAM } from './groups.ts'
 import { headingOf } from './space.ts'
+import { LANDS, LEDGE, type Ledge, onLedge, RUNUP, turnedTo } from './vault.ts'
 
 export const STEP = 1 / 30
 /** How close two people come before they give way, in blocks. */
@@ -42,6 +43,10 @@ const BUMPS = 0.95
 /** How far from their place someone strolls, and how near the middle of something solid anyone comes. */
 const STROLLS = 6
 const WALL = 1.75
+/** How fast anyone goes over a low wall at the least, in blocks a second, how near one they come otherwise, and how much they square up to it. */
+const VAULTS = 4.2
+const KERB = 0.2
+const SQUARE = 0.5
 /** How big a square of the ground the walls are looked up by, in blocks. */
 const YARD = 4
 /** How far a wanderer goes in one walk, in blocks, and how fast at an easy pace, in blocks a second. */
@@ -58,6 +63,18 @@ const onFoot = (doing: Doing) => doing === 'walk' || doing === 'run'
 export { headingOf }
 /** The short way round from one heading to another. */
 export const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
+
+/** Someone on their way over a low wall: where from, which way and how far, and how far they've come, now and a step ago. */
+interface Vault {
+  x: number
+  z: number
+  dx: number
+  dz: number
+  far: number
+  speed: number
+  gone: number
+  before: number
+}
 
 export class Crowd {
   readonly count: number
@@ -88,6 +105,8 @@ export class Crowd {
   /** One who's being looked at. They stop and turn round. */
   watched = -1
   reach = 50
+  /** How high your own person's feet are above the floor, in texels. High enough, and they're over a low wall without touching it. */
+  high = 0
   still = false
   /** What each of them does with their hands, from what they're into. */
   habits: readonly (readonly Doing[])[] = []
@@ -108,6 +127,9 @@ export class Crowd {
 
   /** What nobody walks through, by the square of ground it's on. */
   private readonly walls = new Map<number, { x: number; z: number; wall: number }[]>()
+  /** What they vault over, by the same squares, and who's on the way over. */
+  private readonly low = new Map<number, Ledge[]>()
+  private readonly vaults = new Map<number, Vault>()
   /** Which way they'll look when they get there, or not a number for any. */
   private readonly sight: Float32Array
   private readonly pace: Float32Array
@@ -170,6 +192,85 @@ export class Crowd {
     }
   }
 
+  /** What people vault over. */
+  set ledges(all: readonly Ledge[]) {
+    this.low.clear()
+    this.vaults.clear()
+    for (const ledge of all) {
+      const [wide, deep] = turnedTo(ledge, 2, ledge.long / 2 + 1.5)
+      for (let i = Math.floor((ledge.x - wide) / YARD); i <= Math.floor((ledge.x + wide) / YARD); i++) {
+        for (let j = Math.floor((ledge.z - deep) / YARD); j <= Math.floor((ledge.z + deep) / YARD); j++) {
+          const at = i * 4096 + j
+          this.low.set(at, [...(this.low.get(at) ?? []), ledge])
+        }
+      }
+    }
+  }
+
+  /** The low wall at a place, or within `more` of it. */
+  ledgeAt = (x: number, z: number, more = 0): Ledge | undefined => this.low.get(Math.floor(x / YARD) * 4096 + Math.floor(z / YARD))?.find((ledge) => onLedge(ledge, x, z, more))
+
+  /** How far over a low wall someone is, from 0 to 1, `between` the last step and this one. -1 for anyone who isn't on one. */
+  vaulting(i: number, between = 1): number {
+    const vault = this.vaults.get(i)
+    if (vault) return Math.min(1, (vault.before + (vault.gone - vault.before) * between) / vault.far)
+    if (!this.guided.has(i) || !onFoot(this.doing[i])) return -1
+    // Someone who's here themselves is only ever where they say, so it goes by where that is.
+    const ledge = this.ledgeAt(this.x[i], this.z[i], RUNUP)
+    if (!ledge) return -1
+    const [across, along] = turnedTo(ledge, this.x[i] - ledge.x, this.z[i] - ledge.z)
+    const [sin, cos] = [Math.sin(this.heading[i]), Math.cos(this.heading[i])]
+    const [over, past] = turnedTo(ledge, cos + sin, cos - sin)
+    if (Math.abs(along) > ledge.long / 2 || Math.abs(over) < Math.abs(past) * SQUARE) return -1
+    return (across * Math.sign(over) + 0.5 + RUNUP) / (1 + RUNUP * 2)
+  }
+
+  /** Someone has come to a low wall on the way `dx`, `dz` to where they're going: over it, or else no nearer. */
+  private meet(i: number, dx: number, dz: number, speed: number): void {
+    const { x, z, px, pz } = this
+    const ledge = this.ledgeAt(x[i], z[i], RUNUP)
+    // Whoever is up on one, or sails over it, is left alone.
+    if (!ledge || onLedge(ledge, px[i], pz[i]) || (i === this.mine && this.high > LEDGE - 2)) return
+    const [across, along] = turnedTo(ledge, x[i] - ledge.x, z[i] - ledge.z)
+    const [over, past] = turnedTo(ledge, dx, dz)
+    const [side, half] = [across < 0 ? -1 : 1, ledge.long / 2 + KERB]
+    const beside = Math.abs(across) >= 0.5
+    // Only for somewhere past it, and not when they'd come by its end.
+    if (beside && over * side < -Math.abs(across) && Math.abs(over) > Math.abs(past) * SQUARE) {
+      const lean = Math.max(-SQUARE, Math.min(SQUARE, past / Math.abs(over)))
+      if (Math.abs(along + lean * Math.abs(across)) < half) {
+        const far = Math.abs(across) + 0.5 + LANDS
+        const [vx, vz] = turnedTo(ledge, -side * far, lean * far)
+        this.vaults.set(i, { x: x[i], z: z[i], dx: vx, dz: vz, far: Math.hypot(vx, vz), speed: Math.max(speed, VAULTS), gone: 0, before: 0 })
+        this.rest(i, 'run')
+        this.face(i, vx, vz)
+        return
+      }
+    }
+    if (Math.abs(across) >= 0.5 + KERB || Math.abs(along) >= half) return
+    // Along it, or round its end.
+    const [wasAcross] = turnedTo(ledge, px[i] - ledge.x, pz[i] - ledge.z)
+    const [ox, oz] = Math.abs(wasAcross) >= 0.5 ? turnedTo(ledge, side * (0.5 + KERB), along) : turnedTo(ledge, across + side * 0.05, (along < 0 ? -1 : 1) * half)
+    ;[x[i], z[i]] = [ledge.x + ox, ledge.z + oz]
+  }
+
+  /** A step further over a low wall. Nothing turns them back halfway. False once they're down. */
+  private vault(i: number): boolean {
+    const vault = this.vaults.get(i)
+    if (!vault) return false
+    if (vault.gone >= vault.far) {
+      this.vaults.delete(i)
+      return false
+    }
+    vault.before = vault.gone
+    vault.gone = Math.min(vault.far, vault.gone + vault.speed * STEP)
+    const done = vault.gone / vault.far
+    this.x[i] = vault.x + vault.dx * done
+    this.z[i] = vault.z + vault.dz * done
+    this.walked[i] += vault.gone - vault.before
+    return true
+  }
+
   private circled = (i: number) => !Number.isNaN(this.facing[i])
   /** How someone stands with nothing to look at. */
   private easy = (i: number) => (this.circled(i) && !this.away[i] ? this.facing[i] : this.glance())
@@ -178,7 +279,7 @@ export class Crowd {
 
   /** The nearest open floor to somewhere, which may be in a wall. */
   private open(x: number, z: number): { x: number; z: number } {
-    const shut = (px: number, pz: number) => this.walls.get(Math.floor(px / YARD) * 4096 + Math.floor(pz / YARD))?.some((one) => Math.hypot(px - one.x, pz - one.z) < one.wall + 0.1) ?? false
+    const shut = (px: number, pz: number) => this.walls.get(Math.floor(px / YARD) * 4096 + Math.floor(pz / YARD))?.some((one) => Math.hypot(px - one.x, pz - one.z) < one.wall + 0.1) || this.ledgeAt(px, pz, KERB + 0.15) !== undefined
     for (let step = 0; step < 60; step++) {
       const [turn, out] = [step * 2.4, 0.55 * Math.sqrt(step)]
       const to = { x: x + Math.cos(turn) * out, z: z + Math.sin(turn) * out }
@@ -197,6 +298,7 @@ export class Crowd {
       this.x[i] = this.px[i] = this.tx[i] = this.homeX[i] = at.x
       this.z[i] = this.pz[i] = this.tz[i] = this.homeZ[i] = at.z
     }
+    this.vaults.clear()
     this.speed.fill(0)
     this.sight.fill(NaN)
     this.away.fill(0)
@@ -281,7 +383,7 @@ export class Crowd {
         this.walkMine(i)
         continue
       }
-      if (this.guided.has(i)) continue
+      if (this.guided.has(i) || this.vault(i)) continue
       let dx = tx[i] - px[i]
       let dz = tz[i] - pz[i]
       const left = Math.hypot(dx, dz)
@@ -322,6 +424,8 @@ export class Crowd {
       x[i] = px[i] + dx * STEP
       z[i] = pz[i] + dz * STEP
       this.clear(i)
+      this.meet(i, going ? tx[i] - px[i] : 0, going ? tz[i] - pz[i] : 0, speed)
+      if (this.vaults.has(i)) continue
       const moved = Math.hypot(dx, dz)
       this.walked[i] += moved * STEP
       if (going && moved > 0.5) {
@@ -527,7 +631,9 @@ export class Crowd {
     this.head(i, this.homeX[i], this.homeZ[i])
   }
 
-  private head(i: number, x: number, z: number): void {
+  private head(i: number, toX: number, toZ: number): void {
+    // Nobody can stop in a low wall.
+    const { x, z } = this.ledgeAt(toX, toZ, KERB + 0.15) ? this.open(toX, toZ) : { x: toX, z: toZ }
     ;[this.tx[i], this.tz[i]] = [x, z]
     this.speed[i] = 2.2 * this.pace[i]
     this.leaves[i] = this.time
@@ -640,7 +746,9 @@ export class Crowd {
   }
 
   private walkMine(i: number): void {
+    if (this.vault(i)) return
     const { x, z, push } = this
+    if (this.goal && this.ledgeAt(this.goal.x, this.goal.z, KERB + 0.15)) this.goal = this.open(this.goal.x, this.goal.z)
     let [dx, dz] = [push.x, push.z]
     if (dx || dz) this.goal = null
     else if (this.goal) {
@@ -666,6 +774,9 @@ export class Crowd {
     this.walked[i] += speed * STEP
     this.face(i, dx, dz)
     this.rest(i, 'run')
+    // With the keys there's no end to where they're going.
+    const far = this.goal ? 1 : 99
+    this.meet(i, dx * far, dz * far, speed)
   }
 
   /** What your own person does when you ask, and what the people near them make of it. */
@@ -689,10 +800,16 @@ export class Crowd {
     }
   }
 
+  /** Who jumps along when someone does: some of the people near them with nothing better to do, and how soon each. */
+  jumpers(from: number): { person: number; after: number }[] {
+    return this.round(from, HEARS, 12).flatMap((person) => (this.random() < 0.6 ? [{ person, after: 0.25 + this.random() * 0.6 }] : []))
+  }
+
   /** Someone who's here themselves is at this place now. */
   guide(i: number, at: { x: number; z: number; heading: number; doing: Doing }): void {
     if (!this.guided.has(i)) {
       this.guided.add(i)
+      this.vaults.delete(i)
       if (this.partner[i] >= 0) this.partner[this.partner[i]] = this.partner[i] = -1
       this.away[i] = 0
     }

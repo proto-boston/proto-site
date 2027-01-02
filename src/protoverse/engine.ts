@@ -15,6 +15,7 @@ import { type Group, hereOf, type Plan, plan, spell } from './groups'
 import { dress, habitsOf } from './looks'
 import { Live } from './live'
 import { across, type Board, down, Ground } from './space'
+import { LEDGE, vaultHeight } from './vault'
 import { PERSON_SIZE, World } from './world'
 
 /** Frames a second under which the world draws less, and over which it can draw more. */
@@ -91,6 +92,12 @@ const TALL = 40
 /** How long it takes to go from one thing they do into the next, in seconds. */
 const BLEND = 0.16
 const JUMP = 128
+/** How hard someone in the crowd jumps when you do. */
+const HOP = 100
+/** A step up this high or more, in texels, is hopped, up to the highest that can be. How long before it they take off, in seconds, and how far off at the least, in blocks. */
+const [STEPS, HIGHEST] = [5, 16]
+const TAKEOFF = 0.2
+const CLOSE_BY = 0.35
 
 export class Engine {
   readonly crowd: Crowd
@@ -108,6 +115,10 @@ export class Engine {
   /** How fast each is going up. The ground throws people when it rises under them. */
   private readonly rising: Float32Array
   private airborne = false
+  /** How high each was when they began to vault, in texels, or not a number when they aren't. */
+  private readonly vaulted: Float32Array
+  /** Who's about to jump because someone near them did, and when. */
+  private hops: { person: number; at: number }[] = []
   private readonly landed: Float32Array
   /** For going smoothly from one movement into another: what they're doing, since when, and the frame they left it at. */
   private readonly doing: Clip[]
@@ -176,6 +187,7 @@ export class Engine {
     this.heights = new Float32Array(people.length)
     this.rising = new Float32Array(people.length)
     this.landed = new Float32Array(people.length).fill(-1)
+    this.vaulted = new Float32Array(people.length).fill(NaN)
     this.doing = people.map(() => 'idle')
     ;[this.changed, this.left, this.shown] = [new Float32Array(people.length).fill(-1), new Float32Array(people.length), new Float32Array(people.length)]
     const { kit, looks } = dress([...people, ...BOARDING])
@@ -261,6 +273,7 @@ export class Engine {
     crowd.roams = false
     crowd.facing = plan.facing
     crowd.solid = []
+    crowd.ledges = []
     world.hot = []
     world.raise(null)
     this.stand = null
@@ -299,10 +312,39 @@ export class Engine {
   /** Up you go. What you land on feels it. */
   jump(): void {
     const { crowd } = this
-    if (crowd.mine < 0 || this.airborne || this.still) return
+    if (crowd.mine < 0 || this.airborne || this.still || crowd.vaulting(crowd.mine) >= 0) return
     this.rising[crowd.mine] = JUMP
     this.airborne = true
     this.live?.react('jump')
+    this.jumpAlong(crowd.mine)
+  }
+
+  /** Some of the people near someone who jumps do too. */
+  private jumpAlong(from: number): void {
+    const { crowd } = this
+    for (const { person, after } of crowd.jumpers(from)) this.hops.push({ person, at: crowd.time + after })
+  }
+
+  /** Whoever's turn it is to jump along. */
+  private hop(): void {
+    if (!this.hops.length) return
+    const { crowd, hops } = this
+    this.hops = hops.filter(({ at }) => at > crowd.time)
+    for (const { person, at } of hops) if (at <= crowd.time && crowd.vaulting(person) < 0) this.rising[person] = HOP
+  }
+
+  /** How hard someone has to jump for a step up that's just ahead of them, or 0 for nothing worth a jump. */
+  private stepUp(i: number, x: number, z: number, floor: number, time: number): number {
+    const { crowd, ground } = this
+    if (crowd.doing[i] !== 'walk' && crowd.doing[i] !== 'run') return 0
+    const [dx, dz] = [crowd.x[i] - crowd.px[i], crowd.z[i] - crowd.pz[i]]
+    const moved = Math.hypot(dx, dz)
+    if (moved < 0.01) return 0
+    const ahead = Math.max(CLOSE_BY, (moved / STEP) * TAKEOFF) / moved
+    const [ax, az] = [x + dx * ahead, z + dz * ahead]
+    const rise = ground.heightAt(ax, az, time) - floor
+    // A low wall is vaulted, not hopped.
+    return rise < STEPS || rise > HIGHEST || crowd.ledgeAt(ax, az) ? 0 : Math.sqrt(2 * PULL * (rise + 3))
   }
 
   /** Meet whoever else is here. Without a connection nothing changes: the residents go on by themselves. */
@@ -319,8 +361,10 @@ export class Engine {
       onReact: (id, doing) => {
         const i = who(id)
         if (i < 0 || this.still) return
-        if (doing === 'jump') this.rising[i] = JUMP
-        else this.crowd.answer(i, doing)
+        if (doing === 'jump') {
+          this.rising[i] = JUMP
+          this.jumpAlong(i)
+        } else this.crowd.answer(i, doing)
       },
       onSay: (said) => {
         const person = who(said.person)
@@ -404,6 +448,7 @@ export class Engine {
     // The buildings, and the billboard from end to end.
     const { x: bx, z: bz, long } = next.billboard ?? { x: 0, z: 0, long: 0 }
     crowd.solid = [...floor.solid, ...(this.stand ? planeSolid(this.stand) : []), ...Array.from({ length: Math.floor(long / 2) }, (_, i) => ({ x: bx - 0.5, z: bz - long / 2 + 1 + i * 2, wall: AROUND }))]
+    crowd.ledges = floor.ledges
     crowd.facing = next.facing
     this.warm()
     if (first) {
@@ -743,12 +788,25 @@ export class Engine {
   private fill(between: number, time: number, since: number): void {
     const { crowd, ground, world, heights, current } = this
     const { people } = world
+    this.hop()
     for (let i = 0; i < crowd.count; i++) {
       const x = crowd.px[i] + (crowd.x[i] - crowd.px[i]) * between
       const z = crowd.pz[i] + (crowd.z[i] - crowd.pz[i]) * between
       const floor = ground.heightAt(x, z, time)
+      const over = this.still ? -1 : crowd.vaulting(i, between)
+      if (over < 0 && !Number.isNaN(this.vaulted[i])) {
+        this.vaulted[i] = NaN
+        this.landed[i] = time
+      }
       if (this.still) heights[i] = floor
-      else {
+      else if (over >= 0) {
+        const foot = floor - (crowd.ledgeAt(x, z) ? LEDGE : 0)
+        if (Number.isNaN(this.vaulted[i])) this.vaulted[i] = Math.max(0, heights[i] - foot)
+        heights[i] = Math.max(floor, foot + vaultHeight(over, this.vaulted[i]))
+        this.rising[i] = 0
+        if (i === crowd.mine) this.airborne = false
+      } else {
+        if (heights[i] <= floor + 0.5 && this.rising[i] < STEPS) this.rising[i] = Math.max(this.rising[i], this.stepUp(i, x, z, floor, time))
         this.rising[i] -= PULL * since
         heights[i] += this.rising[i] * since
         if (heights[i] <= floor) {
@@ -764,7 +822,8 @@ export class Engine {
           heights[i] = floor
         }
       }
-      const [from, to, between_] = this.frames(i, heights[i] - floor, time)
+      if (i === crowd.mine) crowd.high = heights[i] - floor
+      const [from, to, between_] = this.frames(i, heights[i] - floor, time, over)
       const at = i * PERSON_SIZE
       people[at] = x
       people[at + 1] = z
@@ -802,11 +861,13 @@ export class Engine {
   }
 
   /** What someone is doing right now, and how many frames into it they are. */
-  private pose(i: number, up: number, time: number): readonly [Clip, number] {
+  private pose(i: number, up: number, time: number, over: number): readonly [Clip, number] {
     const { crowd } = this
     const staged = this.staged?.[i]
     if (staged) return [staged.clip, staged.frame ?? time * CLIPS[staged.clip].fps]
     if (this.still) return [this.spelling.has(i) ? 'hold' : 'idle', 0]
+    // Over a low wall it's how far across they are.
+    if (over >= 0) return ['vault', over * (CLIPS.vault.frames - 1)]
     // In the air it's how fast they're rising that says which part of the jump it is.
     if (up > 5) return ['jump', Math.min(3, Math.max(1, 2 - this.rising[i] / 75))]
     const doing = this.spelling.has(i) ? 'hold' : crowd.doing[i]
@@ -817,8 +878,8 @@ export class Engine {
   }
 
   /** The two frames someone is between and how far, going smoothly from the last thing they did into this one. */
-  private frames(i: number, up: number, time: number): readonly [number, number, number] {
-    const [doing, at] = this.pose(i, up, time)
+  private frames(i: number, up: number, time: number, over: number): readonly [number, number, number] {
+    const [doing, at] = this.pose(i, up, time, over)
     if (doing !== this.doing[i]) {
       this.doing[i] = doing
       this.changed[i] = time

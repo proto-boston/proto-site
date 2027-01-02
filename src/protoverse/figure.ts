@@ -513,6 +513,21 @@ const JUMP = [
   key({ pelvis: [0, BUILD.pelvis - 2.8, -0.4], hips: [0.25, 0, 0], chest: [0.4, 0, 0], head: [0.2, 0, 0], arms: both(arm(0.7, 0.5, 0.6)) }),
 ]
 
+/**
+ * Over a low wall: the left hand goes down on it and stays there while the hips pass over and the
+ * legs swing by on the right, tucked. It goes by how far across they are. Not lifted either, and at
+ * the top the wall is just under y = 0.
+ */
+const VAULT = [
+  key({ pelvis: [0, BUILD.pelvis - 2, 0.6], hips: [0.3, 0, 0], chest: [0.5, 0.1, 0], head: [0.05, 0, 0], feet: [[BUILD.stance, 0, 2.6], [-BUILD.stance, 0.6, -3.4]], toes: [0, 0.6], arms: [to(6, -3, 9.6), arm(-0.7, 0.3, 0.7)] }),
+  key({ pelvis: [-0.6, BUILD.pelvis - 1.6, 0.6], hips: [0.5, 0, -0.2], chest: [0.85, 0.1, -0.25], head: [0.15, 0, 0.05], feet: [[BUILD.stance - 1, 1.6, -3], [-BUILD.stance - 2, 4.4, -5]], toes: [0.8, 0.9], arms: [to(5.6, -10, 7), arm(0.3, 0.9, 0.7)] }),
+  key({ pelvis: [-2.4, BUILD.pelvis - 1.4, 0], hips: [0.4, 0, -0.5], chest: [0.8, 0.1, -0.5], head: [0.1, 0, 0.1], feet: [[-4.6, 5.4, -3], [-9, 6.6, -2]], toes: [0.7, 0.6], splay: 0.1, arms: [to(7, -12, 3), arm(0.5, 1.5, 0.4)] }),
+  key({ pelvis: [-2.8, BUILD.pelvis - 1.2, 0], hips: [0.1, 0, -0.5], chest: [0.6, 0.1, -0.5], head: [0, 0, 0.12], feet: [[-4.4, 5.6, 3.4], [-8.6, 6.4, 4.6]], toes: [0.1, 0], splay: 0.1, arms: [to(7.4, -12, -1), arm(0.6, 1.6, 0.3)] }),
+  key({ pelvis: [-1.2, BUILD.pelvis - 0.6, -0.4], hips: [-0.1, 0, -0.2], chest: [0.3, 0, -0.2], head: [0.05, 0, 0.05], feet: [[0.6, 3, 4.8], [-5.4, 3.6, 4]], toes: [-0.1, 0], arms: [to(8, -9, -4), arm(0.7, 1.1, 0.4)] }),
+  key({ pelvis: [0, BUILD.pelvis - 0.4, 0], chest: [0.15, 0, 0], head: [0.12, 0, 0], feet: [[BUILD.stance, 0.8, 2.4], [-BUILD.stance, 1.4, 0]], toes: [0.2, 0.4], arms: [arm(0.1, 1, 0.4), arm(0.6, 0.9, 0.5)] }),
+  key({ pelvis: [0, BUILD.pelvis - 2.6, 0], hips: [0.25, 0, 0], chest: [0.4, 0, 0], head: [0.15, 0, 0], feet: [[BUILD.stance, 0, 2], [-BUILD.stance, 0, -1]], toes: [0, 0.3], arms: both(arm(0.4, 0.5, 0.7)) }),
+]
+
 /** Dip, raise, three swings of the forearm, and down again: with the right hand. */
 const WAVE = [
   // Down and away first, so the arm has somewhere to come from, then up past where it will wave.
@@ -869,7 +884,7 @@ const HOLD = keys(8, (_, phase) => {
 export type Clip =
   | 'idle' | 'walk' | 'run' | 'jump' | 'wave' | 'cheer' | 'laugh' | 'point' | 'sit' | 'hold'
   | 'type' | 'sketch' | 'tinker' | 'play' | 'read' | 'phone' | 'sip' | 'talk' | 'listen' | 'think' | 'present' | 'dance'
-  | 'stretch' | 'yawn' | 'highfive' | 'clap' | 'shrug' | 'startle' | 'facepalm' | 'beckon'
+  | 'stretch' | 'yawn' | 'highfive' | 'clap' | 'shrug' | 'startle' | 'facepalm' | 'beckon' | 'vault'
 
 const REEL: readonly (readonly [Clip, readonly Key[], number, boolean])[] = [
   ['idle', IDLE, 5, true],
@@ -902,15 +917,16 @@ const REEL: readonly (readonly [Clip, readonly Key[], number, boolean])[] = [
   ['startle', STARTLE, 11, false],
   ['facepalm', FACEPALM, 6, false],
   ['beckon', BECKON, 7, false],
+  ['vault', VAULT, 12, false],
 ]
 
 /** The face each clip wears unless told otherwise. */
 export const FACE_OF: Partial<Record<Clip, Face>> = {
   cheer: 'happy', wave: 'happy', laugh: 'laughing', hold: 'happy', type: 'focused', sketch: 'focused', tinker: 'focused', play: 'focused', phone: 'happy', talk: 'happy', think: 'thinking',
-  present: 'happy', dance: 'happy', stretch: 'sleepy', yawn: 'sleepy', highfive: 'happy', clap: 'happy', shrug: 'thinking', startle: 'surprised', facepalm: 'sleepy', beckon: 'happy',
+  present: 'happy', dance: 'happy', stretch: 'sleepy', yawn: 'sleepy', highfive: 'happy', clap: 'happy', shrug: 'thinking', startle: 'surprised', facepalm: 'sleepy', beckon: 'happy', vault: 'focused',
 }
 
-/** Where each clip is in poses(). Jump isn't lifted and doesn't loop. Sit plays into SIT_LOOP, then loops from there. The ones that don't loop end at rest. */
+/** Where each clip is in poses(). Jump and vault aren't lifted and don't loop. Sit plays into SIT_LOOP, then loops from there. The ones that don't loop end at rest. */
 export const CLIPS = Object.fromEntries(REEL.map(([clip, frames, fps, loop], at) => [clip, { start: REEL.slice(0, at).reduce((sum, [, before]) => sum + before.length, 0), frames: frames.length, fps, loop }])) as Record<Clip, { start: number; frames: number; fps: number; loop: boolean }>
 export const FRAMES = REEL.reduce((sum, [, frames]) => sum + frames.length, 0)
 

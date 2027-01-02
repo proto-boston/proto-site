@@ -3,6 +3,7 @@
 // them there.
 
 import { BOARD_OUT, SIDE, SKYLINE } from './space.ts'
+import { LEDGE, type Ledge } from './vault.ts'
 
 const HALF = SIDE / 2
 
@@ -12,6 +13,7 @@ export const STEP_UP = 3
 /** What a block of open floor is, as its ink in `Ground.cells`. All under a half, so none of it counts as lit. */
 export const PAVING = 0
 export const COURT = 0.1
+export const RAIL = 0.2
 
 /** The open square before the billboard: how far in from `reach` it begins and ends, and half of how long it is. */
 const FRONT = 13
@@ -34,6 +36,10 @@ export const FOOT = 18
 export const STOREY = 6
 /** How near the middle of a building anyone comes. */
 const WALLED = 1.55
+/** Low walls to vault over: at most one in each square this many blocks wide, in this share of them, and how much level floor each has before and behind it. */
+const PLOT = 13
+const WALLS = 0.6
+const LEVEL = 3
 /** How far out people may go, past `reach`. */
 export const OUT = 26
 
@@ -50,6 +56,8 @@ export interface Floor {
   ink: Float32Array
   /** What nobody walks through: the middle of each building near enough to walk to, and how near it anyone comes. */
   solid: { x: number; z: number; wall: number }[]
+  /** The low walls people vault over. */
+  ledges: Ledge[]
 }
 
 /** A number from 0 to 1 for a corner of the noise, always the same one. */
@@ -127,5 +135,27 @@ export function layFloor(reach: number, stops: readonly Stop[]): Floor {
       }
     }
   }
-  return { height, ink, solid }
+
+  // Low walls here and there, where there's level floor to land on and nobody has gathered.
+  const ledges: Ledge[] = []
+  for (let j = -HALF; j + PLOT <= HALF; j += PLOT) {
+    for (let i = -HALF; i + PLOT <= HALF; i += PLOT) {
+      if (chance(i + 3, j + 11) > WALLS) continue
+      const along = chance(i - 9, j + 2) < 0.5 ? 'x' : 'z'
+      const long = 3 + Math.floor(chance(i + 5, j - 8) * 3)
+      const [wide, deep] = along === 'x' ? [long, 1] : [1, long]
+      const [li, lj] = [i + LEVEL + Math.floor(chance(i, j + 4) * (PLOT - wide - LEVEL * 2 + 1)), j + LEVEL + Math.floor(chance(i + 4, j) * (PLOT - deep - LEVEL * 2 + 1))]
+      const [x, z] = [li + wide / 2, lj + deep / 2]
+      // None where the billboard is seen from, which is where you come in.
+      if (Math.hypot(x, z) > reach || inFront(x, z, reach, 10)) continue
+      if (stops.some((stop) => Math.hypot(stop.x - x, stop.z - z) < stop.radius + long / 2 + 3)) continue
+      const stands = height[index(li, lj)]
+      let level = stands >= BASE
+      for (let dj = -LEVEL; level && dj < deep + LEVEL; dj++) for (let di = -LEVEL; di < wide + LEVEL; di++) level &&= height[index(li + di, lj + dj)] === stands
+      if (!level) continue
+      for (let dj = 0; dj < deep; dj++) for (let di = 0; di < wide; di++) [height[index(li + di, lj + dj)], ink[index(li + di, lj + dj)]] = [stands + LEDGE, RAIL]
+      ledges.push({ x, z, long, along })
+    }
+  }
+  return { height, ink, solid, ledges }
 }
